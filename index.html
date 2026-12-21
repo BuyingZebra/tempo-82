@@ -7,6 +7,10 @@
 <meta name="theme-color" content="#f2eee6" media="(max-width:540px)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TEMPO 82">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./tempo-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./tempo-192.png">
 <title>TEMPO 82 · Quartz Chronograph</title>
 <style>
 @font-face{font-family:PageMono;src:url('page-mono.woff') format('woff');font-display:swap}
@@ -539,5 +543,23 @@ refresh();
 </script>
 <script src="training.js"></script>
 <noscript><div style="position:fixed;inset:0 0 auto;background:#171613;color:white;font:15px/1.4 sans-serif;text-align:center;padding:12px">This preview can’t run the stopwatch. Open the saved file in a browser or an HTML viewer with JavaScript enabled.</div></noscript>
+<script>
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', async () => {
+    try {
+      const registration = await navigator.serviceWorker.register('./sw.js', {
+        scope: './', updateViaCache: 'none'
+      });
+      // Check again when a long-lived Home Screen window returns to the foreground.
+      // Never reload in the middle of a workout.
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && navigator.onLine) registration.update().catch(() => {});
+      });
+    } catch (error) {
+      console.warn('TEMPO offline mode unavailable', error);
+    }
+  }, { once: true });
+}
+</script>
 </body>
 </html>
