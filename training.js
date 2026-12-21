@@ -205,41 +205,83 @@ function selectPage(next){
   else refresh();
 }
 dots.forEach((dot,i)=>dot.onclick=()=>selectPage(i));
-let drag=null,blockTap=false;
-deck.addEventListener('pointerdown',event=>{
-  if(!event.isPrimary||event.button!==0)return;
-  blockTap=false;
-  drag={id:event.pointerId,x:event.clientX,y:event.clientY,axis:null};
-});
-window.addEventListener('pointermove',event=>{
-  if(!drag||event.pointerId!==drag.id)return;
-  let dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+// Track touch events separately. Safari can cancel a pointer sequence as soon
+// as it considers a pan. Only prevent a native gesture after horizontal intent.
+let drag=null, suppressUntil=0;
+function begin(id,x,y){
+  suppressUntil=0;
+  drag={id,x,y,start:performance.now(),axis:null};
+}
+function move(id,x,y){
+  if(!drag||drag.id!==id)return false;
+  const dx=x-drag.x,dy=y-drag.y;
+  const ax=Math.abs(dx),ay=Math.abs(dy);
   if(!drag.axis){
-    if(Math.max(Math.abs(dx),Math.abs(dy))<10)return;
-    drag.axis=Math.abs(dx)>Math.abs(dy)*1.25?'x':'y';
-    blockTap=true;
-    if(drag.axis==='x'){
-      deck.classList.add('dragging');
-      if(deck.hasPointerCapture?.(drag.id)===false&&event.buttons)deck.setPointerCapture(drag.id);
-    }
+    if(Math.max(ax,ay)<10)return false;
+    if(ay>ax*1.45&&ay>=14)drag.axis='y';
+    else if(ax>ay*1.08)drag.axis='x';
+    else return false; // Wait for a clearer direction.
   }
-  if(drag.axis==='x'){
-    if((page===0&&dx>0)||(page===1&&dx<0))dx*=.12;
-    position(dx);
-  }
-});
-function endDrag(event){
-  if(!drag||event.pointerId!==drag.id)return;
-  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
-  const swipe=event.type==='pointerup'&&drag.axis!=='y'&&Math.abs(dx)>Math.abs(dy)*1.2&&Math.abs(dx)>Math.min(68,deck.clientWidth*.13);
-  if(swipe)blockTap=true;
+  if(drag.axis!=='x')return false;
+  deck.classList.add('dragging');
+  const outside=page===0?dx>0:dx<0;
+  position(outside?dx*.12:dx);
+  return true;
+}
+function finish(id,x,y,canceled=false){
+  if(!drag||drag.id!==id)return;
+  const dx=x-drag.x,dy=y-drag.y;
+  const distance=Math.abs(dx),elapsed=performance.now()-drag.start;
+  const threshold=Math.max(30,Math.min(56,deck.clientWidth*.085));
+  const flick=distance>=22&&elapsed<=230;
+  const swipe=!canceled&&drag.axis!=='y'&&distance>Math.abs(dy)*1.04&&
+    (distance>=threshold||flick);
+  if(canceled||drag.axis||Math.max(distance,Math.abs(dy))>=12)
+    suppressUntil=performance.now()+480;
   drag=null;
   selectPage(swipe?page-Math.sign(dx):page);
 }
-window.addEventListener('pointerup',endDrag);
-window.addEventListener('pointercancel',endDrag);
+function cancelGesture(){
+  if(drag)finish(drag.id,drag.x,drag.y,true);
+}
+const touchEvents='ontouchstart' in window;
+if(touchEvents){
+  deck.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1){cancelGesture();return}
+    const t=e.touches[0];
+    begin(t.identifier,t.clientX,t.clientY);
+  },{passive:true});
+  deck.addEventListener('touchmove',e=>{
+    if(e.touches.length!==1){cancelGesture();return}
+    const t=e.touches[0];
+    if(move(t.identifier,t.clientX,t.clientY)&&e.cancelable)e.preventDefault();
+  },{passive:false});
+  deck.addEventListener('touchend',e=>{
+    for(const t of e.changedTouches)finish(t.identifier,t.clientX,t.clientY);
+  },{passive:true});
+  deck.addEventListener('touchcancel',cancelGesture,{passive:true});
+}
+function usePointer(e){return e.isPrimary&&(!touchEvents||e.pointerType!=='touch')}
+deck.addEventListener('pointerdown',e=>{
+  if(usePointer(e)&&e.button===0)begin(e.pointerId,e.clientX,e.clientY);
+});
+window.addEventListener('pointermove',e=>{
+  if(usePointer(e)&&move(e.pointerId,e.clientX,e.clientY)&&e.buttons&&
+    !deck.hasPointerCapture(e.pointerId))deck.setPointerCapture(e.pointerId);
+});
+window.addEventListener('pointerup',e=>{
+  if(usePointer(e))finish(e.pointerId,e.clientX,e.clientY);
+});
+window.addEventListener('pointercancel',e=>{
+  if(usePointer(e))finish(e.pointerId,e.clientX,e.clientY,true);
+});
+window.addEventListener('blur',cancelGesture);
+window.addEventListener('pagehide',cancelGesture);
 deck.addEventListener('click',event=>{
-  if(blockTap&&event.detail){event.preventDefault();event.stopImmediatePropagation()}
+  if(event.detail&&performance.now()<suppressUntil){
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
 },true);
 window.addEventListener('keydown',event=>{
   if(event.altKey||event.ctrlKey||event.metaKey)return;

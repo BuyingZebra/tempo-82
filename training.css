@@ -2,12 +2,12 @@
 main{touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
 #deck{position:relative;width:100%;height:calc(100% - 36px);display:flex;transition:transform .26s cubic-bezier(.2,.75,.2,1);touch-action:pan-y pinch-zoom}
 #deck.dragging{transition:none}
-.tray{flex:none;overflow:hidden}
+.tray{flex:none;overflow:hidden;overflow:clip;touch-action:pan-y pinch-zoom}
 #pages{display:flex;align-items:center;justify-content:center;height:36px}
-#pages button{width:44px;height:36px;background:none;outline-offset:-3px;border-radius:10px}
+#pages button{width:60px;height:44px;background:none;outline-offset:-3px;border-radius:10px}
 #pages button:after{content:"";width:8px;height:8px;border-radius:50%;background:#b5aea1}
-#pages button:first-child:after{margin-left:18px}
-#pages button:last-child:after{margin-right:18px}
+#pages button:first-child:after{margin-left:28px}
+#pages button:last-child:after{margin-right:28px}
 #pages button[aria-current]:after{background:var(--red)}
 #trainer .mount{height:552px}
 #trainer .glass{height:390px}
