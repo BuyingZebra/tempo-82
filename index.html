@@ -38,14 +38,20 @@ header{position:absolute;inset:0 0 auto;height:112px;border-bottom:2px solid var
 .runner{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:124px;height:76px;padding:4px 22px;background:var(--charcoal);color:#efba56}
 .glass{position:relative;width:790px;height:590px;color:var(--lcd);overflow:hidden;border-radius:10px;background:linear-gradient(125deg,#b4bf9f,#bdc9ab 40%,#aeba9a);box-shadow:inset 5px 9px 12px #20261955,inset 1px 2px 4px #18201777}
 .glass:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,#fafff217 0%,#f9fff310 28%,transparent 42%,#f9fff208 85%)}
-.status{position:absolute;top:45px;left:39px;right:35px;display:flex;align-items:center;justify-content:space-between;font:400 37px/1 var(--mono)}
-#mode,.badge{display:flex;align-items:center;justify-content:center;min-width:145px;padding:0 16px;height:60px;background:var(--lcd);color:#bcc9aa;border-radius:5px;filter:drop-shadow(1.6px 3px 1px #202d1a30);white-space:nowrap}
-#mode{transform:skew(-6deg)}
-#mode svg,.badge svg{display:block;fill:currentColor}
+.status{position:absolute;top:45px;left:38px;right:35px;display:flex;align-items:center;justify-content:space-between;font:400 37px/1 var(--mono)}
+.badge{display:flex;align-items:center;justify-content:center;min-width:145px;padding:0 16px;height:60px;background:var(--lcd);color:#bcc9aa;border-radius:5px;filter:drop-shadow(1.6px 3px 1px #202d1a30);white-space:nowrap}
+/* Both five-cell plaques share a centerline, dimensions and LCD type size. */
+#face .badge{width:181px;min-width:181px;height:60px;flex:none}
+#mode{transform:skewX(-6deg)}
+#splitWord{transform:skewX(6deg)}
+#tag{display:flex;align-items:center;column-gap:20px;max-width:calc(100% - 432px)}
+#splitNumber{font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge svg{display:block;fill:currentColor}
 #scale{position:absolute;left:245px;top:59px;width:305px;height:35px;fill:currentColor;filter:drop-shadow(1px 2px 1px #2432213d)}
 .time{position:absolute;display:block;fill:currentColor;overflow:visible;filter:drop-shadow(2px 3.6px 1.3px #17211544)}
 #total{left:31px;top:146px;width:728px;height:175px}
-.labels{position:absolute;top:345px;width:100%;font-size:31px;letter-spacing:3px}
+.labels,#splitNumber{font-size:31px;letter-spacing:3px}
+.labels{position:absolute;top:345px;width:100%}
 .labels span{position:absolute;transform:translateX(-50%)}
 .labels span:nth-child(1){left:10.5%}.labels span:nth-child(2){left:33%}.labels span:nth-child(3){left:61.5%}
 .lower{position:absolute;top:412px;left:38px;right:38px;height:154px;padding-top:3px;display:flex;align-items:center;justify-content:space-between}
@@ -101,11 +107,13 @@ button:focus-visible{outline:5px solid #b63517}
  </g>
 </svg>
 <div class="glass">
-<div class="status"><span id="mode" role="img">READY</span><span id="resolution">1/100 s</span></div>
+<div class="status"><span class="badge" id="mode" role="img">STOP</span><span id="resolution">1/100 s</span></div>
 <svg id="scale" viewBox="0 0 319 35" aria-hidden="true"></svg>
 <svg class="time" id="total" viewBox="0 0 752 180" aria-hidden="true"></svg>
 <div class="labels" aria-hidden="true"><span id="hoursUnit">H</span><span id="minutesUnit">MIN</span><span id="secondsUnit">SEC</span></div>
-<div class="lower"><span id="divider" aria-hidden="true"></span><span class="badge" id="tag" role="img">SPLIT 00</span>
+<div class="lower"><span id="divider" aria-hidden="true"></span><span id="tag" role="img" aria-label="SPLIT 00">
+  <span class="badge" id="splitWord">SPLIT</span><span id="splitNumber">00</span>
+</span>
 <svg class="time" id="memory" viewBox="0 0 752 180" preserveAspectRatio="none" aria-hidden="true"></svg></div>
 </div></div>
 <div class="keys">
@@ -246,18 +254,11 @@ function matrixCell(plate,index){
     }
   }};
 }
-function matrixLabel(node,height,blinkOnChange=false){
+function matrixLabel(node,height){
   node.replaceChildren();
   const plate=svg('svg',node,{height,'aria-hidden':'true'});
   const cells=[];
-  let previous,animation;
-  function blink(){
-    animation?.cancel();
-    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    // The backing, lettering and number share one drive pulse.
-    animation=node.animate([{opacity:1},{offset:.22,opacity:0},
-      {offset:.60,opacity:0},{opacity:1}],{duration:500,iterations:3,easing:'linear'});
-  }
+  let previous;
   return {node,cells,write(text){
     if(previous===text)return;
     while(cells.length<text.length)cells.push(matrixCell(plate,cells.length));
@@ -269,8 +270,28 @@ function matrixLabel(node,height,blinkOnChange=false){
       cell.write(text[i]||' ');
     });
     node.setAttribute('aria-label',text);
-    if(blinkOnChange&&previous!==undefined)blink();
     previous=text;
+  }};
+}
+
+const badgeTextHeight=35;
+function splitBadge(node,word,counter){
+  const label=matrixLabel(word,badgeTextHeight);
+  label.write('SPLIT');
+  let previous,animation;
+  function blink(){
+    animation?.cancel();
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    // The backing, lettering and number share one drive pulse.
+    animation=node.animate([{opacity:1},{offset:.22,opacity:0},
+      {offset:.60,opacity:0},{opacity:1}],{duration:500,iterations:3,easing:'linear'});
+  }
+  return {node,label,counter,write(number){
+    if(previous===number)return;
+    counter.textContent=number;
+    node.setAttribute('aria-label','SPLIT '+number);
+    if(previous!==undefined)blink();
+    previous=number;
   }};
 }
 
@@ -338,8 +359,8 @@ function secondScale(node){
 
 // Fixed legends and divider are each a single shaped element on the glass.
 const lcd={
-  mode:matrixLabel($('mode'),35),
-  splitLabel:matrixLabel($('tag'),28,true),
+  mode:matrixLabel($('mode'),badgeTextHeight),
+  splitLabel:splitBadge($('tag'),$('splitWord'),$('splitNumber')),
   total:timeDisplay($('total'),false),
   interval:timeDisplay($('memory'),true),
   scale:secondScale($('scale')),
@@ -383,8 +404,8 @@ function refresh(){
   const selected=displayedIndex();
   const active=running||base>0||splits.length>0;
   const number=selected>=0?selected+1:active?splits.length+1:0;
-  lcd.mode.write(running?'RUN':active?'STOP':'READY');
-  lcd.splitLabel.write('SPLIT '+pad(number));
+  lcd.mode.write(running?'START':'STOP');
+  lcd.splitLabel.write(pad(number));
   const release=held||reviewIndex>=0;
   $('split').setAttribute('aria-label',release?'Release':'Split');
   $('split').title=release?'Reveal the current interval':'Save this interval and hold its time';
