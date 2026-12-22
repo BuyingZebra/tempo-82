@@ -1,6 +1,6 @@
 /* Same 862-unit face and bezel as the stopwatch. Only the list scrolls. */
 main{touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
-#deck{position:relative;width:100%;height:calc(100% - 36px);display:flex;transition:transform .26s cubic-bezier(.2,.75,.2,1);touch-action:pan-y pinch-zoom}
+#deck{position:relative;width:100%;height:100%;display:flex;transition:transform .32s cubic-bezier(.22,.76,.18,1);touch-action:pan-y pinch-zoom}
 #deck.dragging{transition:none}
 .tray{flex:none;overflow:hidden;overflow:clip;touch-action:pan-y pinch-zoom}
 #pages{display:flex;align-items:center;justify-content:center;height:36px}

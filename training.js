@@ -210,7 +210,10 @@ dots.forEach((dot,i)=>dot.onclick=()=>selectPage(i));
 let drag=null, suppressUntil=0;
 function begin(id,x,y){
   suppressUntil=0;
-  drag={id,x,y,start:performance.now(),axis:null};
+  // The header and card viewport share a scaled, stationary housing.
+  // Convert screen-space movement into the deck's local units.
+  const width=deck.getBoundingClientRect().width;
+  drag={id,x,y,start:performance.now(),axis:null,width,units:deck.clientWidth/width};
 }
 function move(id,x,y){
   if(!drag||drag.id!==id)return false;
@@ -225,14 +228,15 @@ function move(id,x,y){
   if(drag.axis!=='x')return false;
   deck.classList.add('dragging');
   const outside=page===0?dx>0:dx<0;
-  position(outside?dx*.12:dx);
+  const travel=Math.min(drag.width,Math.abs(dx))*Math.sign(dx);
+  position(travel*drag.units*(outside ? .12 : 1));
   return true;
 }
 function finish(id,x,y,canceled=false){
   if(!drag||drag.id!==id)return;
   const dx=x-drag.x,dy=y-drag.y;
   const distance=Math.abs(dx),elapsed=performance.now()-drag.start;
-  const threshold=Math.max(30,Math.min(56,deck.clientWidth*.085));
+  const threshold=Math.max(30,Math.min(56,drag.width*.085));
   const flick=distance>=22&&elapsed<=230;
   const swipe=!canceled&&drag.axis!=='y'&&distance>Math.abs(dy)*1.04&&
     (distance>=threshold||flick);
@@ -246,28 +250,28 @@ function cancelGesture(){
 }
 const touchEvents='ontouchstart' in window;
 if(touchEvents){
-  deck.addEventListener('touchstart',e=>{
+  stage.addEventListener('touchstart',e=>{
     if(e.touches.length!==1){cancelGesture();return}
     const t=e.touches[0];
     begin(t.identifier,t.clientX,t.clientY);
   },{passive:true});
-  deck.addEventListener('touchmove',e=>{
+  stage.addEventListener('touchmove',e=>{
     if(e.touches.length!==1){cancelGesture();return}
     const t=e.touches[0];
     if(move(t.identifier,t.clientX,t.clientY)&&e.cancelable)e.preventDefault();
   },{passive:false});
-  deck.addEventListener('touchend',e=>{
+  stage.addEventListener('touchend',e=>{
     for(const t of e.changedTouches)finish(t.identifier,t.clientX,t.clientY);
   },{passive:true});
-  deck.addEventListener('touchcancel',cancelGesture,{passive:true});
+  stage.addEventListener('touchcancel',cancelGesture,{passive:true});
 }
 function usePointer(e){return e.isPrimary&&(!touchEvents||e.pointerType!=='touch')}
-deck.addEventListener('pointerdown',e=>{
+stage.addEventListener('pointerdown',e=>{
   if(usePointer(e)&&e.button===0)begin(e.pointerId,e.clientX,e.clientY);
 });
 window.addEventListener('pointermove',e=>{
   if(usePointer(e)&&move(e.pointerId,e.clientX,e.clientY)&&e.buttons&&
-    !deck.hasPointerCapture(e.pointerId))deck.setPointerCapture(e.pointerId);
+    !stage.hasPointerCapture(e.pointerId))stage.setPointerCapture(e.pointerId);
 });
 window.addEventListener('pointerup',e=>{
   if(usePointer(e))finish(e.pointerId,e.clientX,e.clientY);
@@ -277,7 +281,7 @@ window.addEventListener('pointercancel',e=>{
 });
 window.addEventListener('blur',cancelGesture);
 window.addEventListener('pagehide',cancelGesture);
-deck.addEventListener('click',event=>{
+stage.addEventListener('click',event=>{
   if(event.detail&&performance.now()<suppressUntil){
     event.preventDefault();
     event.stopImmediatePropagation();

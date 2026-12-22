@@ -24,15 +24,14 @@
 *{box-sizing:border-box}
 body{margin:0;background:#e9e4dc;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 main{position:fixed;inset:0;overflow:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
-.tray{position:relative;height:100%;width:100%}
-.instrument{width:862px;height:1520px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s,.36));isolation:isolate}
-.instrument:before{content:"";position:absolute;inset:-48px -42px;z-index:-1;background:var(--paper);border:2px solid var(--rule);border-radius:42px}
-header{position:absolute;inset:0 0 auto;height:112px;border-bottom:2px solid var(--rule);display:flex;align-items:flex-start}
-.mark{width:415px;height:58px;position:relative;transform-origin:left bottom;transform:skewX(-30deg) scale(.77)}
-.mark:before{content:"";display:block;height:58px;width:31px;background:#efa818;box-shadow:40px 0 #ed751c,80px 0 var(--red)}
-.spec{margin:8px 0 0 17px;padding-left:25px;border-left:2px solid var(--rule);font:400 24px/1.23 var(--mono);letter-spacing:2px;color:var(--muted)}
-.model{margin:12px 0 0 auto;width:103px;height:52px;fill:var(--ink)}
-.type{position:absolute;left:0;top:0;width:495px;height:58px;fill:currentColor}
+#stage{position:relative;width:100%;height:calc(100% - 36px);touch-action:pan-y pinch-zoom}
+.housing{width:862px;height:1520px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s,.36));isolation:isolate}
+.housing:before{content:"";position:absolute;inset:-48px -42px;z-index:-1;background:var(--paper);border:2px solid var(--rule);border-radius:42px}
+header{height:112px;border-bottom:2px solid var(--rule)}
+header svg{display:block;width:100%;height:auto}
+.viewport{position:absolute;inset:112px -40px calc(var(--foot,0px) - 12px);overflow:hidden;overflow:clip;touch-action:pan-y pinch-zoom}
+.tray{position:relative;width:100%;height:100%}
+.instrument{position:absolute;inset:-112px 40px 12px}
 /* Only the display has an optical stack. The rest is flat print and controls. */
 .mount{position:absolute;top:144px;left:0;width:100%;height:752px;background:var(--charcoal);border-radius:32px;padding:64px 36px 0}
 .mount:before{content:"";position:absolute;inset:32px 16px 48px;border:6px solid #d1cbb8;border-radius:var(--radius)}
@@ -76,7 +75,7 @@ button:focus-visible{outline:5px solid #b63517}
 #start:is(:active,.down){background:#ac3619}
 @media(max-width:540px){
  body{background:var(--paper)}
- .instrument:before{display:none}
+ .housing:before{display:none}
 }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
@@ -87,12 +86,57 @@ button:focus-visible{outline:5px solid #b63517}
 </head>
 <body>
 <main aria-label="TEMPO 82">
-<div id="deck"><div class="tray" id="chronoPage"><section id="face" class="instrument" aria-label="Quartz chronograph">
-<header aria-label="TEMPO 82">
-<div class="mark"><svg aria-hidden="true" class="type" viewBox="0 0 495 58"><path fill-rule="evenodd" d="M133 0H195V15H174V58H154V15H133Z M208 0H260V15H220Q218 15 218 17V22H252V36H218V41Q218 43 220 43H260V58H208Q198 58 198 48V10Q198 0 208 0Z M265 58V0H292L306 32L320 0H347V58H328V24L313 58H299L284 24V58Z M352 58V0H403Q420 0 420 18V21Q420 39 403 39H372V58 Z M372 14V26H393Q400 26 400 20Q400 14 393 14Z M423 21Q423 0 444 0H474Q495 0 495 21V37Q495 58 474 58H444Q423 58 423 37Z M444 23V35Q444 43 451 43H467Q474 43 474 35V23Q474 15 467 15H451Q444 15 444 23Z"/></svg></div>
-<div class="spec">QUARTZ<br>CHRONOGRAPH</div>
-<svg class="model" viewBox="0 0 111 56" aria-hidden="true"><path fill-rule="evenodd" d="M10 0H36L45 9V22L39 28L45 34V47L36 56H10L1 47V34L7 28L1 22V9ZM13 8L10 11V21L13 24H33L36 21V11L33 8ZM13 32L10 35V45L13 48H33L36 45V35L33 32ZM64 0H98L108 10V24L98 34H73L70 37V48H108V56H61V34L69 26H94L99 21V12L95 8H69L64 13L58 7Z"/></svg>
+<div id="stage">
+<div class="housing">
+<header aria-label="TEMPO-82 · Quartz Chronograph">
+<svg viewBox="83 265 2032 188" aria-hidden="true" focusable="false">
+  <!-- Three identical bars. The nameplate follows the same 88-unit pitch. -->
+  <g transform="translate(83 453) skewX(-25.085)">
+    <rect y="-188" width="70" height="188" fill="#efa818"/>
+    <rect x="88" y="-188" width="70" height="188" fill="#ed751c"/>
+    <rect x="176" y="-188" width="70" height="188" fill="#cf4424"/>
+    <rect x="264" y="-188" width="1132" height="188" fill="#151513"/>
+  </g>
+  <!-- TEMPO-82 -->
+  <g fill="var(--paper)" fill-rule="evenodd">
+    <path d="M471 291H601L588 324H548L507 427H460L501 324H458Z"/>
+    <path d="M614 291H728L715 323H648L640 342H704L691 374H627L619 395H686L673 427H560Z"/>
+    <path d="M740 291H786L806 355L858 291H906L852 427H808L836 358L781 417H761L752 357L724 427H686Z"/>
+    <path d="M921 291H995Q1041 291 1028 324L1015 355Q1002 387 969 387H930L914 427H867ZM956 324L944 354H964Q973 354 976 346L981 332Q984 324 974 324Z"/>
+    <path d="M1086 291H1144Q1183 291 1169 328L1144 391Q1130 427 1091 427H1038Q1000 427 1014 391L1040 326Q1054 291 1086 291ZM1094 324Q1085 324 1082 333L1061 386Q1058 394 1067 394H1091Q1099 394 1102 386L1123 332Q1126 324 1117 324Z"/>
+    <path d="M1180 349H1227L1214 382H1167Z"/>
+    <path d="M1304 291H1341Q1376 291 1364 321L1357 339Q1350 356 1332 359Q1349 365 1341 384L1334 402Q1324 427 1292 427H1247Q1217 427 1229 398L1236 380Q1243 361 1265 356Q1251 351 1258 334L1264 319Q1275 291 1304 291ZM1299 322Q1294 322 1292 327L1287 340Q1285 345 1291 345H1312Q1317 345 1319 340L1324 327Q1326 322 1320 322ZM1279 373Q1274 373 1272 378L1266 392Q1264 397 1270 397H1292Q1297 397 1299 392L1305 378Q1307 373 1301 373Z"/>
+    <path d="M1374 334L1380 318Q1391 291 1425 291H1466Q1502 291 1489 324L1483 340Q1475 360 1446 369L1409 381Q1399 384 1396 395H1464L1451 427H1347L1361 392Q1372 365 1400 355L1436 343Q1445 340 1448 331Q1452 322 1443 322H1424Q1417 322 1414 330L1413 332Z"/>
+  </g>
+  <path stroke="#b7b4af" stroke-width="4" d="M1605 280V435"/>
+  <!-- Fixed instrument lettering, drawn on a 42-unit grid. -->
+  <g fill="none" stroke="#191917" stroke-width="5" stroke-linejoin="miter">
+    <g transform="translate(1650 298)">
+      <path d="M5 0H16L21 5V26L16 31H5L0 26V5ZM11 22L23 38"/>
+      <path d="M42 -2V26L47 31H58L63 26V-2"/>
+      <path d="M82 33L93 0H96L107 33M86 22H103"/>
+      <path d="M126 33V0H142L147 5V12L142 17H126M136 17L148 33"/>
+      <path d="M166 0H191M178.5 0V33"/>
+      <path d="M210 0H231V2L210 29V31H232"/>
+    </g>
+    <g transform="translate(1650 368)">
+      <path d="M21 6L15 0H5L0 5V26L5 31H15L21 25"/>
+      <path d="M42 -2V33M63 -2V33M42 15.5H63"/>
+      <path d="M84 33V0H100L105 5V12L100 17H84M94 17L106 33"/>
+      <path d="M131 0H142L147 5V26L142 31H131L126 26V5Z"/>
+      <path d="M168 33V0H169L188 31H189V-2"/>
+      <path d="M215 0H226L231 5V26L226 31H215L210 26V5Z"/>
+      <path d="M273 6L267 0H257L252 5V26L257 31H268L273 26V16H263"/>
+      <path d="M294 33V0H310L315 5V12L310 17H294M304 17L316 33"/>
+      <path d="M334 33L345 0H348L359 33M338 22H355"/>
+      <path d="M378 33V0H394L399 5V13L394 18H378"/>
+      <path d="M420 -2V33M441 -2V33M420 15.5H441"/>
+    </g>
+  </g>
+</svg>
 </header>
+<div class="viewport">
+<div id="deck"><div class="tray" id="chronoPage"><section id="face" class="instrument" aria-label="Quartz chronograph">
 <div class="mount">
 <div class="legends" aria-hidden="true">
  <span>CHRONOGRAPH</span>
@@ -128,11 +172,6 @@ button:focus-visible{outline:5px solid #b63517}
 </section></div>
 <div class="tray" id="trainingPage" inert>
 <section class="instrument" id="trainer" aria-label="Training system">
-<header aria-label="TEMPO 82">
-<div class="mark"><svg aria-hidden="true" class="type" viewBox="0 0 495 58"><path fill-rule="evenodd" d="M133 0H195V15H174V58H154V15H133Z M208 0H260V15H220Q218 15 218 17V22H252V36H218V41Q218 43 220 43H260V58H208Q198 58 198 48V10Q198 0 208 0Z M265 58V0H292L306 32L320 0H347V58H328V24L313 58H299L284 24V58Z M352 58V0H403Q420 0 420 18V21Q420 39 403 39H372V58 Z M372 14V26H393Q400 26 400 20Q400 14 393 14Z M423 21Q423 0 444 0H474Q495 0 495 21V37Q495 58 474 58H444Q423 58 423 37Z M444 23V35Q444 43 451 43H467Q474 43 474 35V23Q474 15 467 15H451Q444 15 444 23Z"/></svg></div>
-<div class="spec">TRAINING<br>SYSTEM</div>
-<svg class="model" viewBox="0 0 111 56" aria-hidden="true"><path fill-rule="evenodd" d="M10 0H36L45 9V22L39 28L45 34V47L36 56H10L1 47V34L7 28L1 22V9ZM13 8L10 11V21L13 24H33L36 21V11L33 8ZM13 32L10 35V45L13 48H33L36 45V35L33 32ZM64 0H98L108 10V24L98 34H73L70 37V48H108V56H61V34L69 26H94L99 21V12L95 8H69L64 13L58 7Z"/></svg>
-</header>
 <div class="mount">
 <div class="legends" aria-hidden="true">
  <span>TRAINING</span>
@@ -176,6 +215,9 @@ button:focus-visible{outline:5px solid #b63517}
 </section>
 </div>
 </div>
+</div>
+</div>
+</div>
 <nav id="pages" aria-label="TEMPO screens">
  <button id="goChrono" aria-label="Stopwatch" title="Stopwatch (←)" aria-current="page"></button>
  <button id="goTraining" aria-label="Training" title="Training (→)"></button>
@@ -185,15 +227,16 @@ button:focus-visible{outline:5px solid #b63517}
 'use strict';
 
 const $ = id => document.getElementById(id);
-const stage = $('chronoPage');
+const stage = $('stage');
 let page=0;
 function fit(){
   const w=stage.clientWidth,h=stage.clientHeight;
   const phone=w<=540;
   const scale=Math.min(w/(phone?946:1030),h/(phone?1590:1670),.565);
-  $('deck').style.setProperty('--s',scale);
-  const height=phone&&scale?Math.max(1520,Math.floor(h/scale)-68):1520;
-  $('trainer').style.height=height+'px';
+  stage.style.setProperty('--s',scale);
+  // Extend the list into spare space below the watch on tall phones.
+  const extra=phone&&scale?Math.max(0,(h/scale-1520)/2-34):0;
+  stage.style.setProperty('--foot',-extra+'px');
 }
 fit();
 if(window.ResizeObserver)new ResizeObserver(fit).observe(stage);else window.addEventListener('resize',fit);
