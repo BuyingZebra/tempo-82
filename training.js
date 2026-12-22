@@ -158,7 +158,7 @@ function targetDisplay(node,capacity,maxWidth){
 
 // Advance a single 14-cell window only while the training card is visible.
 const nameKey=$('workoutName'), columns=14;
-const titleGap=' '.repeat(6), stepMs=200, pauseMs=1500;
+const titleGap=' '.repeat(6), stepMs=200, pauseMs=2500;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let nameStep;
 function showTitle(){
