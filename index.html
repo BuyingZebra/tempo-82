@@ -23,7 +23,7 @@
 :root{--key-font:Saira,"Helvetica Neue",Arial,sans-serif;--gap:32px;--radius:20px;--key-height:408px;--key-width:calc((100% - var(--gap))/2);--paper:#f2eee6;--ink:#2a2927;--charcoal:#363533;--rule:#c3bdb2;--muted:#615d56;--red:#cf4424;--lcd:#1c291f;--off:.088;--mono:PageMono,ui-monospace,monospace;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:#e9e4dc;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-main{position:fixed;inset:0;overflow:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+main{position:fixed;inset:0;overflow:hidden;overflow:clip;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #stage{position:relative;width:100%;height:calc(100% - 36px)}
 .housing,.instrument{width:862px;height:1520px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s,.36));isolation:isolate}
 .housing:before{content:"";position:absolute;inset:-48px -42px;z-index:-1;background:var(--paper);border:2px solid var(--rule);border-radius:42px}
