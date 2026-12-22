@@ -2,9 +2,9 @@
 // Bump the version when shipping a change to the app shell.
 const root = self.registration.scope;
 const prefix = 'tempo82:' + root + ':';
-const cacheName = prefix + '3';
+const cacheName = prefix + '4';
 const assets = [
-  './', 'training.css', 'training.js', 'page-mono.woff', 'saira-keys.woff',
+  './', 'training.css', 'training.js', 'page-mono.woff', 'saira-keys.woff', 'michroma.woff',
   'manifest.webmanifest', 'tempo-180.png', 'tempo-192.png', 'tempo-512.png'
 ].map(path => new URL(path, root).href);
 
