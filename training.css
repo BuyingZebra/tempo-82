@@ -50,11 +50,6 @@ main{overscroll-behavior-x:none}
 #alarmToggle{background:none;width:58px;height:52px;letter-spacing:0;text-indent:0}
 #alarmToggle::before{content:"";position:absolute;inset:-28px -25px}
 #alarmToggle[aria-pressed=false] #alarmIcon{opacity:var(--off)}
-@keyframes restAlarmBlink{
-  0%,100%{opacity:1}
-  50%{opacity:var(--off)}
-}
-#alarmToggle[aria-pressed=true].complete #alarmIcon{animation:restAlarmBlink 1s linear infinite}
 @media(prefers-reduced-motion:reduce){
-  #alarmToggle[aria-pressed=true].complete #alarmIcon{animation:none;outline:4px solid var(--lcd);outline-offset:5px}
+  #alarmToggle.complete #alarmIcon{outline:4px solid var(--lcd);outline-offset:5px}
 }

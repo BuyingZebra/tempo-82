@@ -195,9 +195,23 @@ alarmToggle.onclick=()=>{
   const enabled=alarmToggle.getAttribute('aria-pressed')!=='true';
   alarmToggle.setAttribute('aria-pressed',String(enabled));
   write(alarmKey,{enabled});
+  syncAlarm();
 };
 let remaining=0, deadline=0, wake, configured=0;
 const timeLeft=()=>deadline?Math.max(0,deadline-Date.now()):remaining;
+// Start the alert directly on the HTML button, independent of SVG style changes.
+let alarmBlink=null, atZero=false;
+function syncAlarm(){
+  alarmBlink?.cancel();
+  alarmBlink=null;
+  const active=atZero&&alarmToggle.getAttribute('aria-pressed')==='true';
+  alarmToggle.classList.toggle('complete',active);
+  if(!active||reduceMotion.matches||document.hidden||page!==1||slip.dialog.open)return;
+  const off=getComputedStyle(alarmToggle).getPropertyValue('--off').trim();
+  alarmBlink=alarmToggle.animate([{opacity:off},{opacity:1},{opacity:off}],
+    {duration:1000,iterations:Infinity,easing:'linear'});
+}
+reduceMotion.addEventListener('change',syncAlarm);
 function showRest(){
   cancelAnimationFrame(wake);
   const ms=timeLeft();
@@ -208,7 +222,10 @@ function showRest(){
   const cs=Math.ceil(ms/10);
   restClock.write(cs);
   restFace.setAttribute('aria-label','Rest '+format(cs));
-  alarmToggle.classList.toggle('complete',ms===0);
+  if(atZero!==(ms===0)){
+    atZero=ms===0;
+    syncAlarm();
+  }
   $('restToggle').setAttribute('aria-label',deadline?'Stop rest':'Start rest');
   if(deadline&&(page===1||cardsMoving)&&!document.hidden&&!slip.dialog.open)wake=requestAnimationFrame(showRest);
 }
@@ -262,6 +279,7 @@ function saveRest(rest){
 }
 function syncPanel(){
   showRest();
+  if(atZero)syncAlarm();
   showTitle();
 }
 document.addEventListener('visibilitychange',syncPanel);
