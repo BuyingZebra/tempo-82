@@ -43,6 +43,12 @@ header svg{display:block;width:100%;height:auto}
 .badge{display:flex;align-items:center;justify-content:center;flex:none;width:max-content;min-width:181px;padding:0 18px;height:60px;background:var(--lcd);color:#bcc9aa;border-radius:5px;filter:drop-shadow(1.6px 3px 1px #202d1a30);white-space:nowrap}
 #tag{display:flex;align-items:center;column-gap:20px;flex:none}
 .badge svg{display:block;fill:currentColor}
+.ghost{opacity:.075}
+.badge .ghost{opacity:.1}
+/* Unpowered: the container clears and only its dots remain on the glass. */
+.badge{transition:background-color 90ms ease-out,color 90ms ease-out}
+.badge.off{background:transparent;color:var(--lcd);transition-duration:150ms}
+.badge.off .ghost{opacity:.075}
 #scale{position:absolute;left:245px;top:59px;width:305px;height:35px;fill:currentColor;filter:drop-shadow(1px 2px 1px #2432213d)}
 .time{position:absolute;display:block;fill:currentColor;overflow:visible;filter:drop-shadow(2px 3.6px 1.3px #17211544)}
 #total{left:31px;top:146px;width:728px;height:175px}
@@ -291,55 +297,102 @@ function electrode(node,offOpacity=0){
     node.style.opacity=value?'1':String(offOpacity);
   }};
 }
-function matrixCell(plate,index){
-  const node=svg('g',plate,{transform:'translate('+index*6+' 0)'});
-  const dots=Array.from({length:35},(_,i)=>electrode(svg('rect',node,{
-    x:i%5,y:Math.floor(i/5),width:.94,height:.94
-  })));
-  let current;
-  return {node,dots,write(letter){
-    if(current===letter)return;
-    current=letter;
-    const mask=glyphs[letter]||'00000000000000';
-    for(let y=0;y<7;y++){
-      const bits=parseInt(mask.slice(y*2,y*2+2),16);
-      for(let x=0;x<5;x++)dots[y*5+x].drive(Boolean(bits&(16>>x)));
-    }
-  }};
-}
-function matrixLabel(node,height){
+// One continuous dot matrix, gaps between letters included. Unlit dots stay
+// faintly visible across the whole row, like the unlit segments of the digits.
+const dotPath=(x,y)=>'M'+x+' '+y+'h.94v.94h-.94z';
+const stillLCD=matchMedia('(prefers-reduced-motion: reduce)');
+function matrixLabel(node,height,minimum=0,align=.5){
   node.replaceChildren();
   const plate=svg('svg',node,{height,'aria-hidden':'true'});
-  const cells=[];
-  let previous;
-  return {node,cells,write(text){
-    if(previous===text)return;
-    while(cells.length<text.length)cells.push(matrixCell(plate,cells.length));
-    const width=text.length*6-1;
-    plate.setAttribute('viewBox','0 0 '+width+' 7');
-    plate.setAttribute('width',width*height/7);
-    cells.forEach((cell,i)=>{
-      cell.node.style.display=i<text.length?'':'none';
-      cell.write(text[i]||' ');
+  const [ghost,steady,rising,fading]=['ghost','','',''].map(name=>svg('path',plate,name?{class:name}:{}));
+  let columns=0,lit=new Set(),previous;
+  const draw=set=>[...set].map(i=>dotPath(i%columns,Math.floor(i/columns))).join('');
+  function drive(next){
+    // Crisp pixel response. A dot clears more slowly than it darkens.
+    const on=new Set(),off=new Set(),keep=new Set();
+    for(const i of next)(lit.has(i)?keep:on).add(i);
+    for(const i of lit)if(!next.has(i))off.add(i);
+    for(const path of [rising,fading])path.getAnimations().forEach(a=>a.cancel());
+    steady.setAttribute('d',draw(keep));
+    rising.setAttribute('d',draw(on));
+    fading.setAttribute('d',stillLCD.matches?'':draw(off));
+    fading.style.opacity=0;
+    if(!stillLCD.matches){
+      rising.animate({opacity:[0,1]},{duration:90,easing:'ease-out'});
+      fading.animate({opacity:[1,0]},{duration:150,easing:'ease-out'});
+    }
+    lit=next;
+  }
+  return {node,clear(){
+    previous=undefined;
+    drive(new Set());
+  },write(text,cells=minimum){
+    const width=Math.max(text.length,cells)*6-1;
+    if(previous===text&&width===columns)return;
+    if(width!==columns){
+      columns=width;
+      lit=new Set();
+      plate.setAttribute('viewBox','0 0 '+width+' 7');
+      plate.setAttribute('width',width*height/7);
+      ghost.setAttribute('d',draw(Array.from({length:width*7},(_,i)=>i)));
+    }
+    const start=Math.floor((width-(text.length*6-1))*align);
+    const next=new Set();
+    [...text].forEach((letter,cell)=>{
+      const mask=glyphs[letter];
+      if(!mask)return;
+      for(let y=0;y<7;y++){
+        const bits=parseInt(mask.slice(y*2,y*2+2),16);
+        for(let x=0;x<5;x++)if(bits&(16>>x))next.add(y*width+start+cell*6+x);
+      }
     });
+    drive(next);
     node.setAttribute('aria-label',text);
     previous=text;
   }};
 }
 
+// A solid container switches fully off, then returns with its next word.
+const offMs=260;
+function solidBadge(node){
+  const label=matrixLabel(node,badgeTextHeight,5);
+  let word,shown,timer,lit=true;
+  function update(){
+    const on=lit&&!timer;
+    if(shown===(on?word:null))return;
+    shown=on?word:null;
+    node.classList.toggle('off',!on);
+    if(on)label.write(word);
+    else label.clear();
+  }
+  return {node,write(next){
+    if(next===word)return;
+    const first=word===undefined;
+    word=next;
+    clearTimeout(timer);
+    timer=first||stillLCD.matches?0:setTimeout(()=>{timer=0;update()},offMs);
+    update();
+    node.setAttribute('aria-label',next);
+  },power(on){
+    lit=on;
+    update();
+  }};
+}
+
 const badgeTextHeight=35;
 function splitBadge(node,word,counter){
-  const label=matrixLabel(word,badgeTextHeight);
+  const label=matrixLabel(word,badgeTextHeight,5);
   label.write('SPLIT');
   let previous,animation;
   function blink(){
     animation?.cancel();
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    // The backing, lettering and number share one drive pulse.
-    animation=node.animate([{opacity:1},{offset:.22,opacity:0},
-      {offset:.60,opacity:0},{opacity:1}],{duration:500,iterations:3,easing:'linear'});
+    // Only the number changed, so only the number blinks. Twice, then steady.
+    animation=counter.animate([{opacity:0},{offset:.18,opacity:0},{offset:.24,opacity:1},
+      {offset:.5,opacity:1},{offset:.58,opacity:0},{offset:.68,opacity:0},
+      {offset:.74,opacity:1},{opacity:1}],{duration:1000,easing:'linear'});
   }
-  return {node,label,counter,write(number){
+  return {node,label,counter,blink,write(number){
     if(previous===number)return;
     counter.textContent=number;
     node.setAttribute('aria-label','SPLIT '+number);
@@ -431,7 +484,7 @@ function secondScale(node){
 
 // Fixed legends and divider are each a single shaped element on the glass.
 const lcd={
-  mode:matrixLabel($('mode'),badgeTextHeight),
+  mode:solidBadge($('mode')),
   splitLabel:splitBadge($('tag'),$('splitWord'),$('splitNumber')),
   total:timeDisplay($('total'),[$('hoursUnit'),$('minutesUnit'),$('secondsUnit')]),
   interval:timeDisplay($('memory')),
@@ -559,6 +612,7 @@ function press(id,now){
         if(!running)return hint('START FIRST');
         const index=splits.push(hundredths(now))-1;
         held=true;
+        lcd.splitLabel.blink();
         announce('Split '+(index+1)+' held, '+format(durationAt(index)));
       }
       break;

@@ -114,10 +114,10 @@ function save(index=-1,actual=false){
 const restFace=$('restReadout');
 const restClock=timeDisplay(restFace);
 const panel={
-  day:matrixLabel($('weekday'),badgeTextHeight),
-  routine:matrixLabel($('routineName'),30),
-  title:matrixLabel($('nameWindow'),60),
-  caption:matrixLabel($('restCaption'),badgeTextHeight),
+  day:solidBadge($('weekday')),
+  routine:matrixLabel($('routineName'),30,0,1),
+  title:matrixLabel($('nameWindow'),60,14),
+  caption:solidBadge($('restCaption')),
   sets:targetDisplay($('setsTarget'),2,160),
   amount:targetDisplay($('amountTarget'),2,340),
   weight:targetDisplay($('weightTarget'),3,160)
@@ -158,7 +158,7 @@ function targetDisplay(node,capacity,maxWidth){
 
 // Advance a single 14-cell window only while the training card is visible.
 const nameKey=$('workoutName'), columns=14;
-const titleGap=' '.repeat(6), stepMs=200, pauseMs=2500;
+const stepMs=200, holdMs=1800;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let nameStep;
 function showTitle(){
@@ -173,16 +173,16 @@ function showTitle(){
     panel.title.write(title);
     return;
   }
-  // Append the leading cells so the next copy enters from the right
-  // while the last letters of the current copy leave on the left.
-  const cycle=title+titleGap;
-  const strip=cycle+title.slice(0,columns-1);
-  let offset=0;
+  // Travel one letter at a time to the far end and back, holding at both.
+  const end=title.length-columns;
+  let offset=0,direction=1;
   function step(){
-    panel.title.write(strip.slice(offset,offset+columns));
+    panel.title.write(title.slice(offset,offset+columns));
     if((page!==1&&!cardsMoving)||document.hidden||slip.dialog.open)return;
-    nameStep=setTimeout(step,offset===0?pauseMs:stepMs);
-    offset=(offset+1)%cycle.length;
+    const hold=offset===0||offset===end;
+    if(hold)direction=offset===0?1:-1;
+    offset+=direction;
+    nameStep=setTimeout(step,hold?holdMs:stepMs);
   }
   step();
 }
@@ -202,7 +202,10 @@ function showRest(){
   restFace.setAttribute('aria-label','Rest '+format(cs));
   panel.caption.write(ms===0?'DONE':'REST');
   $('restToggle').setAttribute('aria-label',deadline?'Stop rest':'Start rest');
-  if(deadline&&(page===1||cardsMoving)&&!document.hidden&&!slip.dialog.open)wake=requestAnimationFrame(showRest);
+  const live=deadline&&(page===1||cardsMoving)&&!document.hidden&&!slip.dialog.open;
+  // Blink with the countdown: off for the first 300 ms of every second.
+  panel.caption.power(!live||reduceMotion.matches||cs%100<70);
+  if(live)wake=requestAnimationFrame(showRest);
 }
 function loadRest(){
   deadline=0;
@@ -244,7 +247,11 @@ window.addEventListener('pageshow',syncPanel);
 function displayDay(reset=true){
   const workout=current(),ex=active();
   panel.day.write(workout.day);
-  panel.routine.write(workout.name.slice(0,20));
+  // Carry the unlit dots from the right margin back to the day container.
+  const routine=workout.name.slice(0,20);
+  const dayWidth=Math.max(181,(workout.day.length*6-1)*badgeTextHeight/7+36);
+  const room=Math.floor(((714-20-dayWidth)*7/30+1)/6);
+  panel.routine.write(routine,Math.max(routine.length,room));
   showTitle();
   panel.sets(pad(ex.sets),'SETS');
   panel.amount(pad(ex.amount),(ex.unit||'REPS')+ex.side);
