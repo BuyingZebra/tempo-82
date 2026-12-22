@@ -118,9 +118,9 @@ const panel={
   day:solidBadge($('weekday')),
   routine:legendWord($('routineName')),
   title:matrixLabel($('nameWindow'),60,14),
-  caption:solidBadge($('restCaption')),
+  caption:matrixLabel($('restCaption'),49),
   sets:targetDisplay($('setsTarget'),2,160),
-  amount:targetDisplay($('amountTarget'),2,340),
+  amount:targetDisplay($('amountTarget'),2,230),
   weight:targetDisplay($('weightTarget'),3,160)
 };
 
@@ -151,6 +151,7 @@ function targetDisplay(node,capacity,maxWidth){
       cell.show(digits[i]);
     });
     word(unit);
+    legend.classList.toggle('ghost',!value);
     node.setAttribute('aria-label',value?value+' '+unit:'No weight');
     node.setAttribute('role','img');
   };
