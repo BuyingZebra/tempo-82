@@ -16,10 +16,8 @@
 @font-face{font-family:PageMono;src:url('page-mono.woff') format('woff');font-display:swap}
 /* Saira by Omnibus-Type, Google Fonts OFL. Fixed instance wdth 112, wght 740. */
 @font-face{font-family:Saira;src:url('saira-keys.woff') format('woff');font-weight:740;font-display:swap}
-/* Prefer an installed Microgramma face. The bundled fallback is separate. */
-@font-face{font-family:Microgramma;src:local("Microgramma D Extended Medium"),local("MicrogrammaD-MediExte"),local("Microgramma D Medium Extended"),local("Microgramma Std Medium Extended"),local("MicrogrammaStd-MediumExtended"),local("Microgramma Medium Extended"),local("Microgramma"),local("Microgramma D Extended Bold"),local("MicrogrammaD-BoldExte"),local("Microgramma Bold Extended");font-weight:400;font-display:swap}
-@font-face{font-family:Michroma;src:url("michroma.woff") format("woff");font-weight:400;font-display:swap}
-.instrument{--legends:Microgramma,Michroma,"Helvetica Neue",Arial,sans-serif}
+@font-face{font-family:SairaLegends;src:url("saira-legends.woff") format("woff");font-weight:700;font-display:swap}
+.instrument{--legends:SairaLegends,Saira,"Helvetica Neue",Arial,sans-serif}
 :root{--key-font:Saira,"Helvetica Neue",Arial,sans-serif;--gap:32px;--radius:20px;--key-height:408px;--key-width:calc((100% - var(--gap))/2);--paper:#f2eee6;--ink:#2a2927;--charcoal:#363533;--rule:#c3bdb2;--muted:#615d56;--red:#cf4424;--lcd:#1c291f;--off:.088;--mono:PageMono,ui-monospace,monospace;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:#e9e4dc;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -44,17 +42,20 @@ header svg{display:block;width:100%;height:auto}
 .badge svg{display:block;fill:currentColor}
 /* Powered, the shape is dark and its letters are clear. Unpowered, only the
    plain container remains faintly visible. Clearing is slower than darkening. */
-.shape,.blank{transition:opacity 90ms ease-out}
+.part,.shape,.blank{transition:opacity 90ms ease-out}
+.part.out{transition-duration:150ms}
+.word.out{opacity:var(--off)}
 .blank{opacity:0}
 .off .shape{opacity:0;transition-duration:150ms}
 .off .blank{opacity:var(--off);transition-duration:150ms}
 #tag{display:flex;align-items:center;column-gap:20px;flex:none}
-.ghost{opacity:.075}
+.ghost{opacity:var(--off)}
 #scale{position:absolute;left:245px;top:59px;width:305px;height:35px;fill:currentColor;filter:drop-shadow(1px 2px 1px #2432213d)}
 .time{position:absolute;display:block;fill:currentColor;overflow:visible;filter:drop-shadow(2px 3.6px 1.3px #17211544)}
 #total{left:31px;top:146px;width:728px;height:175px}
-.labels,#splitNumber,#resolution{font:400 31px/1 var(--legends);letter-spacing:2px;font-synthesis:none;white-space:nowrap}
-#splitNumber{font-variant-numeric:tabular-nums}
+.labels,#resolution{font:700 35px/1 var(--legends);letter-spacing:.05em;font-synthesis:none;white-space:nowrap}
+#splitNumber{display:block;height:48px}
+#splitNumber svg{display:block;fill:currentColor;overflow:visible}
 .labels{position:absolute;top:345px;left:31px;width:728px}
 .labels span{position:absolute;transform:translateX(-50%)}
 .lower{position:absolute;top:412px;left:38px;right:38px;height:154px;padding-top:3px;display:flex;gap:20px;align-items:center;justify-content:space-between}
@@ -79,12 +80,13 @@ button:focus-visible{outline:5px solid #b63517}
  .housing:before{display:none}
 }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(prefers-reduced-motion:reduce){button{transition:none}}
+@media(prefers-reduced-motion:reduce){button,.part,.part.out,.shape,.blank,.off .shape,.off .blank{transition:none}}
 </style>
 <link rel="stylesheet" href="training.css">
 <link rel="stylesheet" href="receipt.css">
 <link rel="preload" as="font" type="font/woff" crossorigin href="page-mono.woff">
 <link rel="preload" as="font" type="font/woff" crossorigin href="saira-keys.woff">
+<link rel="preload" as="font" type="font/woff" crossorigin href="saira-legends.woff">
 </head>
 <body>
 <main aria-label="TEMPO 82">
@@ -158,7 +160,7 @@ button:focus-visible{outline:5px solid #b63517}
 <svg class="time" id="total" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
 <div class="labels" aria-hidden="true"><span id="hoursUnit">H</span><span id="minutesUnit">MIN</span><span id="secondsUnit">SEC</span></div>
 <button class="lower" type="button" id="record" aria-label="View split record" aria-haspopup="dialog" title="View split record"><span id="divider" aria-hidden="true"></span><span id="tag" role="img" aria-label="SPLIT 00">
-  <span class="badge" id="splitWord"></span><span id="splitNumber">00</span>
+  <span class="badge" id="splitWord"></span><span id="splitNumber"></span>
 </span>
 <svg class="time" id="memory" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></button>
 </div></div>
@@ -288,13 +290,30 @@ const glyphs={
 };
 // Every part of the LCD has a stable identity. A label owns its character
 // cells, each cell owns 35 dots. Only changes in drive state reach the DOM.
-function electrode(node,offOpacity=0){
+function electrode(node,offOpacity='var(--off)',instant=false){
   let on;
+  if(!instant)node.classList.add('part');
   return {node, get on(){return on}, drive(value){
     if(on===value)return;
     on=value;
+    node.classList.toggle('out',!value);
     node.style.opacity=value?'1':String(offOpacity);
   }};
+}
+// A printed word is one shape. It clears, then the next word comes on.
+function legendWord(node){
+  let word,timer;
+  node.classList.add('part','word');
+  return text=>{
+    if(text===word)return;
+    const first=word===undefined;
+    word=text;
+    clearTimeout(timer);
+    const show=()=>{node.textContent=word;node.classList.remove('out')};
+    if(first||stillLCD.matches)return show();
+    node.classList.add('out');
+    timer=setTimeout(show,offMs);
+  };
 }
 // One continuous dot matrix, gaps between letters included. Unlit dots stay
 // faintly visible across the whole row, like the unlit segments of the digits.
@@ -396,17 +415,32 @@ const badgeTextHeight=35;
 function splitBadge(node,word,counter){
   const label=solidBadge(word);
   label.write('SPLIT');
+  // The same segments as the clocks. Only the lit layer blinks, so the
+  // unlit shape stays on the glass.
+  counter.replaceChildren();
+  const face=svg('svg',counter,{height:48,'aria-hidden':'true'});
+  const row=svg('g',face,{transform:'translate(19 0) skewX(-6)'});
+  const unlit=svg('g',row),litRow=svg('g',row),cells=[];
   let previous,animation;
   function blink(){
     animation?.cancel();
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     // The container stays on. Only its number blinks, three times.
-    animation=counter.animate([{opacity:1},{offset:.22,opacity:0},
+    animation=litRow.animate([{opacity:1},{offset:.22,opacity:0},
       {offset:.60,opacity:0},{opacity:1}],{duration:500,iterations:3,easing:'linear'});
   }
   return {node,label,counter,blink,write(number){
     if(previous===number)return;
-    counter.textContent=number;
+    while(cells.length<number.length){
+      const x=cells.length*95;
+      digitCell(unlit,x,80,180).show(' ');
+      cells.push(digitCell(litRow,x,80,180,0));
+    }
+    const width=95*number.length+4;
+    face.setAttribute('viewBox','0 0 '+width+' 180');
+    face.setAttribute('width',width*48/180);
+    [...unlit.children].forEach((g,i)=>g.style.display=i<number.length?'':'none');
+    cells.forEach((cell,i)=>cell.show(number[i]??' '));
     node.setAttribute('aria-label','SPLIT '+number);
     previous=number;
   }};
@@ -416,16 +450,16 @@ const pad=n=>String(n).padStart(2,'0');
 function format(cs){
   return Math.floor(cs/360000)+':'+pad(Math.floor(cs/6000)%60)+':'+pad(Math.floor(cs/100)%60)+'.'+pad(cs%100);
 }
-function digitCell(group,x,width,height){
+function digitCell(group,x,width,height,offOpacity,instant){
     const g=svg('g',group);
-    const segments=parts.map(d=>electrode(svg('path',g,{d}),'var(--off)'));
+    const segments=parts.map(d=>electrode(svg('path',g,{d}),offOpacity,instant));
     let last;
     const place=(x,w)=>g.setAttribute('transform','translate('+x+' '+(180-height)+') scale('+w/86+' '+height/180+')');
     place(x,width);
     return {place,group:g,segments,show(n){
       if(n===last)return;
       last=n;
-      const pattern=patterns[n];
+      const pattern=patterns[n]||'0000000';
       segments.forEach((segment,i)=>segment.drive(pattern[i]==='1'));
     }};
   }
@@ -433,12 +467,13 @@ function timeDisplay(element,units){
   const group=svg('g',element,{transform:'translate(20 0) skewX(-6)'});
   // Each stopwatch cell uses the same 80 by 180 master as minutes and seconds.
   // The hundredths are smaller copies on the same baseline, in both readouts.
-  const cell=(x,scale=1)=>digitCell(group,x,80*scale,180*scale);
+  // Hundredths switch too fast to fade and stay readable.
+  const cell=(x,scale=1)=>digitCell(group,x,80*scale,180*scale,undefined,scale<1);
   const hours=[];
   let hourCount=0;
   const pairs=[138,233,370,465,602,674].map((x,i)=>cell(x,i<4?1:.75));
   const marks=[[110,57],[110,126],[341,57],[341,126],[574,167]].map(([cx,cy])=>{
-    const mark=electrode(svg('circle',group,{cx,cy,r:12}),'var(--off)');
+    const mark=electrode(svg('circle',group,{cx,cy,r:12}));
     mark.drive(true);
     return mark;
   });
@@ -483,7 +518,7 @@ function secondScale(node){
     const major=i%5===0;
     return electrode(svg('rect',node,{
       x:i*5.34,y:major?0:13,width:3.4,height:major?35:22
-    }),.21);
+    }));
   });
   let previous=-1;
   return {node,ticks,write(second){
@@ -501,7 +536,7 @@ const lcd={
   interval:timeDisplay($('memory')),
   scale:secondScale($('scale')),
   fixed:Object.fromEntries(['resolution','hoursUnit','minutesUnit','secondsUnit','divider']
-    .map(id=>[id,electrode($(id),'var(--off)')]))
+    .map(id=>[id,electrode($(id))]))
 };
 Object.values(lcd.fixed).forEach(part=>part.drive(true));
 

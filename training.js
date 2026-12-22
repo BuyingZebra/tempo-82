@@ -116,6 +116,7 @@ const restFace=$('restReadout');
 const restClock=timeDisplay(restFace);
 const panel={
   day:solidBadge($('weekday'),'WEDNESDAY'.length),
+  routine:legendWord($('routineName')),
   title:matrixLabel($('nameWindow'),60,14),
   caption:solidBadge($('restCaption')),
   sets:targetDisplay($('setsTarget'),2,160),
@@ -132,6 +133,7 @@ function targetDisplay(node,capacity,maxWidth){
   const point=svg('circle',row,{cy:167,r:12});
   const legend=el('div');
   node.append(legend);
+  const word=legendWord(legend);
   return (value,unit)=>{
     const [whole,fraction='']=value.split('.');
     const digits=whole.padStart(capacity,' ')+fraction;
@@ -146,11 +148,9 @@ function targetDisplay(node,capacity,maxWidth){
       cell.group.style.display=i<digits.length?'':'none';
       if(i>=digits.length)return;
       cell.place(i*95+(i>=boundary?42:0),80);
-      const blank=digits[i]===' ';
-      cell.group.style.opacity=blank?'var(--off)':'1';
-      cell.show(blank?'8':digits[i]);
+      cell.show(digits[i]);
     });
-    legend.textContent=unit;
+    word(unit);
     node.setAttribute('aria-label',value?value+' '+unit:'No weight');
     node.setAttribute('role','img');
   };
@@ -262,13 +262,8 @@ window.addEventListener('pageshow',syncPanel);
 function displayDay(reset=true){
   const workout=current(),ex=active();
   panel.day.write(workout.day);
-  const heading=$('routineName');
-  if(heading.textContent!==workout.name){
-    // Clear and return together with the day container.
-    if(heading.textContent&&!reduceMotion.matches)
-      heading.animate({opacity:[0,0,1],offset:[0,.74,1]},350);
-    heading.textContent=workout.name;
-  }
+  // Clears and returns together with the day container.
+  panel.routine(workout.name);
   showTitle();
   panel.sets(pad(ex.sets),'SETS');
   panel.amount(pad(ex.amount),(ex.unit||'REPS')+ex.side);
