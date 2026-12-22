@@ -71,6 +71,7 @@ button:focus-visible{outline:5px solid #b63517}
 #start{background:var(--red);--groove:#9d3018;--lip:#ffbd8780}
 /* Each line has the same shallow inset profile. No shading on the button faces. */
 .big:after{content:"";position:absolute;inset:276px 52px auto;height:8px;border-radius:4px;background:var(--groove);box-shadow:0 3px var(--lip),0 32px var(--groove),0 35px var(--lip),0 64px var(--groove),0 67px var(--lip)}
+#reset:disabled{color:var(--muted);opacity:.65;cursor:default}
 .small.down{background:#d6d0c6}
 #split.down{background:#55534f}
 #start.down{background:#ac3619}
@@ -166,7 +167,7 @@ button:focus-visible{outline:5px solid #b63517}
 <div class="keys">
 <button id="reset" class="small" aria-label="Reset" title="Reset to zero">RESET</button>
 <button id="recall" class="small" aria-label="Recall" title="Review saved intervals, newest first">RECALL</button>
-<button id="split" class="big" aria-label="Lap"><span>LAP</span><span>RELEASE</span></button>
+<button id="split" class="big" aria-label="Lap"><span>LAP</span></button>
 <button id="start" class="big" aria-label="Start"><span>START</span><span>STOP</span></button>
 </div>
 <output id="timeText" class="sr" role="timer" aria-live="off"></output>
@@ -542,10 +543,9 @@ const key='tempo82.session.v1';
 // Keep cumulative hundredths in session storage for compatibility. Taking differences
 // at display time keeps intervals additive and independent of the memory cursor.
 let running=false, base=0, started=0, splits=[];
-// Holding only changes which interval is visible. The newest stored boundary
-// always anchors the current interval, even during a hold or memory review.
-let held=false, reviewIndex=-1, returnAt=0, returnTimer;
-const displayedIndex=()=>reviewIndex>=0?reviewIndex:held?splits.length-1:-1;
+// Automatic lap previews and manual recall share one display cursor.
+let reviewIndex=-1, returnAt=0, returnTimer;
+const lapPreviewMs=5000;
 let frame=0, lastRead=-1;
 const elapsed=now=>base+(running?Math.max(0,now-started):0);
 const hundredths=now=>Math.floor(elapsed(now)/10);
@@ -557,7 +557,7 @@ function paint(now=performance.now()){
   // Positions 0–59 include the current second. Every minute starts on mark 0.
   const seconds=Math.floor(cs/100);
   lcd.scale.write(seconds%60);
-  const selected=displayedIndex();
+  const selected=reviewIndex;
   lcd.interval.write(selected>=0?durationAt(selected):currentInterval(cs));
   if(!running||seconds!==lastRead){
     $('timeText').textContent=format(cs);
@@ -571,15 +571,14 @@ function repaint(){
   if(running&&!document.hidden&&(page===0||cardsMoving)&&!$('receipt').open)frame=requestAnimationFrame(repaint);
 }
 function refresh(){
-  const selected=displayedIndex();
+  const selected=reviewIndex;
   const active=running||base>0||splits.length>0;
   const number=selected>=0?selected+1:active?splits.length+1:0;
   // Name the action the key offers next.
   lcd.mode.write(running?'STOP':'START');
   lcd.splitLabel.write(pad(number));
-  const release=held||reviewIndex>=0;
-  $('split').setAttribute('aria-label',release?'Release':'Lap');
-  $('split').title=release?'Reveal the current interval':'Save this interval and hold its time';
+  $('reset').disabled=running;
+  $('reset').title=running?'Stop before resetting':'Reset to zero';
   $('start').setAttribute('aria-label',running?'Stop':active?'Start, resume timing':'Start');
   cancelAnimationFrame(frame);
   repaint();
@@ -604,7 +603,7 @@ function announce(text){
 }
 function storeState(){
   try{
-    sessionStorage.setItem(key,JSON.stringify({ms:elapsed(performance.now()),stamp:Date.now(),running,splits,held,reviewIndex,returnAt}));
+    sessionStorage.setItem(key,JSON.stringify({ms:elapsed(performance.now()),stamp:Date.now(),running,splits,reviewIndex,returnAt}));
   }catch{}
 }
 function restore(){
@@ -616,7 +615,6 @@ function restore(){
     started=performance.now();
     splits=state.splits;
     endReview();
-    held=state.held===true&&splits.length>0;
     if(Number.isInteger(state.reviewIndex)&&state.reviewIndex>=0&&state.reviewIndex<splits.length&&
        (!running||state.returnAt>Date.now())){
       review(state.reviewIndex,running?state.returnAt:0);
@@ -640,34 +638,25 @@ function press(id,now){
       }
       break;
     case 'split': {
-      if(held||reviewIndex>=0){
-        // Release is a display operation only. Never touch the start or lap times.
-        held=false;
-        endReview();
-        lcd.splitLabel.blink();
-        announce('Lap '+(splits.length+1)+', '+format(currentInterval(hundredths(now))));
-      }else{
-        if(!running)return announce('Start first');
-        const index=splits.push(hundredths(now))-1;
-        held=true;
-        announce('Lap '+(index+1)+' held, '+format(durationAt(index)));
-      }
+      if(!running)return announce('Start first');
+      const index=splits.push(hundredths(now))-1;
+      review(index,Date.now()+lapPreviewMs);
+      announce('Lap '+(index+1)+', '+format(durationAt(index)));
       break;
     }
     case 'recall':
       if(!splits.length)return announce('No laps');
       if(reviewIndex===0){
         endReview();
-        announce(held?'Held lap '+splits.length:'Current lap '+(splits.length+1));
+        announce('Current lap '+(splits.length+1));
       }else{
-        review(reviewIndex<0?splits.length-1:reviewIndex-1,running?Date.now()+5000:0);
+        review(reviewIndex<0?splits.length-1:reviewIndex-1,running?Date.now()+lapPreviewMs:0);
         announce('Lap '+(reviewIndex+1)+', '+format(durationAt(reviewIndex)));
       }
       break;
     case 'reset':
-      // Only STOP stops the clock. A running clock starts again from zero.
-      endReview();held=false;base=0;started=now;splits=[];
-      if(running)lcd.splitLabel.blink();
+      if(running)return announce('Stop before resetting');
+      endReview();base=0;started=now;splits=[];
       announce('Reset');
       break;
   }
@@ -695,7 +684,9 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Space'&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
   e.preventDefault();
   if(!e.repeat){
-    const b=$(shortcuts[e.code]);b.classList.add('down');
+    const b=$(shortcuts[e.code]);
+    if(b.disabled)return;
+    b.classList.add('down');
     press(b.id,performance.now());
     setTimeout(()=>b.classList.remove('down'),110);
   }
