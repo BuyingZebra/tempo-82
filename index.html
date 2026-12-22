@@ -24,14 +24,11 @@
 *{box-sizing:border-box}
 body{margin:0;background:#e9e4dc;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 main{position:fixed;inset:0;overflow:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
-#stage{position:relative;width:100%;height:calc(100% - 36px);touch-action:pan-y pinch-zoom}
-.housing{width:862px;height:1520px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s,.36));isolation:isolate}
+#stage{position:relative;width:100%;height:calc(100% - 36px)}
+.housing,.instrument{width:862px;height:1520px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s,.36));isolation:isolate}
 .housing:before{content:"";position:absolute;inset:-48px -42px;z-index:-1;background:var(--paper);border:2px solid var(--rule);border-radius:42px}
 header{height:112px;border-bottom:2px solid var(--rule)}
 header svg{display:block;width:100%;height:auto}
-.viewport{position:absolute;inset:112px -40px -12px;overflow:hidden;overflow:clip;touch-action:pan-y pinch-zoom}
-.tray{position:relative;width:100%;height:100%}
-.instrument{position:absolute;inset:-112px 40px 12px}
 /* Only the display has an optical stack. The rest is flat print and controls. */
 .mount{position:absolute;top:144px;left:0;width:100%;height:752px;background:var(--charcoal);border-radius:32px;padding:64px 36px 0}
 .mount:before{content:"";position:absolute;inset:32px 16px 48px;border:6px solid #d1cbb8;border-radius:var(--radius)}
@@ -70,9 +67,9 @@ button:focus-visible{outline:5px solid #b63517}
 #start{background:var(--red);--groove:#9d3018;--lip:#ffbd8780}
 /* Each line has the same shallow inset profile. No shading on the button faces. */
 .big:after{content:"";position:absolute;inset:276px 52px auto;height:8px;border-radius:4px;background:var(--groove);box-shadow:0 3px var(--lip),0 32px var(--groove),0 35px var(--lip),0 64px var(--groove),0 67px var(--lip)}
-.small:is(:active,.down){background:#d6d0c6}
-#split:is(:active,.down){background:#55534f}
-#start:is(:active,.down){background:#ac3619}
+.small.down{background:#d6d0c6}
+#split.down{background:#55534f}
+#start.down{background:#ac3619}
 @media(max-width:540px){
  body{background:var(--paper)}
  .housing:before{display:none}
@@ -136,7 +133,7 @@ button:focus-visible{outline:5px solid #b63517}
   </g>
 </svg>
 </header>
-<div class="viewport">
+</div>
 <div id="deck"><div class="tray" id="chronoPage"><section id="face" class="instrument" aria-label="Quartz chronograph">
 <div class="mount">
 <div class="legends" aria-hidden="true">
@@ -171,8 +168,8 @@ button:focus-visible{outline:5px solid #b63517}
 <output id="timeText" class="sr" role="timer" aria-live="off"></output>
 <div id="live" class="sr" role="status"></div>
 </section></div>
-<div class="tray" id="trainingPage" inert>
-<section class="instrument" id="trainer" aria-label="Training system">
+<div class="tray" id="trainingPage">
+<section class="instrument" id="trainer" inert aria-label="Training system">
 <div class="mount">
 <div class="legends" aria-hidden="true">
  <span>TRAINING</span>
@@ -229,8 +226,6 @@ button:focus-visible{outline:5px solid #b63517}
 </div>
 </div>
 </div>
-</div>
-</div>
 <nav id="pages" aria-label="TEMPO screens">
  <button id="goChrono" aria-label="Stopwatch" title="Stopwatch (←)" aria-current="page"></button>
  <button id="goTraining" aria-label="Training" title="Training (→)"></button>
@@ -250,7 +245,8 @@ function fit(){
   const phone=w<=540;
   const scale=Math.min(w/(phone?946:1030),h/(phone?1590:1670),.565);
   stage.style.setProperty('--s',scale);
-
+  // Use a whole CSS pixel for the page boundary, even at fractional zoom.
+  stage.style.setProperty('--track',Math.round(942*scale)+'px');
 }
 fit();
 if(window.ResizeObserver)new ResizeObserver(fit).observe(stage);else window.addEventListener('resize',fit);
@@ -421,7 +417,8 @@ function timeDisplay(element,units){
 
 function secondScale(node){
   const ticks=Array.from({length:60},(_,i)=>{
-    const major=(i+1)%5===0;
+    // Each group begins with one long mark followed by four short marks.
+    const major=i%5===0;
     return electrode(svg('rect',node,{
       x:i*5.34,y:major?0:13,width:3.4,height:major?35:22
     }),.21);
@@ -589,25 +586,6 @@ function press(id,now){
 }
 const buttons=[...document.querySelectorAll('#face .keys button')];
 for(const button of buttons){
-  // Hold a short visible stroke even on a very quick touch, independently of timing.
-  let releaseTimer;
-  button.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0)return;
-    clearTimeout(releaseTimer);
-    const began=performance.now();
-    button.classList.add('down');
-    const release=event=>{
-      if(event.pointerId!==e.pointerId)return;
-      window.removeEventListener('pointerup',release);
-      window.removeEventListener('pointercancel',release);
-      window.removeEventListener('blur',cancel);
-      releaseTimer=setTimeout(cancel,Math.max(0,87-(performance.now()-began)));
-    };
-    const cancel=()=>button.classList.remove('down');
-    window.addEventListener('pointerup',release);
-    window.addEventListener('pointercancel',release);
-    window.addEventListener('blur',cancel,{once:true});
-  });
   // Capture the original press time. Commit once the gesture is known to be a tap.
   let pressedAt;
   button.addEventListener('pointerdown',e=>{

@@ -1,7 +1,12 @@
 /* Same 862-unit face and bezel as the stopwatch. The receipt scrolls separately. */
-main{touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
-#deck{position:relative;width:100%;height:100%;display:flex;transform:translate3d(0,0,0);will-change:transform;touch-action:pan-y pinch-zoom}
-.tray{flex:none;overflow:hidden;overflow:clip;touch-action:pan-y pinch-zoom}
+/* Only the instruments scale. The browser scrolls two full pages in screen pixels. */
+main{overscroll-behavior-x:none}
+#deck{position:relative;display:flex;width:min(100%,var(--track));height:100%;margin:auto;
+ overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:none;scroll-snap-type:x mandatory;
+ scrollbar-width:none;touch-action:pan-x pinch-zoom}
+#deck::-webkit-scrollbar{display:none}
+#deck.dragging{scroll-snap-type:none}
+.tray{position:relative;flex:0 0 100%;min-width:0;height:100%;overflow:hidden;overflow:clip;scroll-snap-align:start}
 #pages{display:flex;align-items:center;justify-content:center;height:36px}
 #pages button{width:60px;height:44px;background:none;outline-offset:-3px;border-radius:10px}
 #pages button:after{content:"";width:8px;height:8px;border-radius:50%;background:#b5aea1}
@@ -23,11 +28,11 @@ main{touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
 .keyLabel{grid-column:span 2;display:flex;align-items:center;gap:20px;font:740 36px/1 var(--key-font);letter-spacing:.065em}
 .keyLabel:before,.keyLabel:after{content:"";height:2px;background:#726e66;flex:1}
 .adjustGroup .small{background:#d8d2c9;border:2px solid #a8a196;font:740 69px/.9 var(--key-font);letter-spacing:0;text-indent:0;border-radius:17px}
-.adjustGroup .small:active{background:#bfb8ac}
+.adjustGroup .small.down{background:#bfb8ac}
 .adjust .big{padding-bottom:64px}
 #restReset{background:var(--charcoal);--groove:#1f1e1c;--lip:#ffffff40}
 #restToggle{background:var(--red);--groove:#9d3018;--lip:#ffbd8780}
-#restReset:active{background:#55534f}
-#restToggle:active{background:#ac3619}
+#restReset.down{background:#55534f}
+#restToggle.down{background:#ac3619}
 .adjust .big:after{top:174px;box-shadow:0 3px var(--lip),0 24px var(--groove),0 27px var(--lip),0 48px var(--groove),0 51px var(--lip)}
 #record{background:none;letter-spacing:normal;text-indent:0;border-radius:0;outline-offset:0}

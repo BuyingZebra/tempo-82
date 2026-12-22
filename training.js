@@ -447,155 +447,52 @@ $('openLog').onclick=()=>{
 };
 slip.dialog.addEventListener('close',()=>{if(!slip.dialog.open){paper.oninput=null;dirty=false;syncPanel()}});
 
-// One unit of travel is the width of the scaled viewport. Keep the header fixed.
+// The scroll position is the only source of truth, including interrupted
+// smooth scrolls. Touch and trackpad motion belong entirely to the browser.
 const deck=$('deck');
-const panes=[$('chronoPage'),$('trainingPage')];
+const panes=[$('face'),$('trainer')];
 const dots=[$('goChrono'),$('goTraining')];
-const translate=p=>'translate3d('+(-100*p)+'%,0,0)';
-let slide=null,drag=null,suppressUntil=0;
+const extent=()=>deck.scrollWidth-deck.clientWidth;
+let mouse=null,blocked=false,settled=0;
 
-// While both cards are visible, keep both clocks current. The hidden one
-// stops painting automatically on its next frame when the slide finishes.
-function startMotion(){
-  if(cardsMoving)return;
-  cardsMoving=true;
-  if(page===0)showRest();
-  else if(!frame)repaint();
-}
-function takePosition(){
-  if(!slide)return page;
-  // Interrupt the compositor exactly where the last slide is visible.
-  const box=deck.getBoundingClientRect();
-  const pos=(deck.parentElement.getBoundingClientRect().left-box.left)/box.width;
-  deck.style.transform=translate(pos);
-  slide.onfinish=null;
-  slide.cancel();
-  slide=null;
-  return pos;
-}
-function selectPage(next,from=takePosition(),speed=0){
-  const old=page;
-  const target=Math.max(0,Math.min(1,next));
-  const distance=Math.abs(target-from);
-  deck.style.transform=translate(target);
-  if(!reduceMotion.matches&&distance>.001){
-    startMotion();
-    // Match the release speed to the initial tangent, then coast to rest.
-    // Page buttons and slow releases start gently, without a velocity jump.
-    const duration=240+320*Math.sqrt(distance);
-    const slope=Math.max(0,Math.min(1,speed*duration*.32/(target-from)));
-    slide=deck.animate([{transform:translate(from)},{transform:translate(target)}],{
-      duration,easing:'cubic-bezier(.32,'+slope+',.32,1)'
-    });
-    slide.onfinish=()=>{slide=null;cardsMoving=false};
-  }else cardsMoving=false;
-  if(old===target)return;
-  page=target;
-  panes[old].inert=true;
-  panes[page].inert=false;
-  dots[old].removeAttribute('aria-current');
-  dots[page].setAttribute('aria-current','page');
+function followScroll(){
+  const width=extent();
+  if(!width)return;
+  const x=deck.scrollLeft;
+  const next=x>=width/2?1:0;
+  // Allow for subpixel rounding at the two snap points.
+  const between=x>1&&x<width-1;
+  if(between&&!cardsMoving){
+    cardsMoving=true;
+    // Wake the other clock as soon as its card starts to appear.
+    if(page===0)showRest();
+    else if(!frame)repaint();
+  }
+  if(next!==page){
+    panes[page].inert=true;
+    dots[page].removeAttribute('aria-current');
+    page=next;
+    panes[page].inert=false;
+    dots[page].setAttribute('aria-current','page');
+  }
+  if(between)return;
+  cardsMoving=false;
+  if(!mouse?.dragging)deck.classList.remove('dragging');
+  if(settled===page)return;
+  settled=page;
+  // Reset the scrolling exercise title only once the outgoing card is hidden.
   syncPanel();
   if(page===0)refresh();
 }
-dots.forEach((dot,i)=>dot.onclick=()=>selectPage(i));
+deck.addEventListener('scroll',followScroll,{passive:true});
+window.addEventListener('pageshow',followScroll);
 
-function begin(id,x,y){
-  suppressUntil=0;
-  drag={id,x,y,axis:null,width:deck.getBoundingClientRect().width,
-    samples:[{x,time:performance.now()}]};
+function selectPage(next){
+  deck.scrollTo({left:next*extent(),behavior:reduceMotion.matches?'instant':'smooth'});
+  // Also handle an instant jump or a drag that already reached its endpoint.
+  followScroll();
 }
-// Use the last 90 ms, so a pause or reversal before release matters.
-function sample(x){
-  const samples=drag.samples,time=performance.now();
-  while(samples.length>1&&time-samples[1].time>=90)samples.shift();
-  const first=samples[0];
-  samples.push({x,time});
-  return (first.x-x)/Math.max(16,time-first.time);
-}
-function move(id,x,y){
-  if(!drag||drag.id!==id||drag.width<=0)return false;
-  const dx=x-drag.x,dy=y-drag.y;
-  const ax=Math.abs(dx),ay=Math.abs(dy);
-  if(!drag.axis){
-    if(Math.max(ax,ay)<10)return false;
-    if(ay>ax*1.25){drag.axis='y';return false}
-    if(ax<=ay*1.1)return false;
-    drag.axis='x';
-    drag.origin=takePosition();
-    startMotion();
-  }
-  if(drag.axis!=='x')return false;
-  sample(x);
-  const pos=drag.origin-dx/drag.width;
-  // Apply light resistance at the outside edges, never between cards.
-  drag.pos=pos<0?pos*.12:pos>1?1+(pos-1)*.12:pos;
-  deck.style.transform=translate(drag.pos);
-  return true;
-}
-function finish(id,x,y,canceled=false){
-  if(!drag||drag.id!==id)return;
-  const dx=x-drag.x,dy=y-drag.y;
-  // A short flick can reach touchend with no intermediate move event.
-  if(!canceled&&!drag.axis&&Math.abs(dx)>=22)move(id,x,y);
-  const {axis,width,pos}=drag;
-  const speed=sample(x);
-  drag=null;
-  if(canceled||axis||Math.max(Math.abs(dx),Math.abs(dy))>=12)
-    suppressUntil=performance.now()+480;
-  // Taps and vertical gestures leave any in-flight slide alone.
-  if(axis!=='x')return;
-  let target=page;
-  if(!canceled){
-    const flick=Math.abs(dx)>=22&&Math.abs(speed)>=.45;
-    if(flick)target=speed>0?1:0;
-    else if(page===0&&pos>=.25)target=1;
-    else if(page===1&&pos<=.75)target=0;
-  }
-  selectPage(target,pos,canceled?0:speed/width);
-}
-function cancelGesture(){
-  if(drag)finish(drag.id,drag.x,drag.y,true);
-}
-const touchEvents='ontouchstart' in window;
-if(touchEvents){
-  stage.addEventListener('touchstart',e=>{
-    if(e.touches.length!==1){cancelGesture();return}
-    const t=e.touches[0];
-    begin(t.identifier,t.clientX,t.clientY);
-  },{passive:true});
-  stage.addEventListener('touchmove',e=>{
-    if(e.touches.length!==1){cancelGesture();return}
-    const t=e.touches[0];
-    if(move(t.identifier,t.clientX,t.clientY)&&e.cancelable)e.preventDefault();
-  },{passive:false});
-  stage.addEventListener('touchend',e=>{
-    for(const t of e.changedTouches)finish(t.identifier,t.clientX,t.clientY);
-  },{passive:true});
-  stage.addEventListener('touchcancel',cancelGesture,{passive:true});
-}
-function usePointer(e){return e.isPrimary&&(!touchEvents||e.pointerType!=='touch')}
-stage.addEventListener('pointerdown',e=>{
-  if(usePointer(e)&&e.button===0)begin(e.pointerId,e.clientX,e.clientY);
-});
-window.addEventListener('pointermove',e=>{
-  if(usePointer(e)&&move(e.pointerId,e.clientX,e.clientY)&&e.buttons&&
-    !stage.hasPointerCapture(e.pointerId))stage.setPointerCapture(e.pointerId);
-});
-window.addEventListener('pointerup',e=>{
-  if(usePointer(e))finish(e.pointerId,e.clientX,e.clientY);
-});
-window.addEventListener('pointercancel',e=>{
-  if(usePointer(e))finish(e.pointerId,e.clientX,e.clientY,true);
-});
-window.addEventListener('blur',cancelGesture);
-window.addEventListener('pagehide',cancelGesture);
-stage.addEventListener('click',event=>{
-  if(event.detail&&performance.now()<suppressUntil){
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  }
-},true);
+dots.forEach((dot,i)=>dot.onclick=()=>selectPage(i));
 window.addEventListener('keydown',event=>{
   if(slip.dialog.open||event.altKey||event.ctrlKey||event.metaKey)return;
   if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
@@ -603,4 +500,60 @@ window.addEventListener('keydown',event=>{
     selectPage(event.key==='ArrowRight'?1:0);
   }
 });
+
+// Mouse dragging needs explicit support. Temporarily free the native snap
+// points while the mouse is held, then scroll to the nearest page.
+deck.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  blocked=cardsMoving;
+  // Prepare an offscreen running clock before the first native scroll frame.
+  if(!cardsMoving){
+    if(page===0&&deadline)showRest();
+    if(page===1&&running)paint();
+  }
+  if(e.pointerType==='mouse'){
+    mouse={id:e.pointerId,x:e.clientX,y:e.clientY,origin:deck.scrollLeft,dragging:false};
+  }
+});
+window.addEventListener('pointermove',e=>{
+  if(!mouse||e.pointerId!==mouse.id||!e.buttons)return;
+  const dx=e.clientX-mouse.x;
+  if(!mouse.dragging){
+    if(Math.abs(dx)<8||Math.abs(dx)<=Math.abs(e.clientY-mouse.y))return;
+    blocked=mouse.dragging=true;
+    deck.setPointerCapture(e.pointerId);
+    deck.classList.add('dragging');
+  }
+  deck.scrollLeft=mouse.origin-dx;
+});
+function finishMouse(e){
+  if(!mouse||e&&e.pointerId!==mouse.id)return;
+  const drag=mouse;
+  mouse=null;
+  if(!drag.dragging)return;
+  if(e?.type==='pointerup')deck.scrollLeft=drag.origin+drag.x-e.clientX;
+  selectPage(deck.scrollLeft>=extent()/2?1:0);
+}
+window.addEventListener('pointerup',finishMouse);
+window.addEventListener('pointercancel',e=>{
+  if(e.isPrimary)blocked=true;
+  finishMouse(e);
+});
+window.addEventListener('blur',()=>finishMouse());
+
+// Wait for a confirmed tap before lighting a key. The stopwatch still
+// timestamps the original pointerdown, so this never delays a split.
+const releases=new WeakMap();
+deck.addEventListener('click',event=>{
+  if(event.detail&&(blocked||cardsMoving)){
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+  }
+  const key=event.target.closest('.small,.big');
+  if(!key)return;
+  clearTimeout(releases.get(key));
+  key.classList.add('down');
+  releases.set(key,setTimeout(()=>key.classList.remove('down'),90));
+},true);
 })();
