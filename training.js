@@ -115,8 +115,7 @@ function save(index=-1,actual=false,rest=false){
 const restFace=$('restReadout');
 const restClock=timeDisplay(restFace);
 const panel={
-  day:solidBadge($('weekday')),
-  routine:legendWord($('routineName')),
+  day:solidBadge($('weekday'),Math.max(...routines.map(([day])=>day.length))),
   title:matrixLabel($('nameWindow'),60,14),
   caption:matrixLabel($('restCaption'),49),
   sets:targetDisplay($('setsTarget'),2,160),
@@ -262,9 +261,7 @@ window.addEventListener('pageshow',syncPanel);
 
 function displayDay(reset=true){
   const workout=current(),ex=active();
-  panel.day.write(workout.day.slice(0,3),workout.day);
-  // Clears and returns together with the day container.
-  panel.routine(workout.name);
+  panel.day.write(workout.day);
   showTitle();
   panel.sets(pad(ex.sets),'SETS');
   panel.amount(pad(ex.amount),(ex.unit||'REPS')+ex.side);

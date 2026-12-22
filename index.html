@@ -191,7 +191,7 @@ button:focus-visible{outline:5px solid #b63517}
 <div class="glass">
  <div class="status">
   <span class="badge" id="weekday" role="img"></span>
-  <span id="routineName"></span>
+  <svg width="58" height="52" viewBox="0 0 58 52" fill="currentColor" aria-hidden="true" class="ghost"><path d="M26 6a3 3 0 0 1 6 0v3q12 3 12 17v5l5 6v3H9v-3l5-6v-5Q14 12 26 9zM23 43h12a6 6 0 0 1-12 0"/><path stroke="currentColor" stroke-width="4" fill="none" d="M13 7Q4 13 4 25M45 7q9 6 9 18"/></svg>
  </div>
  <button id="workoutName" type="button" class="matrix">
   <span id="nameWindow" aria-hidden="true"></span>
@@ -367,7 +367,7 @@ function matrixLabel(node,height,minimum=0){
 // A solid container is one shape per word, with the letters cut out of it.
 // Changing the word switches the shape off, then the next word's shape on.
 const offMs=260;
-function solidBadge(node){
+function solidBadge(node,minChars=5){
   node.replaceChildren();
   const plate=svg('svg',node,{height:60,'aria-hidden':'true'});
   const blank=svg('rect',plate,{class:'blank',height:60,rx:5});
@@ -375,7 +375,7 @@ function solidBadge(node){
   const dot=badgeTextHeight/7;
   let word,drawn,timer;
   function draw(){
-    const cells=Math.max(5,word.length)*6-1,width=cells*dot+36;
+    const cells=Math.max(minChars,word.length)*6-1,width=cells*dot+36;
     const start=Math.floor((cells-(word.length*6-1))/2);
     let d='M5 0H'+(width-5)+'a5 5 0 0 1 5 5V55a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5z';
     [...word].forEach((letter,cell)=>{

@@ -14,8 +14,6 @@ main{overscroll-behavior-x:none}
 #pages button:last-child:after{margin-right:28px}
 #pages button[aria-current]:after{background:var(--red)}
 #trainer .status{right:38px;gap:20px}
-/* Same lettering as the hour, minute and second legends. Long names take two lines. */
-#routineName{flex:1;min-width:0;text-align:right;text-wrap:balance;font:700 35px/30px var(--legends);letter-spacing:.05em;margin-right:-.05em;font-synthesis:none}
 .matrix{display:flex;align-items:center;filter:drop-shadow(1.4px 2px 1px #202d1a36)}
 .matrix svg{fill:currentColor;display:block;max-width:100%}
 /* The name has its own layer, as wide as the glass, so no edge can cut a dot. */
