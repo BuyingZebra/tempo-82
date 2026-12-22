@@ -45,3 +45,14 @@ main{overscroll-behavior-x:none}
  justify-content:flex-end;color:#bdc9ab}
 #restCaption{position:absolute;inset:0;height:100%;color:var(--lcd);filter:none}
 #trainer #restReadout{position:relative;filter:none}
+
+/* Fade the entire LCD strip as one unit, including the cutout lettering. */
+@keyframes restCompleteBlink{
+  0%,100%{opacity:1}
+  50%{opacity:var(--off)}
+}
+#trainer .lower.complete{animation:restCompleteBlink 1s linear infinite}
+#trainer .adjust button:disabled{opacity:.55}
+@media(prefers-reduced-motion:reduce){
+  #trainer .lower.complete{animation:none;outline:4px solid var(--lcd);outline-offset:5px;border-radius:12px}
+}
