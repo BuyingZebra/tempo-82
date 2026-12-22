@@ -201,7 +201,7 @@ function showRest(){
   restFace.setAttribute('aria-label','Rest '+format(cs));
   panel.caption.write(ms===0?'DONE':'REST');
   $('restToggle').setAttribute('aria-label',deadline?'Stop rest':'Start rest');
-  if(deadline&&page===1&&!document.hidden&&!slip.dialog.open)wake=requestAnimationFrame(showRest);
+  if(deadline&&(page===1||cardsMoving)&&!document.hidden&&!slip.dialog.open)wake=requestAnimationFrame(showRest);
 }
 function loadRest(){
   deadline=0;
@@ -447,67 +447,112 @@ $('openLog').onclick=()=>{
 };
 slip.dialog.addEventListener('close',()=>{if(!slip.dialog.open){paper.oninput=null;dirty=false;syncPanel()}});
 
-// The deck slides horizontally. Leave native vertical list scrolling to the browser.
+// One unit of travel is the width of the scaled viewport. Keep the header fixed.
 const deck=$('deck');
 const panes=[$('chronoPage'),$('trainingPage')];
 const dots=[$('goChrono'),$('goTraining')];
-function position(offset=0){
-  deck.style.transform='translate3d(calc('+(-100*page)+'% + '+offset+'px),0,0)';
+const translate=p=>'translate3d('+(-100*p)+'%,0,0)';
+let slide=null,drag=null,suppressUntil=0;
+
+// While both cards are visible, keep both clocks current. The hidden one
+// stops painting automatically on its next frame when the slide finishes.
+function startMotion(){
+  if(cardsMoving)return;
+  cardsMoving=true;
+  if(page===0)showRest();
+  else if(!frame)repaint();
 }
-function selectPage(next){
+function takePosition(){
+  if(!slide)return page;
+  // Interrupt the compositor exactly where the last slide is visible.
+  const box=deck.getBoundingClientRect();
+  const pos=(deck.parentElement.getBoundingClientRect().left-box.left)/box.width;
+  deck.style.transform=translate(pos);
+  slide.onfinish=null;
+  slide.cancel();
+  slide=null;
+  return pos;
+}
+function selectPage(next,from=takePosition(),speed=0){
   const old=page;
-  page=Math.max(0,Math.min(1,next));
-  deck.classList.remove('dragging');
-  position();
-  if(old===page)return;
+  const target=Math.max(0,Math.min(1,next));
+  const distance=Math.abs(target-from);
+  deck.style.transform=translate(target);
+  if(!reduceMotion.matches&&distance>.001){
+    startMotion();
+    // Match the release speed to the initial tangent, then coast to rest.
+    // Page buttons and slow releases start gently, without a velocity jump.
+    const duration=240+320*Math.sqrt(distance);
+    const slope=Math.max(0,Math.min(1,speed*duration*.32/(target-from)));
+    slide=deck.animate([{transform:translate(from)},{transform:translate(target)}],{
+      duration,easing:'cubic-bezier(.32,'+slope+',.32,1)'
+    });
+    slide.onfinish=()=>{slide=null;cardsMoving=false};
+  }else cardsMoving=false;
+  if(old===target)return;
+  page=target;
   panes[old].inert=true;
   panes[page].inert=false;
   dots[old].removeAttribute('aria-current');
   dots[page].setAttribute('aria-current','page');
   syncPanel();
-  if(page===1)cancelAnimationFrame(frame);
-  else refresh();
+  if(page===0)refresh();
 }
 dots.forEach((dot,i)=>dot.onclick=()=>selectPage(i));
-// Track touch events separately. Safari can cancel a pointer sequence as soon
-// as it considers a pan. Only prevent a native gesture after horizontal intent.
-let drag=null, suppressUntil=0;
+
 function begin(id,x,y){
   suppressUntil=0;
-  // The header and card viewport share a scaled, stationary housing.
-  // Convert screen-space movement into the deck's local units.
-  const width=deck.getBoundingClientRect().width;
-  drag={id,x,y,start:performance.now(),axis:null,width,units:deck.clientWidth/width};
+  drag={id,x,y,axis:null,width:deck.getBoundingClientRect().width,
+    samples:[{x,time:performance.now()}]};
+}
+// Use the last 90 ms, so a pause or reversal before release matters.
+function sample(x){
+  const samples=drag.samples,time=performance.now();
+  while(samples.length>1&&time-samples[1].time>=90)samples.shift();
+  const first=samples[0];
+  samples.push({x,time});
+  return (first.x-x)/Math.max(16,time-first.time);
 }
 function move(id,x,y){
-  if(!drag||drag.id!==id)return false;
+  if(!drag||drag.id!==id||drag.width<=0)return false;
   const dx=x-drag.x,dy=y-drag.y;
   const ax=Math.abs(dx),ay=Math.abs(dy);
   if(!drag.axis){
     if(Math.max(ax,ay)<10)return false;
-    if(ay>ax*1.45&&ay>=14)drag.axis='y';
-    else if(ax>ay*1.08)drag.axis='x';
-    else return false; // Wait for a clearer direction.
+    if(ay>ax*1.25){drag.axis='y';return false}
+    if(ax<=ay*1.1)return false;
+    drag.axis='x';
+    drag.origin=takePosition();
+    startMotion();
   }
   if(drag.axis!=='x')return false;
-  deck.classList.add('dragging');
-  const outside=page===0?dx>0:dx<0;
-  const travel=Math.min(drag.width,Math.abs(dx))*Math.sign(dx);
-  position(travel*drag.units*(outside ? .12 : 1));
+  sample(x);
+  const pos=drag.origin-dx/drag.width;
+  // Apply light resistance at the outside edges, never between cards.
+  drag.pos=pos<0?pos*.12:pos>1?1+(pos-1)*.12:pos;
+  deck.style.transform=translate(drag.pos);
   return true;
 }
 function finish(id,x,y,canceled=false){
   if(!drag||drag.id!==id)return;
   const dx=x-drag.x,dy=y-drag.y;
-  const distance=Math.abs(dx),elapsed=performance.now()-drag.start;
-  const threshold=Math.max(30,Math.min(56,drag.width*.085));
-  const flick=distance>=22&&elapsed<=230;
-  const swipe=!canceled&&drag.axis!=='y'&&distance>Math.abs(dy)*1.04&&
-    (distance>=threshold||flick);
-  if(canceled||drag.axis||Math.max(distance,Math.abs(dy))>=12)
-    suppressUntil=performance.now()+480;
+  // A short flick can reach touchend with no intermediate move event.
+  if(!canceled&&!drag.axis&&Math.abs(dx)>=22)move(id,x,y);
+  const {axis,width,pos}=drag;
+  const speed=sample(x);
   drag=null;
-  selectPage(swipe?page-Math.sign(dx):page);
+  if(canceled||axis||Math.max(Math.abs(dx),Math.abs(dy))>=12)
+    suppressUntil=performance.now()+480;
+  // Taps and vertical gestures leave any in-flight slide alone.
+  if(axis!=='x')return;
+  let target=page;
+  if(!canceled){
+    const flick=Math.abs(dx)>=22&&Math.abs(speed)>=.45;
+    if(flick)target=speed>0?1:0;
+    else if(page===0&&pos>=.25)target=1;
+    else if(page===1&&pos<=.75)target=0;
+  }
+  selectPage(target,pos,canceled?0:speed/width);
 }
 function cancelGesture(){
   if(drag)finish(drag.id,drag.x,drag.y,true);

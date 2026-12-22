@@ -244,7 +244,7 @@ button:focus-visible{outline:5px solid #b63517}
 
 const $ = id => document.getElementById(id);
 const stage = $('stage');
-let page=0;
+let page=0, cardsMoving=false;
 function fit(){
   const w=stage.clientWidth,h=stage.clientHeight;
   const phone=w<=540;
@@ -461,18 +461,22 @@ const currentInterval=cs=>Math.max(0,cs-(splits[splits.length-1]??0));
 function paint(now=performance.now()){
   const cs=hundredths(now);
   lcd.total.write(cs);
-  lcd.scale.write(cs||running?1+Math.floor(cs/100)%60:0);
+  // Each bar counts a completed second. Keep tick 60 lit until the
+  // first whole second of the next minute, and leave the first second empty.
+  const seconds=Math.floor(cs/100);
+  lcd.scale.write(seconds===0?0:(seconds-1)%60+1);
   const selected=displayedIndex();
   lcd.interval.write(selected>=0?durationAt(selected):currentInterval(cs));
-  if(!running||Math.floor(cs/100)!==lastRead){
+  if(!running||seconds!==lastRead){
     $('timeText').textContent=format(cs);
-    lastRead=Math.floor(cs/100);
+    lastRead=seconds;
   }
 }
 function repaint(){
   frame=0;
+  if(page!==0&&!cardsMoving)return;
   paint();
-  if(running&&!document.hidden&&page===0&&!$('receipt').open)frame=requestAnimationFrame(repaint);
+  if(running&&!document.hidden&&(page===0||cardsMoving)&&!$('receipt').open)frame=requestAnimationFrame(repaint);
 }
 function refresh(){
   const selected=displayedIndex();

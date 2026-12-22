@@ -1,7 +1,6 @@
 /* Same 862-unit face and bezel as the stopwatch. The receipt scrolls separately. */
 main{touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
-#deck{position:relative;width:100%;height:100%;display:flex;transition:transform .32s cubic-bezier(.22,.76,.18,1);touch-action:pan-y pinch-zoom}
-#deck.dragging{transition:none}
+#deck{position:relative;width:100%;height:100%;display:flex;transform:translate3d(0,0,0);will-change:transform;touch-action:pan-y pinch-zoom}
 .tray{flex:none;overflow:hidden;overflow:clip;touch-action:pan-y pinch-zoom}
 #pages{display:flex;align-items:center;justify-content:center;height:36px}
 #pages button{width:60px;height:44px;background:none;outline-offset:-3px;border-radius:10px}
@@ -32,4 +31,3 @@ main{touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
 #restToggle:active{background:#ac3619}
 .adjust .big:after{top:174px;box-shadow:0 3px var(--lip),0 24px var(--groove),0 27px var(--lip),0 48px var(--groove),0 51px var(--lip)}
 #record{background:none;letter-spacing:normal;text-indent:0;border-radius:0;outline-offset:0}
-@media (prefers-reduced-motion:reduce){#deck{transition:none}}
