@@ -143,7 +143,7 @@ button:focus-visible{outline:5px solid #b63517}
 <div class="mount">
 <div class="legends" aria-hidden="true">
  <span>CHRONOGRAPH</span>
- <span class="functions"><span>SPLIT</span><span>RECALL</span></span>
+ <span class="functions"><span>LAP</span><span>RECALL</span></span>
 </div>
 <svg class="runner" aria-hidden="true" viewBox="0 0 80 80">
  <circle cx="55" cy="10" r="7.3" fill="currentColor"/>
@@ -158,7 +158,7 @@ button:focus-visible{outline:5px solid #b63517}
 <svg id="scale" viewBox="0 0 319 35" aria-hidden="true"></svg>
 <svg class="time" id="total" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
 <div class="labels" aria-hidden="true"><span id="hoursUnit">H</span><span id="minutesUnit">MIN</span><span id="secondsUnit">SEC</span></div>
-<button class="lower" type="button" id="record" aria-label="View split record" aria-haspopup="dialog" title="View split record"><span id="divider" aria-hidden="true"></span><span id="tag" role="img" aria-label="SPLIT 00">
+<button class="lower" type="button" id="record" aria-label="View lap record" aria-haspopup="dialog" title="View lap record"><span id="divider" aria-hidden="true"></span><span id="tag" role="img" aria-label="LAP 00">
   <span class="badge" id="splitWord"></span><span id="splitNumber"></span>
 </span>
 <svg class="time" id="memory" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></button>
@@ -166,7 +166,7 @@ button:focus-visible{outline:5px solid #b63517}
 <div class="keys">
 <button id="reset" class="small" aria-label="Reset" title="Reset to zero">RESET</button>
 <button id="recall" class="small" aria-label="Recall" title="Review saved intervals, newest first">RECALL</button>
-<button id="split" class="big" aria-label="Split"><span>SPLIT</span><span>RELEASE</span></button>
+<button id="split" class="big" aria-label="Lap"><span>LAP</span><span>RELEASE</span></button>
 <button id="start" class="big" aria-label="Start"><span>START</span><span>STOP</span></button>
 </div>
 <output id="timeText" class="sr" role="timer" aria-live="off"></output>
@@ -191,7 +191,7 @@ button:focus-visible{outline:5px solid #b63517}
 <div class="glass">
  <div class="status">
   <span class="badge" id="weekday" role="img"></span>
-  <svg width="58" height="52" viewBox="0 0 58 52" fill="currentColor" aria-hidden="true" class="ghost"><path d="M26 6a3 3 0 0 1 6 0v3q12 3 12 17v5l5 6v3H9v-3l5-6v-5Q14 12 26 9zM23 43h12a6 6 0 0 1-12 0"/><path stroke="currentColor" stroke-width="4" fill="none" d="M13 7Q4 13 4 25M45 7q9 6 9 18"/></svg>
+  <svg width="58" height="52" viewBox="0 0 58 52" fill="currentColor" aria-hidden="true" id="alarmIcon"><path d="M26 6a3 3 0 0 1 6 0v3q12 3 12 17v5l5 6v3H9v-3l5-6v-5Q14 12 26 9zM23 43h12a6 6 0 0 1-12 0"/><path stroke="currentColor" stroke-width="4" fill="none" d="M13 7Q4 13 4 25M45 7q9 6 9 18"/></svg>
  </div>
  <button id="workoutName" type="button" class="matrix">
   <span id="nameWindow" aria-hidden="true"></span>
@@ -367,26 +367,28 @@ function matrixLabel(node,height,minimum=0){
 // A solid container is one shape per word, with the letters cut out of it.
 // Changing the word switches the shape off, then the next word's shape on.
 const offMs=260;
-function solidBadge(node,minChars=5){
+function solidBadge(node,minChars=5,options={}){
+  const {width:fixedWidth,height=60,radius=5,left=18,textHeight=badgeTextHeight,blink=true}=options;
   node.replaceChildren();
-  const plate=svg('svg',node,{height:60,'aria-hidden':'true'});
-  const blank=svg('rect',plate,{class:'blank',height:60,rx:5});
+  const plate=svg('svg',node,{height,'aria-hidden':'true'});
+  const blank=svg('rect',plate,{class:'blank',height,rx:radius});
   const shape=svg('path',plate,{class:'shape','fill-rule':'evenodd'});
-  const dot=badgeTextHeight/7;
+  const dot=textHeight/7, pixel=dot*.94;
   let word,drawn,timer;
   function draw(){
-    const cells=Math.max(minChars,word.length)*6-1,width=cells*dot+36;
+    const cells=Math.max(minChars,word.length)*6-1,width=fixedWidth??(cells*dot+2*left);
     const start=Math.floor((cells-(word.length*6-1))/2);
-    let d='M5 0H'+(width-5)+'a5 5 0 0 1 5 5V55a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5z';
+    const r=radius,w=width,h=height;
+    let d=`M${r} 0H${w-r}a${r} ${r} 0 0 1 ${r} ${r}V${h-r}a${r} ${r} 0 0 1 -${r} ${r}H${r}a${r} ${r} 0 0 1 -${r} -${r}V${r}a${r} ${r} 0 0 1 ${r} -${r}z`;
     [...word].forEach((letter,cell)=>{
       const mask=glyphs[letter]||'';
       for(let y=0;y<mask.length/2;y++){
         const bits=parseInt(mask.slice(y*2,y*2+2),16);
         for(let x=0;x<5;x++)if(bits&(16>>x))
-          d+='M'+(18+(start+cell*6+x)*dot)+' '+(12.5+y*dot)+'h4.7v4.7h-4.7z';
+          d+=`M${left+(start+cell*6+x)*dot} ${(height-textHeight)/2+y*dot}h${pixel}v${pixel}h-${pixel}z`;
       }
     });
-    plate.setAttribute('viewBox','0 0 '+width+' 60');
+    plate.setAttribute('viewBox','0 0 '+width+' '+height);
     plate.setAttribute('width',width);
     blank.setAttribute('width',width);
     shape.setAttribute('d',d);
@@ -402,7 +404,7 @@ function solidBadge(node,minChars=5){
     const first=word===undefined;
     word=next;
     clearTimeout(timer);
-    timer=first||stillLCD.matches?0:setTimeout(()=>{timer=0;update()},offMs);
+    timer=first||!blink||stillLCD.matches?0:setTimeout(()=>{timer=0;update()},offMs);
     update();
     node.setAttribute('aria-label',spoken);
   }};
@@ -411,7 +413,7 @@ function solidBadge(node,minChars=5){
 const badgeTextHeight=35;
 function splitBadge(node,word,counter){
   const label=solidBadge(word);
-  label.write('SPLIT');
+  label.write('LAP');
   let previous,animation;
   function blink(){
     animation?.cancel();
@@ -425,7 +427,7 @@ function splitBadge(node,word,counter){
   return {node,label,counter,blink,write(number){
     if(previous===number)return;
     counter.textContent=number;
-    node.setAttribute('aria-label','SPLIT '+number);
+    node.setAttribute('aria-label','LAP '+number);
     previous=number;
   }};
 }
@@ -525,7 +527,7 @@ const lcd={
 Object.values(lcd.fixed).forEach(part=>part.drive(true));
 
 // Retain sub-hundredth remainders between stop and resume. The frame rate
-// controls repaint frequency only. Splits come from the input time.
+// controls repaint frequency only. Laps come from the input time.
 const key='tempo82.session.v1';
 // Keep cumulative hundredths in session storage for compatibility. Taking differences
 // at display time keeps intervals additive and independent of the memory cursor.
@@ -566,7 +568,7 @@ function refresh(){
   lcd.mode.write(running?'STOP':'START');
   lcd.splitLabel.write(pad(number));
   const release=held||reviewIndex>=0;
-  $('split').setAttribute('aria-label',release?'Release':'Split');
+  $('split').setAttribute('aria-label',release?'Release':'Lap');
   $('split').title=release?'Reveal the current interval':'Save this interval and hold its time';
   $('start').setAttribute('aria-label',running?'Stop':active?'Start, resume timing':'Start');
   cancelAnimationFrame(frame);
@@ -620,7 +622,7 @@ function press(id,now){
         running=false;
         announce('Stopped at '+format(hundredths(now)));
       }else{
-        // The first split begins with a fresh start, not with a resume.
+        // The first lap begins with a fresh start, not with a resume.
         if(!base&&!splits.length)lcd.splitLabel.blink();
         started=now;
         running=true;
@@ -629,27 +631,27 @@ function press(id,now){
       break;
     case 'split': {
       if(held||reviewIndex>=0){
-        // Release is a display operation only. Never touch the start or split times.
+        // Release is a display operation only. Never touch the start or lap times.
         held=false;
         endReview();
         lcd.splitLabel.blink();
-        announce('Split '+(splits.length+1)+', '+format(currentInterval(hundredths(now))));
+        announce('Lap '+(splits.length+1)+', '+format(currentInterval(hundredths(now))));
       }else{
         if(!running)return announce('Start first');
         const index=splits.push(hundredths(now))-1;
         held=true;
-        announce('Split '+(index+1)+' held, '+format(durationAt(index)));
+        announce('Lap '+(index+1)+' held, '+format(durationAt(index)));
       }
       break;
     }
     case 'recall':
-      if(!splits.length)return announce('No splits');
+      if(!splits.length)return announce('No laps');
       if(reviewIndex===0){
         endReview();
-        announce(held?'Held split '+splits.length:'Current split '+(splits.length+1));
+        announce(held?'Held lap '+splits.length:'Current lap '+(splits.length+1));
       }else{
         review(reviewIndex<0?splits.length-1:reviewIndex-1,running?Date.now()+5000:0);
-        announce('Split '+(reviewIndex+1)+', '+format(durationAt(reviewIndex)));
+        announce('Lap '+(reviewIndex+1)+', '+format(durationAt(reviewIndex)));
       }
       break;
     case 'reset':

@@ -64,11 +64,11 @@ const slip=(()=>{
     const time=cs=>format(cs).replace(/^0:/,'');
     const rows=splits.map((cs,i)=>[pad(i+1),time(durationAt(i)),time(cs)]);
     const best=splits.reduce((low,_,i)=>Math.min(low,durationAt(i)),Infinity);
-    const lines=['TEMPO-82   SPLIT RECORD',dateLabel(now)+'  '+stamp,'','NO.          SPLIT           TOTAL'];
-    begin('Split record',dateLabel(now),stamp);
+    const lines=['TEMPO-82   LAP RECORD',dateLabel(now)+'  '+stamp,'','NO.            LAP           TOTAL'];
+    begin('Lap record',dateLabel(now),stamp);
     const table=el('table','times'+(total>=360000?' long':''));
     const header=table.createTHead().insertRow();
-    for(const label of ['NO.','SPLIT','TOTAL'])header.append(el('th','',label));
+    for(const label of ['NO.','LAP','TOTAL'])header.append(el('th','',label));
     const body=table.createTBody();
     rows.forEach(([n,interval,cumulative],i)=>{
       const tr=body.insertRow();
@@ -78,13 +78,13 @@ const slip=(()=>{
     });
     if(rows.length){
       paper.append(table,rule());
-      for(const [label,value] of [['* BEST SPLIT',time(best)],['AVERAGE',time(Math.round(splits.at(-1)/rows.length))]]){
+      for(const [label,value] of [['* BEST LAP',time(best)],['AVERAGE',time(Math.round(splits.at(-1)/rows.length))]]){
         paper.append(pair(label,value));
         lines.push(label.padEnd(18)+value.padStart(16));
       }
     }else{
-      paper.append(el('p','note','No saved splits'));
-      lines.push('NO SAVED SPLITS');
+      paper.append(el('p','note','No saved laps'));
+      lines.push('NO SAVED LAPS');
     }
     const totalLabel=running?'TIME AT OPEN':'TOTAL TIME';
     const sum=pair(totalLabel,time(total));

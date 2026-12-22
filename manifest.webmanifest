@@ -1,7 +1,7 @@
 {
   "name": "TEMPO 82",
   "short_name": "TEMPO 82",
-  "description": "A split stopwatch and training checklist with a rest countdown.",
+  "description": "A lap stopwatch and training checklist with a rest countdown.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

@@ -111,19 +111,20 @@ function save(index=-1,actual=false,rest=false){
   }
   return write(storage,{selected,exercises:latest});
 }
-// The rest display shares the split display's exact cells, marks and viewBox.
+// The rest display shares the lap display's exact cells, marks and viewBox.
 const restFace=$('restReadout');
 const restClock=timeDisplay(restFace);
 const panel={
   day:solidBadge($('weekday'),Math.max(...routines.map(([day])=>day.length))),
   title:matrixLabel($('nameWindow'),60,14),
-  caption:matrixLabel($('restCaption'),49),
+  // Keep the timer's backing solid while switching REST to DONE.
+  caption:solidBadge($('restCaption'),4,{width:750,height:118,radius:12,left:38,textHeight:49,blink:false}),
   sets:targetDisplay($('setsTarget'),2,160),
   amount:targetDisplay($('amountTarget'),2,230),
   weight:targetDisplay($('weightTarget'),3,160)
 };
 
-// Same 80 x 180 master and 95-unit pitch as the split clock. Reserve a
+// Same 80 x 180 master and 95-unit pitch as the lap clock. Reserve a
 // hundreds cell even for light weights. Wider saved values scale as a group.
 function targetDisplay(node,capacity,maxWidth){
   const face=svg('svg',node,{'aria-hidden':'true'});
@@ -561,7 +562,7 @@ window.addEventListener('pointercancel',e=>{
 window.addEventListener('blur',()=>finishMouse());
 
 // Wait for a confirmed tap before lighting a key. The stopwatch still
-// timestamps the original pointerdown, so this never delays a split.
+// timestamps the original pointerdown, so this never delays a lap.
 const releases=new WeakMap();
 deck.addEventListener('click',event=>{
   if(event.detail&&(blocked||cardsMoving)){

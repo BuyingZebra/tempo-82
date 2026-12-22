@@ -42,6 +42,6 @@ main{overscroll-behavior-x:none}
 /* Printed column rules remain visible when the load cells are idle. */
 #amountTarget{border-inline:2px solid #253021a6}
 #trainer .lower{inset:auto 20px 22px;height:118px;padding:0 20px 0 38px;
- background:var(--lcd);color:#bdc9ab;border-radius:12px}
-#restCaption{height:auto;filter:none}
-#restReadout{filter:none}
+ justify-content:flex-end;color:#bdc9ab}
+#restCaption{position:absolute;inset:0;height:100%;color:var(--lcd);filter:none}
+#trainer #restReadout{position:relative;filter:none}
