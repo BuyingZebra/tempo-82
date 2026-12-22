@@ -53,9 +53,8 @@ header svg{display:block;width:100%;height:auto}
 #scale{position:absolute;left:245px;top:59px;width:305px;height:35px;fill:currentColor;filter:drop-shadow(1px 2px 1px #2432213d)}
 .time{position:absolute;display:block;fill:currentColor;overflow:visible;filter:drop-shadow(2px 3.6px 1.3px #17211544)}
 #total{left:31px;top:146px;width:728px;height:175px}
-.labels,#resolution{font:700 35px/1 var(--legends);letter-spacing:.05em;font-synthesis:none;white-space:nowrap}
-#splitNumber{display:block;height:48px}
-#splitNumber svg{display:block;fill:currentColor;overflow:visible}
+.labels,#splitNumber,#resolution{font:700 35px/1 var(--legends);letter-spacing:.05em;font-synthesis:none;white-space:nowrap}
+#splitNumber{font-variant-numeric:tabular-nums}
 .labels{position:absolute;top:345px;left:31px;width:728px}
 .labels span{position:absolute;transform:translateX(-50%)}
 .lower{position:absolute;top:412px;left:38px;right:38px;height:154px;padding-top:3px;display:flex;gap:20px;align-items:center;justify-content:space-between}
@@ -290,14 +289,14 @@ const glyphs={
 };
 // Every part of the LCD has a stable identity. A label owns its character
 // cells, each cell owns 35 dots. Only changes in drive state reach the DOM.
-function electrode(node,offOpacity='var(--off)',instant=false){
+function electrode(node,instant=false){
   let on;
   if(!instant)node.classList.add('part');
   return {node, get on(){return on}, drive(value){
     if(on===value)return;
     on=value;
     node.classList.toggle('out',!value);
-    node.style.opacity=value?'1':String(offOpacity);
+    node.style.opacity=value?'1':'var(--off)';
   }};
 }
 // A printed word is one shape. It clears, then the next word comes on.
@@ -351,14 +350,13 @@ function matrixLabel(node,height,minimum=0){
       plate.setAttribute('width',width*height/7);
       ghost.setAttribute('d',draw(Array.from({length:width*7},(_,i)=>i)));
     }
-    const start=Math.floor((width-(text.length*6-1))/2);
     const next=new Set();
     [...text].forEach((letter,cell)=>{
       const mask=glyphs[letter];
       if(!mask)return;
       for(let y=0;y<7;y++){
         const bits=parseInt(mask.slice(y*2,y*2+2),16);
-        for(let x=0;x<5;x++)if(bits&(16>>x))next.add(y*width+start+cell*6+x);
+        for(let x=0;x<5;x++)if(bits&(16>>x))next.add(y*width+cell*6+x);
       }
     });
     drive(next);
@@ -370,7 +368,7 @@ function matrixLabel(node,height,minimum=0){
 // A solid container is one shape per word, with the letters cut out of it.
 // Changing the word switches the shape off, then the next word's shape on.
 const offMs=260;
-function solidBadge(node,minimum=5){
+function solidBadge(node){
   node.replaceChildren();
   const plate=svg('svg',node,{height:60,'aria-hidden':'true'});
   const blank=svg('rect',plate,{class:'blank',height:60,rx:5});
@@ -378,7 +376,7 @@ function solidBadge(node,minimum=5){
   const dot=badgeTextHeight/7;
   let word,drawn,timer;
   function draw(){
-    const cells=Math.max(minimum,word.length)*6-1,width=cells*dot+36;
+    const cells=Math.max(5,word.length)*6-1,width=cells*dot+36;
     const start=Math.floor((cells-(word.length*6-1))/2);
     let d='M5 0H'+(width-5)+'a5 5 0 0 1 5 5V55a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5z';
     [...word].forEach((letter,cell)=>{
@@ -400,14 +398,14 @@ function solidBadge(node,minimum=5){
     if(on&&drawn!==word)draw();
     node.classList.toggle('off',!on);
   }
-  return {node,write(next){
+  return {node,write(next,spoken=next){
     if(next===word)return;
     const first=word===undefined;
     word=next;
     clearTimeout(timer);
     timer=first||stillLCD.matches?0:setTimeout(()=>{timer=0;update()},offMs);
     update();
-    node.setAttribute('aria-label',next);
+    node.setAttribute('aria-label',spoken);
   }};
 }
 
@@ -415,32 +413,19 @@ const badgeTextHeight=35;
 function splitBadge(node,word,counter){
   const label=solidBadge(word);
   label.write('SPLIT');
-  // The same segments as the clocks. Only the lit layer blinks, so the
-  // unlit shape stays on the glass.
-  counter.replaceChildren();
-  const face=svg('svg',counter,{height:48,'aria-hidden':'true'});
-  const row=svg('g',face,{transform:'translate(19 0) skewX(-6)'});
-  const unlit=svg('g',row),litRow=svg('g',row),cells=[];
   let previous,animation;
   function blink(){
     animation?.cancel();
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    // The container stays on. Only its number blinks, three times.
-    animation=litRow.animate([{opacity:1},{offset:.22,opacity:0},
-      {offset:.60,opacity:0},{opacity:1}],{duration:500,iterations:3,easing:'linear'});
+    // The container stays on. Only its number blinks, three times, down to
+    // its unlit shape.
+    const off=getComputedStyle(counter).getPropertyValue('--off');
+    animation=counter.animate([{opacity:1},{offset:.22,opacity:off},
+      {offset:.60,opacity:off},{opacity:1}],{duration:500,iterations:3,easing:'linear'});
   }
   return {node,label,counter,blink,write(number){
     if(previous===number)return;
-    while(cells.length<number.length){
-      const x=cells.length*95;
-      digitCell(unlit,x,80,180).show(' ');
-      cells.push(digitCell(litRow,x,80,180,0));
-    }
-    const width=95*number.length+4;
-    face.setAttribute('viewBox','0 0 '+width+' 180');
-    face.setAttribute('width',width*48/180);
-    [...unlit.children].forEach((g,i)=>g.style.display=i<number.length?'':'none');
-    cells.forEach((cell,i)=>cell.show(number[i]??' '));
+    counter.textContent=number;
     node.setAttribute('aria-label','SPLIT '+number);
     previous=number;
   }};
@@ -450,9 +435,9 @@ const pad=n=>String(n).padStart(2,'0');
 function format(cs){
   return Math.floor(cs/360000)+':'+pad(Math.floor(cs/6000)%60)+':'+pad(Math.floor(cs/100)%60)+'.'+pad(cs%100);
 }
-function digitCell(group,x,width,height,offOpacity,instant){
+function digitCell(group,x,width,height,instant){
     const g=svg('g',group);
-    const segments=parts.map(d=>electrode(svg('path',g,{d}),offOpacity,instant));
+    const segments=parts.map(d=>electrode(svg('path',g,{d}),instant));
     let last;
     const place=(x,w)=>g.setAttribute('transform','translate('+x+' '+(180-height)+') scale('+w/86+' '+height/180+')');
     place(x,width);
@@ -468,7 +453,7 @@ function timeDisplay(element,units){
   // Each stopwatch cell uses the same 80 by 180 master as minutes and seconds.
   // The hundredths are smaller copies on the same baseline, in both readouts.
   // Hundredths switch too fast to fade and stay readable.
-  const cell=(x,scale=1)=>digitCell(group,x,80*scale,180*scale,undefined,scale<1);
+  const cell=(x,scale=1)=>digitCell(group,x,80*scale,180*scale,scale<1);
   const hours=[];
   let hourCount=0;
   const pairs=[138,233,370,465,602,674].map((x,i)=>cell(x,i<4?1:.75));
