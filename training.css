@@ -1,4 +1,4 @@
-/* Same 862-unit face and bezel as the stopwatch. Only the list scrolls. */
+/* Same 862-unit face and bezel as the stopwatch. The receipt scrolls separately. */
 main{touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
 #deck{position:relative;width:100%;height:100%;display:flex;transition:transform .32s cubic-bezier(.22,.76,.18,1);touch-action:pan-y pinch-zoom}
 #deck.dragging{transition:none}
@@ -9,42 +9,31 @@ main{touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
 #pages button:first-child:after{margin-left:28px}
 #pages button:last-child:after{margin-right:28px}
 #pages button[aria-current]:after{background:var(--red)}
-#trainer .mount{height:552px}
-#trainer .glass{height:390px}
+#trainer .mount{height:620px}
+#trainer .glass{height:458px}
 #weekday,.matrix,#progress{position:absolute;display:flex;align-items:center;filter:drop-shadow(1.4px 2px 1px #202d1a36)}
-#weekday{top:26px;left:36px;height:51px;min-width:185px;transform:skewX(-6deg)}
+#weekday{top:26px;left:36px;height:51px;min-width:185px;border-radius:5px}
 .matrix svg,#progress{fill:currentColor;display:block;max-width:100%}
+#ordinal{right:36px;top:35px}
+#dose{top:178px;left:36px;right:36px}
 #workoutName{top:98px;left:36px;right:36px;height:55px}
-.workoutLine{position:absolute;top:173px;left:36px;right:36px;border-top:3px solid #253021b8}
+.workoutLine{position:absolute;top:241px;left:36px;right:36px;border-top:3px solid #253021b8}
 .workoutLine:after{content:"";position:absolute;left:52%;top:23px;height:156px;border-right:3px solid #253021b8}
-#restCaption{top:203px;left:36px}
-#restReadout{left:34px;top:248px;width:337px;height:100px}
-#completed{top:220px;left:441px;width:313px;justify-content:center}
-#progress{top:291px;left:441px;width:313px;height:36px}
-.adjust{position:absolute;top:728px;left:0;right:0;display:grid;gap:var(--gap);grid-template-columns:1fr 1fr;grid-template-rows:160px 148px}
+#restCaption{top:271px;left:36px}
+#restReadout{left:34px;top:316px;width:337px;height:100px}
+#completed{top:288px;left:441px;width:313px;justify-content:center}
+#progress{top:359px;left:441px;width:313px;height:36px}
+.adjust{position:absolute;top:796px;left:0;right:0;display:grid;gap:var(--gap);grid-template-columns:1fr 1fr;grid-template-rows:160px 144px 356px}
 .adjustGroup{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:36px 108px;column-gap:24px;row-gap:16px}
 .keyLabel{grid-column:span 2;display:flex;align-items:center;gap:20px;font:740 36px/1 var(--key-font);letter-spacing:.065em}
 .keyLabel:before,.keyLabel:after{content:"";height:2px;background:#726e66;flex:1}
-.adjust .small{background:#d8d2c9;border:2px solid #a8a196;font:740 69px/.9 var(--key-font);letter-spacing:0;text-indent:0;border-radius:17px}
-.adjust .small:active{background:#bfb8ac}
-.adjust .big{padding-bottom:44px;font-size:44px;letter-spacing:.035em;text-indent:.035em;white-space:nowrap}
+.adjustGroup .small{background:#d8d2c9;border:2px solid #a8a196;font:740 69px/.9 var(--key-font);letter-spacing:0;text-indent:0;border-radius:17px}
+.adjustGroup .small:active{background:#bfb8ac}
+.adjust .big{padding-bottom:98px}
 #restReset{background:var(--charcoal);--groove:#1f1e1c;--lip:#ffffff40}
 #restToggle{background:var(--red);--groove:#9d3018;--lip:#ffbd8780}
 #restReset:active{background:#55534f}
 #restToggle:active{background:#ac3619}
-.adjust .big:after{inset:96px 52px auto;height:5px;box-shadow:0 2px var(--lip),0 14px var(--groove),0 16px var(--lip),0 28px var(--groove),0 30px var(--lip)}
-#exerciseList{position:absolute;inset:1097px -19px 0 0;padding-right:19px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;scrollbar-width:thin;scrollbar-color:#c4bdb3 transparent}
-.exercise{display:grid;grid-template-columns:1fr 114px;align-items:center;min-height:177px;border-bottom:2px solid var(--rule)}
-.exercise:last-child{border-bottom:none}
-.exercise button{background:none;letter-spacing:0;text-indent:0;text-align:left;outline-offset:-3px;touch-action:pan-y pinch-zoom}
-button.pick{width:100%;height:100%;grid-template-columns:106px 1fr;padding:24px 0;text-align:left;justify-items:start}
-.num{color:#79756d;font:740 45px/1 var(--key-font);letter-spacing:.05em;align-self:start;padding:10px 0 0 4px}
-.details{position:relative;padding-left:28px;display:grid;gap:12px}
-.pick[aria-pressed=true] .details:before{content:"";position:absolute;inset:3px auto 1px 0;width:9px;background:linear-gradient(#cf4424 0 33%,#ed751c 33% 66%,#efa818 66%)}
-.name{font:740 48px/1.12 var(--key-font);letter-spacing:.005em}
-.dose{font:400 29px/1.25 var(--mono);letter-spacing:0;color:#3c3934}
-.check{width:114px;height:114px}
-.check:before{content:"";width:75px;height:75px;border:5px solid var(--ink);border-radius:13px}
-.check[aria-checked=true]:before{background:var(--ink)}
-.check[aria-checked=true]:after{content:"";position:absolute;width:41px;height:21px;border-left:9px solid var(--paper);border-bottom:9px solid var(--paper);transform:translateY(-5px) rotate(-45deg)}
+.adjust .big:after{top:233px}
+#record{background:none;letter-spacing:normal;text-indent:0;border-radius:0;outline-offset:0}
 @media (prefers-reduced-motion:reduce){#deck{transition:none}}

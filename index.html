@@ -29,7 +29,7 @@ main{position:fixed;inset:0;overflow:hidden;padding:env(safe-area-inset-top,0px)
 .housing:before{content:"";position:absolute;inset:-48px -42px;z-index:-1;background:var(--paper);border:2px solid var(--rule);border-radius:42px}
 header{height:112px;border-bottom:2px solid var(--rule)}
 header svg{display:block;width:100%;height:auto}
-.viewport{position:absolute;inset:112px -40px calc(var(--foot,0px) - 12px);overflow:hidden;overflow:clip;touch-action:pan-y pinch-zoom}
+.viewport{position:absolute;inset:112px -40px -12px;overflow:hidden;overflow:clip;touch-action:pan-y pinch-zoom}
 .tray{position:relative;width:100%;height:100%}
 .instrument{position:absolute;inset:-112px 40px 12px}
 /* Only the display has an optical stack. The rest is flat print and controls. */
@@ -81,6 +81,7 @@ button:focus-visible{outline:5px solid #b63517}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 <link rel="stylesheet" href="training.css">
+<link rel="stylesheet" href="receipt.css">
 <link rel="preload" as="font" type="font/woff" crossorigin href="page-mono.woff">
 <link rel="preload" as="font" type="font/woff" crossorigin href="saira-keys.woff">
 </head>
@@ -156,10 +157,10 @@ button:focus-visible{outline:5px solid #b63517}
 <svg id="scale" viewBox="0 0 319 35" aria-hidden="true"></svg>
 <svg class="time" id="total" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
 <div class="labels" aria-hidden="true"><span id="hoursUnit">H</span><span id="minutesUnit">MIN</span><span id="secondsUnit">SEC</span></div>
-<div class="lower"><span id="divider" aria-hidden="true"></span><span id="tag" role="img" aria-label="SPLIT 00">
+<button class="lower" type="button" id="record" aria-label="View split record" aria-haspopup="dialog" title="View split record"><span id="divider" aria-hidden="true"></span><span id="tag" role="img" aria-label="SPLIT 00">
   <span class="badge" id="splitWord">SPLIT</span><span id="splitNumber">00</span>
 </span>
-<svg class="time" id="memory" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></div>
+<svg class="time" id="memory" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></button>
 </div></div>
 <div class="keys">
 <button id="reset" class="small" aria-label="Reset" title="Reset when stopped">RESET</button>
@@ -188,6 +189,8 @@ button:focus-visible{outline:5px solid #b63517}
 
 <div class="glass">
  <span class="badge" id="weekday" role="img"></span>
+ <span id="ordinal" class="matrix" role="img"></span>
+ <span id="dose" class="matrix" role="img"></span>
  <span id="workoutName" class="matrix" role="img"></span>
  <div class="workoutLine"></div>
  <span class="matrix" id="restCaption" role="img"></span>
@@ -207,10 +210,12 @@ button:focus-visible{outline:5px solid #b63517}
   <button class="small" id="restMinus" aria-label="Decrease rest by 15 seconds">−</button>
   <button class="small" id="restPlus" aria-label="Increase rest by 15 seconds">+</button>
  </div>
+ <button class="small" id="openLog" aria-haspopup="dialog">LOG</button>
+ <button class="small" id="markDone">DONE</button>
  <button class="big" id="restReset" aria-label="Reset rest timer">RESET</button>
- <button class="big" id="restToggle" aria-label="Start rest">START / STOP</button>
+ <button class="big" id="restToggle" aria-label="Start rest"><span>START</span><span>STOP</span></button>
 </div>
-<div id="exerciseList" role="group" aria-label="Exercises"></div>
+
 <div id="trainingNotice" class="sr" role="status"></div>
 </section>
 </div>
@@ -223,6 +228,9 @@ button:focus-visible{outline:5px solid #b63517}
  <button id="goTraining" aria-label="Training" title="Training (→)"></button>
 </nav>
 </main>
+<dialog id="receipt" aria-labelledby="slipTitle">
+ <div id="paper" tabindex="-1" autofocus></div>
+</dialog>
 <script>
 'use strict';
 
@@ -234,9 +242,7 @@ function fit(){
   const phone=w<=540;
   const scale=Math.min(w/(phone?946:1030),h/(phone?1590:1670),.565);
   stage.style.setProperty('--s',scale);
-  // Extend the list into spare space below the watch on tall phones.
-  const extra=phone&&scale?Math.max(0,(h/scale-1520)/2-34):0;
-  stage.style.setProperty('--foot',-extra+'px');
+
 }
 fit();
 if(window.ResizeObserver)new ResizeObserver(fit).observe(stage);else window.addEventListener('resize',fit);
@@ -260,6 +266,7 @@ function svg(tag,parent,attributes={}){
 }
 // Fixed LCD annunciators. Render the same dot matrix on every operating system.
 const glyphs={
+  '.':'00000000000606',
   J:'0702020212120c',K:'11121418141211',M:'111b1515111111',Q:'0e11111115120d',
   V:'11111111110a04',W:'1111111515150a',X:'11110a040a1111',Z:'1f01020408101f',
   '/':'01010204081010','-':'0000001f000000','&':'0c12140815120d',
@@ -457,7 +464,7 @@ function paint(now=performance.now()){
 function repaint(){
   frame=0;
   paint();
-  if(running&&!document.hidden&&page===0)frame=requestAnimationFrame(repaint);
+  if(running&&!document.hidden&&page===0&&!$('receipt').open)frame=requestAnimationFrame(repaint);
 }
 function refresh(){
   const selected=displayedIndex();
@@ -566,7 +573,7 @@ function press(id,now){
   refresh();
   storeState();
 }
-const buttons=[...document.querySelectorAll('#face button')];
+const buttons=[...document.querySelectorAll('#face .keys button')];
 for(const button of buttons){
   // Hold a short visible stroke even on a very quick touch, independently of timing.
   let releaseTimer;
@@ -602,7 +609,7 @@ for(const button of buttons){
 }
 const shortcuts={Space:'start',KeyS:'split',KeyL:'split',KeyR:'recall',KeyC:'reset'};
 window.addEventListener('keydown',e=>{
-  if(page!==0||e.metaKey||e.ctrlKey||e.altKey||!shortcuts[e.code])return;
+  if($('receipt').open||page!==0||e.metaKey||e.ctrlKey||e.altKey||!shortcuts[e.code])return;
   if(e.code==='Space'&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
   e.preventDefault();
   if(!e.repeat){
@@ -621,6 +628,7 @@ restore();
 refresh();
 
 </script>
+<script src="receipt.js"></script>
 <script src="training.js"></script>
 <noscript><div style="position:fixed;inset:0 0 auto;background:#171613;color:white;font:15px/1.4 sans-serif;text-align:center;padding:12px">This preview can’t run the stopwatch. Open the saved file in a browser or an HTML viewer with JavaScript enabled.</div></noscript>
 <script>

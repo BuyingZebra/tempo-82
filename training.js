@@ -36,28 +36,69 @@ const routines=[
     ['Easy Walk','5 MIN',60]
   ]]
 ];
-const list=$('exerciseList');
-const storageKey='tempo82.training.v1';
-let stored={};
-try{stored=JSON.parse(localStorage.getItem(storageKey))||{}}catch{}
-const week=routines.map(([day,name,items])=>{
-  const old=stored[day]||{};
-  const exercises=items.map(([title,dose,rest])=>({title,dose,rest,done:old.done?.includes?.(title)===true}));
-  const selected=Math.max(0,exercises.findIndex(ex=>ex.title===old.selected));
-  return {day,name,exercises,selected,scroll:0};
+// Planned targets and performed sets are independent. Keep a dated snapshot
+// once training starts, so future edits never rewrite a session in progress.
+const {paper,el,group,txt,pair,rule,button,cmd,close,begin:printSlip,message,dateLabel}=slip;
+function read(key){
+  try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}
+}
+function write(key,value){
+  try{localStorage.setItem(key,JSON.stringify(value));return true}
+  catch{
+    if(slip.dialog.open)message('Storage full. Changes are temporary.');
+    else alert('Unable to save on this device. Changes are temporary.');
+    return false;
+  }
+}
+function target([title,dose,rest]){
+  const [,sets='1',amount,unit='',side='',load='0']=dose.match(/^(?:(\d+) × )?(\d+)(?: (MIN|M|S))?(\/SIDE)?(?: · (\d+) LB)?$/);
+  return {title,sets:+sets,amount:+amount,unit,side,load:+load,rest};
+}
+const mmss=n=>pad(Math.floor(n/60))+':'+pad(n%60);
+const prescription=t=>(t.sets>1?t.sets+' X ':'')+t.amount+(t.unit?' '+t.unit:'')+t.side;
+const loadText=t=>t.load?t.load+' LB':'';
+const dateKey=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+const planKey='tempo82.plans.v1';
+const plans=read(planKey);
+const legacy=read('tempo82.training.v1');
+const weekStart=new Date();
+weekStart.setHours(12,0,0,0);
+weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);
+const week=routines.map(([day,name,items],index)=>{
+  const date=new Date(weekStart);
+  date.setDate(date.getDate()+(index+6)%7);
+  const storage='tempo82.log.'+dateKey(date);
+  const cached=read(storage);
+  const old=read('tempo82.migrated.v1')[day]?{}:legacy[day]||{};
+  const plan=plans[day]||items.map(target);
+  const exercises=cached.exercises||plan.map(t=>({...t,done:!!old.done?.includes(t.title)}));
+  const selected=cached.selected??Math.max(0,exercises.findIndex(ex=>ex.title===old.selected));
+  const workout={day,date,name,plan,storage,exercises,selected,scroll:0};
+  if(old.selected||old.done?.length){
+    if(write(storage,{exercises,selected}))write('tempo82.migrated.v1',{...read('tempo82.migrated.v1'),[day]:true});
+  }
+  return workout;
 });
 let day=new Date().getDay();
 const current=()=>week[day];
 const active=()=>current().exercises[current().selected];
-function save(){
-  const snapshot={};
-  for(const workout of week)snapshot[workout.day]={
-    selected:workout.exercises[workout.selected]?.title,
-    done:workout.exercises.filter(ex=>ex.done).map(ex=>ex.title)
-  };
-  try{localStorage.setItem(storageKey,JSON.stringify(snapshot))}catch{}
+// A second open copy may have logged other sets since the last render.
+// Selection alone must never replace performed sets or completion flags.
+function save(index=-1,actual=false){
+  const {storage,selected,exercises}=current();
+  const saved=read(storage);
+  const latest=saved.exercises||exercises;
+  if(index>=0){
+    latest[index].done=exercises[index].done;
+    if(actual)latest[index].actual=exercises[index].actual;
+  }
+  for(const [i,item] of latest.entries()){
+    if(!exercises[i])continue;
+    exercises[i].done=item.done;
+    exercises[i].actual=item.actual;
+  }
+  return write(storage,{selected,exercises:latest});
 }
-
 // The rest display uses the stopwatch's segmented digit cells and matrix labels.
 const restFace=$('restReadout');
 const digits=svg('g',restFace,{transform:'translate(20 0) skewX(-6)'});
@@ -65,6 +106,8 @@ const cells=[0,96,232,328].map(x=>digitCell(digits,x,86,180));
 for(const cy of [57,126])svg('circle',digits,{cx:207,cy,r:12});
 const panel={
   day:matrixLabel($('weekday'),31),
+  ordinal:matrixLabel($('ordinal'),31),
+  dose:matrixLabel($('dose'),34),
   title:matrixLabel($('workoutName'),54),
   caption:matrixLabel($('restCaption'),30),
   completion:matrixLabel($('completed'),34),
@@ -128,53 +171,42 @@ function adjustRest(delta){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)showRest()});
 window.addEventListener('pageshow',showRest);
 
-function element(type,cls,text){
-  const el=document.createElement(type);
-  el.className=cls;
-  if(text!=null)el.textContent=text;
-  return el;
-}
-function displayDay(){
-  const workout=current();
+function displayDay(reset=true){
+  const workout=current(),ex=active();
   panel.day.write(workout.day);
-  panel.title.write(workout.name);
-  list.replaceChildren();
-  workout.exercises.forEach((ex,i)=>{
-    const row=element('div','exercise');
-    const pick=element('button','pick');
-    pick.setAttribute('aria-pressed',String(i===workout.selected));
-    const info=element('span','details');
-    info.append(element('span','name',ex.title),element('span','dose',ex.dose+' · '+ex.rest+' S REST'));
-    pick.append(element('span','num',pad(i+1)),info);
-    const check=element('button','check');
-    check.setAttribute('role','checkbox');
-    check.setAttribute('aria-label',ex.title+' complete');
-    check.setAttribute('aria-checked',String(ex.done));
-    pick.addEventListener('click',()=>{
-      if(workout.selected===i)return;
-      list.querySelector('.pick[aria-pressed=true]')?.setAttribute('aria-pressed','false');
-      workout.selected=i;
-      pick.setAttribute('aria-pressed','true');
-      loadRest();
-      save();
-    });
-    check.addEventListener('click',()=>{
-      ex.done=!ex.done;
-      check.setAttribute('aria-checked',String(ex.done));
-      updateProgress();
-      save();
-    });
-    row.append(pick,check);
-    list.append(row);
-  });
-  list.scrollTop=workout.scroll;
+  panel.title.write(ex.title.toUpperCase());
+  panel.ordinal.write(pad(workout.selected+1)+' / '+pad(workout.exercises.length));
+  panel.dose.write(prescription(ex)+(ex.load?'  '+loadText(ex):''));
   updateProgress();
-  loadRest();
+  const key=$('markDone');
+  key.setAttribute('aria-label','Mark '+ex.title+' done');
+  key.disabled=workout.exercises.every(item=>item.done);
+  if(reset||!deadline)loadRest();
+  else configured=ex.rest*1000;
 }
 function changeDay(delta){
-  current().scroll=list.scrollTop;
   day=(day+delta+week.length)%week.length;
   displayDay();
+}
+function select(index){
+  if(index!==current().selected){
+    current().selected=index;
+    displayDay(false);
+  }
+}
+function complete(index,value,advance=false,actual=false){
+  const workout=current();
+  workout.exercises[index].done=value;
+  save(index,actual);
+  if(advance&&value){
+    for(let offset=1;offset<workout.exercises.length;offset++){
+      const next=(index+offset)%workout.exercises.length;
+      if(!workout.exercises[next].done){select(next);break}
+    }
+  }
+  updateProgress();
+  $('markDone').disabled=workout.exercises.every(item=>item.done);
+  if(advance)save();
 }
 $('dayMinus').onclick=()=>changeDay(-1);
 $('dayPlus').onclick=()=>changeDay(1);
@@ -182,7 +214,169 @@ $('restMinus').onclick=()=>adjustRest(-15);
 $('restPlus').onclick=()=>adjustRest(15);
 $('restToggle').onclick=toggleRest;
 $('restReset').onclick=loadRest;
+$('markDone').onclick=()=>complete(current().selected,true,true);
 displayDay();
+
+// Use real fields, keeping the bracket characters and all values on the
+// printer's character grid. Inputs use the phone's numeric keypad.
+function numeric(label,value,max,min=1,decimal=false){
+  const field=el('input');
+  field.type='text';
+  field.inputMode=decimal?'decimal':'numeric';
+  field.value=value;
+  field.setAttribute('aria-label',label);
+  field.autocomplete='off';
+  field.addEventListener('focus',()=>field.select());
+  field.addEventListener('keydown',e=>{if(e.key==='Enter')field.blur()});
+  field.read=()=>{
+    const raw=field.value.trim().replace(',','.');
+    const n=Number(raw);
+    if(!(decimal?/^\d{1,4}(\.\d{1,2})?$/:/^\d+$/.test(raw))||n<min||n>max){
+      field.focus();
+      message(label+' '+min+' TO '+max);
+      throw new RangeError('Invalid receipt value');
+    }
+    return n;
+  };
+  return field;
+}
+function bracket(field){
+  const wrap=el('span','bracket');
+  wrap.append('[',field,']');
+  return wrap;
+}
+function validate(action){
+  try{action()}catch(e){if(!(e instanceof RangeError))throw e}
+}
+let dirty=false;
+function allowExit(){
+  if(dirty&&!confirm('Discard unsaved edits?'))return false;
+  dirty=false;
+  return true;
+}
+function track(){
+  dirty=false;
+  paper.oninput=()=>{dirty=true};
+}
+function log(open=-1,focus=-1){
+  const workout=current(),items=workout.exercises;
+  const scroll=slip.dialog.open?paper.scrollTop:0;
+  printSlip(workout.name,workout.day,dateLabel(workout.date),allowExit);
+  track();
+  const entries=[];
+  items.forEach((ex,i)=>{
+    const mark=button(ex.done?'[X]':'[ ]',()=>{
+      complete(i,!ex.done);
+      mark.textContent=ex.done?'[X]':'[ ]';
+      mark.setAttribute('aria-checked',ex.done);
+      count.textContent=completed();
+    },'mark');
+    mark.setAttribute('role','checkbox');
+    mark.setAttribute('aria-label',ex.title+' complete');
+    mark.setAttribute('aria-checked',ex.done);
+    const pick=button('',()=>{
+      if(!allowExit())return;
+      select(i);
+      save();
+      log(i===open?-1:i,i);
+    },'pick');
+    pick.setAttribute('aria-expanded',i===open);
+    pick.append(txt(pad(i+1)+' '+ex.title),el('span','amt',loadText(ex)||prescription(ex).replaceAll(' X ','X')));
+    entries.push(pick);
+    paper.append(group('entry',mark,pick));
+    if(open===i)paper.append(setEditor(ex,i));
+  });
+  const completed=()=>pad(items.filter(item=>item.done).length)+' / '+pad(items.length);
+  const count=txt(completed());
+  paper.append(rule(),group('row',txt('Completed'),count),rule(true),
+    group('commands',cmd('Edit routine',()=>{if(allowExit())editPlan(workout.selected)}),
+    cmd('Close',()=>{if(allowExit())close()})));
+  paper.scrollTop=scroll;
+  if(focus>=0)entries[focus].focus({preventScroll:true});
+  if(open>=0){
+    const block=paper.querySelector('.details');
+    const top=block.offsetTop-entries[open].offsetHeight;
+    if(block.offsetTop+block.offsetHeight>paper.scrollTop+paper.clientHeight||top<paper.scrollTop)
+      paper.scrollTop=top;
+  }
+}
+function setEditor(ex,i){
+  const hasWeight=!!ex.load||!ex.unit;
+  const fieldsClass=hasWeight?'fields':'fields timed';
+  const details=group('details',pair('> '+prescription(ex),'REST '+mmss(ex.rest)),rule(),
+    group(fieldsClass+' caption',txt('SET'),txt((ex.unit||'REPS')+ex.side),...(hasWeight?[txt('LB')]:[])));
+  const fields=Array.from({length:ex.sets},(_,index)=>{
+    const rec=ex.actual?.[index]||ex;
+    const label='Set '+(index+1)+' ';
+    const amount=numeric(label+(ex.unit||'reps'),rec.amount,9999,0);
+    const load=numeric(label+'weight in pounds',rec.load,9999,0,true);
+    load.style.width='5.5ch';
+    details.append(group(fieldsClass,txt(pad(index+1)),bracket(amount),...(hasWeight?[bracket(load)]:[])));
+    return {amount,load};
+  });
+  details.append(group('commands',cmd('Cancel',()=>log(-1,i)),cmd('Log sets',()=>validate(()=>{
+    ex.actual=fields.map(({amount,load})=>({amount:amount.read(),load:load.read()}));
+    complete(i,true,true,true);
+    log(-1,i);
+  }))),rule());
+  return details;
+}
+function editPlan(index){
+  const workout=current();
+  const t=(read(planKey)[workout.day]||workout.plan)[index];
+  printSlip('Edit routine',workout.day,pad(index+1)+' / '+pad(workout.plan.length),allowExit);
+  track();
+  const prev=button('[<]',()=>{if(allowExit())editPlan(index-1)});
+  const next=button('[>]',()=>{if(allowExit())editPlan(index+1)});
+  prev.disabled=!index;
+  next.disabled=index===workout.plan.length-1;
+  prev.setAttribute('aria-label','Previous exercise');
+  next.setAttribute('aria-label','Next exercise');
+  paper.append(group('row',prev,el('p','',t.title),next),rule());
+  function step(label,initial,min,max,delta,unit='',decimal=false){
+    const field=numeric(label,initial,max,min,decimal);
+    const change=by=>{
+      const n=Number(field.value.replace(',','.'));
+      field.value=Math.max(min,Math.min(max,Math.round(((Number.isFinite(n)?n:initial)+by)*100)/100));
+      dirty=true;
+    };
+    const minus=button('[-]',()=>change(-delta)),plus=button('[+]',()=>change(delta));
+    minus.setAttribute('aria-label','Decrease '+label);
+    plus.setAttribute('aria-label','Increase '+label);
+    const value=el('span','value');
+    if(unit)field.classList.add('short');
+    value.append(field,unit);
+    paper.append(group('steps',txt(label),minus,value,plus));
+    return field;
+  }
+  const sets=step('Sets',t.sets,1,99,1);
+  const amount=step((t.unit||'Reps')+t.side,t.amount,1,9999,1);
+  const load=t.load||!t.unit?step('Load LB',t.load,0,9999,5,'',true):null;
+  const rest=step('Rest sec',t.rest,15,5999,15);
+  paper.append(rule(),el('p','note','Future sessions only'),rule(true),
+    group('commands',cmd('Cancel',()=>log()),cmd('Save plan',()=>validate(()=>{
+      const updated={...t,sets:sets.read(),amount:amount.read(),load:load?.read()??0,rest:rest.read()};
+      const latest=read(planKey);
+      const plan=(latest[workout.day]||workout.plan).slice();
+      plan[index]=updated;
+      save();
+      if(!write(planKey,{...latest,[workout.day]:plan}))return;
+      workout.plan=plans[workout.day]=plan;
+      log();
+      message('Saved for future sessions');
+    }))));
+}
+$('openLog').onclick=()=>{
+  const workout=current();
+  const update=read(workout.storage);
+  if(update.exercises){
+    workout.exercises=update.exercises;
+    updateProgress();
+    $('markDone').disabled=workout.exercises.every(item=>item.done);
+  }
+  log();
+};
+slip.dialog.addEventListener('close',()=>{if(!slip.dialog.open){paper.oninput=null;dirty=false}});
 
 // The deck slides horizontally. Leave native vertical list scrolling to the browser.
 const deck=$('deck');
@@ -288,7 +482,7 @@ stage.addEventListener('click',event=>{
   }
 },true);
 window.addEventListener('keydown',event=>{
-  if(event.altKey||event.ctrlKey||event.metaKey)return;
+  if(slip.dialog.open||event.altKey||event.ctrlKey||event.metaKey)return;
   if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
     event.preventDefault();
     selectPage(event.key==='ArrowRight'?1:0);
