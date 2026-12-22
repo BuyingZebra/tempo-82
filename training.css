@@ -46,13 +46,15 @@ main{overscroll-behavior-x:none}
 #restCaption{position:absolute;inset:0;height:100%;color:var(--lcd);filter:none}
 #trainer #restReadout{position:relative;filter:none}
 
-/* Fade the entire LCD strip as one unit, including the cutout lettering. */
-@keyframes restCompleteBlink{
+/* Extend the tap target without shifting the LCD symbol. */
+#alarmToggle{background:none;width:58px;height:52px;letter-spacing:0;text-indent:0}
+#alarmToggle::before{content:"";position:absolute;inset:-28px -25px}
+#alarmToggle[aria-pressed=false] #alarmIcon{opacity:var(--off)}
+@keyframes restAlarmBlink{
   0%,100%{opacity:1}
   50%{opacity:var(--off)}
 }
-#trainer .lower.complete{animation:restCompleteBlink 1s linear infinite}
-#trainer .adjust button:disabled{opacity:.55}
+#alarmToggle[aria-pressed=true].complete #alarmIcon{animation:restAlarmBlink 1s linear infinite}
 @media(prefers-reduced-motion:reduce){
-  #trainer .lower.complete{animation:none;outline:4px solid var(--lcd);outline-offset:5px;border-radius:12px}
+  #alarmToggle[aria-pressed=true].complete #alarmIcon{animation:none;outline:4px solid var(--lcd);outline-offset:5px}
 }

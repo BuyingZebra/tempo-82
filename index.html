@@ -191,7 +191,9 @@ button:focus-visible{outline:5px solid #b63517}
 <div class="glass">
  <div class="status">
   <span class="badge" id="weekday" role="img"></span>
-  <svg width="58" height="52" viewBox="0 0 58 52" fill="currentColor" aria-hidden="true" id="alarmIcon"><path d="M26 6a3 3 0 0 1 6 0v3q12 3 12 17v5l5 6v3H9v-3l5-6v-5Q14 12 26 9zM23 43h12a6 6 0 0 1-12 0"/><path stroke="currentColor" stroke-width="4" fill="none" d="M13 7Q4 13 4 25M45 7q9 6 9 18"/></svg>
+  <button id="alarmToggle" type="button" aria-label="Visual rest alarm" aria-pressed="true">
+   <svg width="58" height="52" viewBox="0 0 58 52" fill="currentColor" aria-hidden="true" id="alarmIcon"><path d="M26 6a3 3 0 0 1 6 0v3q12 3 12 17v5l5 6v3H9v-3l5-6v-5Q14 12 26 9zM23 43h12a6 6 0 0 1-12 0"/><path stroke="currentColor" stroke-width="4" fill="none" d="M13 7Q4 13 4 25M45 7q9 6 9 18"/></svg>
+  </button>
  </div>
  <button id="workoutName" type="button" class="matrix">
   <span id="nameWindow" aria-hidden="true"></span>

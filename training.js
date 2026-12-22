@@ -189,32 +189,28 @@ function showTitle(){
 nameKey.onclick=showTitle;
 reduceMotion.addEventListener('change',showTitle);
 panel.caption.write('REST');
-const restStrip=restFace.parentElement;
-let remaining=0, deadline=0, wake, configured=0, restComplete=false;
-function setRestComplete(value){
-  restComplete=value;
-  restStrip.classList.toggle('complete',value);
-  for(const id of ['restToggle','restMinus','restPlus'])$(id).disabled=value;
-  $('trainingNotice').textContent=value?'Rest complete. Press Reset.':'';
-}
+const alarmToggle=$('alarmToggle'),alarmKey='tempo82.visualAlarm.v1';
+alarmToggle.setAttribute('aria-pressed',String(read(alarmKey).enabled!==false));
+alarmToggle.onclick=()=>{
+  const enabled=alarmToggle.getAttribute('aria-pressed')!=='true';
+  alarmToggle.setAttribute('aria-pressed',String(enabled));
+  write(alarmKey,{enabled});
+};
+let remaining=0, deadline=0, wake, configured=0;
 const timeLeft=()=>deadline?Math.max(0,deadline-Date.now()):remaining;
 function showRest(){
   cancelAnimationFrame(wake);
   const ms=timeLeft();
   if(deadline&&!ms){
     deadline=remaining=0;
-    setRestComplete(true);
+    $('trainingNotice').textContent='Rest complete';
   }
   const cs=Math.ceil(ms/10);
   restClock.write(cs);
   restFace.setAttribute('aria-label','Rest '+format(cs));
+  alarmToggle.classList.toggle('complete',ms===0);
   $('restToggle').setAttribute('aria-label',deadline?'Stop rest':'Start rest');
   if(deadline&&(page===1||cardsMoving)&&!document.hidden&&!slip.dialog.open)wake=requestAnimationFrame(showRest);
-}
-// A finished countdown stays at zero until RESET, even across exercises.
-function awaitingReset(){
-  if(deadline&&!timeLeft())showRest();
-  return restComplete;
 }
 function loadRest(){
   deadline=0;
@@ -224,7 +220,6 @@ function loadRest(){
   showRest();
 }
 function toggleRest(){
-  if(awaitingReset())return;
   if(deadline){
     remaining=timeLeft();deadline=0;
   }else{
@@ -236,7 +231,6 @@ function toggleRest(){
 }
 // Back to this exercise's rest time. Only STOP stops a running countdown.
 function resetRest(){
-  if(awaitingReset())setRestComplete(false);
   remaining=configured;
   if(deadline)deadline=Date.now()+configured;
   $('trainingNotice').textContent='';
@@ -244,7 +238,6 @@ function resetRest(){
 }
 // The keys set this exercise's rest time. A countdown in progress moves with it.
 function adjustRest(delta){
-  if(awaitingReset())return;
   const left=timeLeft()||configured;
   // Never increase a nearly finished countdown with the minus key.
   if(delta<0 && left<=15000)return;
@@ -283,7 +276,7 @@ function displayDay(reset=true){
   panel.weight(ex.load?String(ex.load):'','LB');
   const following=workout.exercises[(workout.selected+1)%workout.exercises.length];
   $('nextExercise').setAttribute('aria-label','Next exercise, '+following.title);
-  if(!awaitingReset()&&(reset||!deadline))loadRest();
+  if(reset||!deadline)loadRest();
   else configured=ex.rest*1000;
 }
 function changeDay(delta){
