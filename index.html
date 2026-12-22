@@ -53,8 +53,8 @@ header svg{display:block;width:100%;height:auto}
 #scale{position:absolute;left:245px;top:59px;width:305px;height:35px;fill:currentColor;filter:drop-shadow(1px 2px 1px #2432213d)}
 .time{position:absolute;display:block;fill:currentColor;overflow:visible;filter:drop-shadow(2px 3.6px 1.3px #17211544)}
 #total{left:31px;top:146px;width:728px;height:175px}
-.labels,#splitNumber,#resolution{font:700 35px/1 var(--legends);letter-spacing:.05em;font-synthesis:none;white-space:nowrap}
-#splitNumber{font-variant-numeric:tabular-nums}
+.labels,#resolution{font:700 35px/1 var(--legends);letter-spacing:.05em;font-synthesis:none;white-space:nowrap}
+#splitNumber{display:block;width:64px;height:60px;fill:currentColor;filter:drop-shadow(1px 1.5px 1px #1b271a36)}
 .labels{position:absolute;top:345px;left:31px;width:728px}
 .labels span{position:absolute;transform:translateX(-50%)}
 .lower{position:absolute;top:412px;left:38px;right:38px;height:154px;padding-top:3px;display:flex;gap:20px;align-items:center;justify-content:space-between}
@@ -159,7 +159,7 @@ button:focus-visible{outline:5px solid #b63517}
 <svg class="time" id="total" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
 <div class="labels" aria-hidden="true"><span id="hoursUnit">H</span><span id="minutesUnit">MIN</span><span id="secondsUnit">SEC</span></div>
 <button class="lower" type="button" id="record" aria-label="View lap record" aria-haspopup="dialog" title="View lap record"><span id="divider" aria-hidden="true"></span><span id="tag" role="img" aria-label="LAP 00">
-  <span class="badge" id="splitWord"></span><span id="splitNumber"></span>
+  <span class="badge" id="splitWord"></span><svg id="splitNumber" aria-hidden="true"></svg>
 </span>
 <svg class="time" id="memory" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></button>
 </div></div>
@@ -414,6 +414,8 @@ const badgeTextHeight=35;
 function splitBadge(node,word,counter){
   const label=solidBadge(word);
   label.write('LAP');
+  const group=svg('g',counter,{transform:'translate(20 0) skewX(-6)'});
+  const cells=[];
   let previous,animation;
   function blink(){
     animation?.cancel();
@@ -426,7 +428,13 @@ function splitBadge(node,word,counter){
   }
   return {node,label,counter,blink,write(number){
     if(previous===number)return;
-    counter.textContent=number;
+    // Keep the lap window fixed even when the count passes 99.
+    if(number.length!==previous?.length){
+      counter.setAttribute('viewBox','0 0 '+(95*number.length+5)+' 180');
+      while(cells.length<number.length)cells.push(digitCell(group,95*cells.length,80,180));
+      cells.forEach((cell,i)=>cell.group.style.display=i<number.length?'':'none');
+    }
+    for(let i=0;i<number.length;i++)cells[i].show(number[i]);
     node.setAttribute('aria-label','LAP '+number);
     previous=number;
   }};
