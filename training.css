@@ -22,7 +22,7 @@ main{overscroll-behavior-x:none}
 #nameWindow{max-width:100%}
 #nameWindow svg{overflow:visible}
 #workoutName[aria-disabled="true"]{cursor:default}
-.targets.labels{top:257px;left:20px;right:20px;width:auto;display:grid;grid-template-columns:1fr 266px 1fr}
+.targets.labels{top:249px;left:20px;right:20px;width:auto;display:grid;grid-template-columns:1fr 266px 1fr}
 .targets>div{display:flex;flex-direction:column;align-items:center;gap:13px;line-height:32px}
 .targets svg{display:block;fill:currentColor;height:100px;filter:drop-shadow(1.7px 3.2px 1px #202d1a29)}
 .adjust{position:absolute;top:928px;left:0;right:0;display:grid;gap:var(--gap);grid-template-columns:1fr 1fr;grid-template-rows:160px 112px 256px}
@@ -41,9 +41,8 @@ main{overscroll-behavior-x:none}
 
 /* Printed column rules remain visible when the load cells are idle. */
 #amountTarget{border-inline:2px solid #253021a6}
-#trainer .lower{inset:auto 20px 22px;height:118px;padding:0 20px 0 38px;
- justify-content:flex-end;color:#bdc9ab}
-#restCaption{position:absolute;inset:0;height:100%;color:var(--lcd);filter:none}
+#trainer .lower{justify-content:flex-end;color:#bdc9ab}
+#restCaption{position:absolute;inset:0 -18px;height:100%;color:var(--lcd);filter:none}
 #trainer #restReadout{position:relative;filter:none}
 
 /* Extend the tap target without shifting the LCD symbol. */

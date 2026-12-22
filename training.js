@@ -117,7 +117,7 @@ const restClock=timeDisplay(restFace);
 const panel={
   day:solidBadge($('weekday'),Math.max(...routines.map(([day])=>day.length))),
   title:matrixLabel($('nameWindow'),60,14),
-  caption:solidBadge($('restCaption'),4,{width:750,height:118,radius:12,left:38,textHeight:49,blink:false}),
+  caption:solidBadge($('restCaption'),4,{width:750,height:140,radius:12,left:38,textHeight:49,blink:false}),
   sets:targetDisplay($('setsTarget'),2,160),
   amount:targetDisplay($('amountTarget'),2,230),
   weight:targetDisplay($('weightTarget'),3,160)

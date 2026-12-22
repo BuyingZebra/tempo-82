@@ -57,9 +57,9 @@ header svg{display:block;width:100%;height:auto}
 #splitNumber{display:block;width:64px;height:60px;fill:currentColor;filter:drop-shadow(1px 1.5px 1px #1b271a36)}
 .labels{position:absolute;top:345px;left:31px;width:728px}
 .labels span{position:absolute;transform:translateX(-50%)}
-.lower{position:absolute;top:412px;left:38px;right:38px;height:154px;padding-top:3px;display:flex;gap:20px;align-items:center;justify-content:space-between}
-#divider{position:absolute;inset:0 0 auto;height:3px;background:#253021b8}
-#memory,#restReadout{position:static;width:418px;height:100px;min-width:0;flex-shrink:1;filter:drop-shadow(1.5px 2px .9px #1b271a36)}
+.lower{position:absolute;top:420px;left:38px;right:38px;height:140px;display:flex;gap:20px;align-items:center;justify-content:space-between}
+#divider{position:absolute;inset:-8px 0 auto;height:3px;background:#253021b8}
+#memory,#restReadout{position:static;width:418px;height:100px;min-width:0;flex-shrink:0;filter:drop-shadow(1.5px 2px .9px #1b271a36)}
 /* Four keys share the same column tracks, spacing, typeface and corner radius. */
 .keys{position:absolute;inset:928px 0 0;display:grid;grid-template-columns:repeat(2,var(--key-width));grid-template-rows:152px var(--key-height);gap:var(--gap)}
 button{position:relative;margin:0;padding:0;color:inherit;border:0;border-radius:var(--radius);cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;outline-offset:7px;display:grid;place-items:center;transition:background-color 90ms;font:740 44px/1 var(--key-font);letter-spacing:.065em;text-indent:.065em}
