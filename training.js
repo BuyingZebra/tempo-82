@@ -95,13 +95,14 @@ const current=()=>week[day];
 const active=()=>current().exercises[current().selected];
 // A second open copy may have logged other sets since the last render.
 // Selection alone must never replace performed sets or completion flags.
-function save(index=-1,actual=false){
+function save(index=-1,actual=false,rest=false){
   const {storage,selected,exercises}=current();
   const saved=read(storage);
   const latest=saved.exercises||exercises;
   if(index>=0){
     latest[index].done=exercises[index].done;
     if(actual)latest[index].actual=exercises[index].actual;
+    if(rest)latest[index].rest=exercises[index].rest;
   }
   for(const [i,item] of latest.entries()){
     if(!exercises[i])continue;
@@ -224,18 +225,36 @@ function toggleRest(){
   }
   showRest();
 }
+// Back to this exercise's rest time. Only STOP stops a running countdown.
+function resetRest(){
+  remaining=configured;
+  if(deadline)deadline=Date.now()+configured;
+  $('trainingNotice').textContent='';
+  showRest();
+}
+// The keys set this exercise's rest time. A countdown in progress moves with it.
 function adjustRest(delta){
-  const left=timeLeft();
+  const left=timeLeft()||configured;
   // Never increase a nearly finished countdown with the minus key.
   if(delta<0 && left<=15000)return;
-  const next=Math.max(15000,Math.min(5999000,left+delta*1000));
+  const limit=ms=>Math.max(15000,Math.min(5999000,ms));
+  remaining=limit(left+delta*1000);
+  configured=limit(configured+delta*1000);
+  if(deadline)deadline=Date.now()+remaining;
   $('trainingNotice').textContent='';
-  if(deadline)deadline=Date.now()+next;
-  else{
-    if(remaining===configured||!remaining)configured=next;
-    remaining=next;
-  }
+  saveRest(configured/1000);
   showRest();
+}
+// Keep the new rest time for today and for future sessions.
+function saveRest(rest){
+  const workout=current(),index=workout.selected,ex=active();
+  ex.rest=rest;
+  if(!save(index,false,true))return;
+  const latest=read(planKey);
+  const plan=(latest[workout.day]||workout.plan).slice();
+  if(plan[index]?.title!==ex.title)return;
+  plan[index]={...plan[index],rest};
+  if(write(planKey,{...latest,[workout.day]:plan}))workout.plan=plans[workout.day]=plan;
 }
 function syncPanel(){
   showRest();
@@ -290,7 +309,7 @@ $('dayPlus').onclick=()=>changeDay(1);
 $('restMinus').onclick=()=>adjustRest(-15);
 $('restPlus').onclick=()=>adjustRest(15);
 $('restToggle').onclick=toggleRest;
-$('restReset').onclick=loadRest;
+$('restReset').onclick=resetRest;
 $('markDone').onclick=()=>complete(current().selected,true,true);
 displayDay();
 
