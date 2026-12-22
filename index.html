@@ -420,9 +420,12 @@ function timeDisplay(element,units){
 }
 
 function secondScale(node){
-  const ticks=Array.from({length:60},(_,i)=>electrode(svg('rect',node,{
-    x:i*5.34,y:i%5===0?0:13,width:3.4,height:i%5===0?35:22
-  }),.21));
+  const ticks=Array.from({length:60},(_,i)=>{
+    const major=(i+1)%5===0;
+    return electrode(svg('rect',node,{
+      x:i*5.34,y:major?0:13,width:3.4,height:major?35:22
+    }),.21);
+  });
   let previous=-1;
   return {node,ticks,write(second){
     if(second===previous)return;
@@ -461,10 +464,9 @@ const currentInterval=cs=>Math.max(0,cs-(splits[splits.length-1]??0));
 function paint(now=performance.now()){
   const cs=hundredths(now);
   lcd.total.write(cs);
-  // Each bar counts a completed second. Keep tick 60 lit until the
-  // first whole second of the next minute, and leave the first second empty.
+  // Count complete seconds in this minute. The 60th mark is the end of the scale.
   const seconds=Math.floor(cs/100);
-  lcd.scale.write(seconds===0?0:(seconds-1)%60+1);
+  lcd.scale.write(seconds%60);
   const selected=displayedIndex();
   lcd.interval.write(selected>=0?durationAt(selected):currentInterval(cs));
   if(!running||seconds!==lastRead){
