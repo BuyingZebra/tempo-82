@@ -9,31 +9,27 @@ main{touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
 #pages button:first-child:after{margin-left:28px}
 #pages button:last-child:after{margin-right:28px}
 #pages button[aria-current]:after{background:var(--red)}
-#trainer .mount{height:620px}
-#trainer .glass{height:458px}
-#weekday,.matrix,#progress{position:absolute;display:flex;align-items:center;filter:drop-shadow(1.4px 2px 1px #202d1a36)}
-#weekday{top:26px;left:36px;height:51px;min-width:185px;border-radius:5px}
-.matrix svg,#progress{fill:currentColor;display:block;max-width:100%}
-#ordinal{right:36px;top:35px}
-#dose{top:178px;left:36px;right:36px}
-#workoutName{top:98px;left:36px;right:36px;height:55px}
-.workoutLine{position:absolute;top:241px;left:36px;right:36px;border-top:3px solid #253021b8}
-.workoutLine:after{content:"";position:absolute;left:52%;top:23px;height:156px;border-right:3px solid #253021b8}
-#restCaption{top:271px;left:36px}
-#restReadout{left:34px;top:316px;width:337px;height:100px}
-#completed{top:288px;left:441px;width:313px;justify-content:center}
-#progress{top:359px;left:441px;width:313px;height:36px}
-.adjust{position:absolute;top:796px;left:0;right:0;display:grid;gap:var(--gap);grid-template-columns:1fr 1fr;grid-template-rows:160px 144px 356px}
+#trainer .status{right:38px}
+.matrix{display:flex;align-items:center;filter:drop-shadow(1.4px 2px 1px #202d1a36)}
+.matrix svg{fill:currentColor;display:block;max-width:100%}
+#workoutName{position:absolute;top:121px;left:38px;width:714px;height:110px;justify-content:center;
+ background:none;color:inherit;letter-spacing:normal;text-indent:0;outline-offset:-3px}
+#nameWindow{max-width:100%}
+#workoutName[aria-disabled="true"]{cursor:default}
+.targets.labels{top:232px;left:38px;right:38px;width:auto;display:grid;grid-template-columns:160px 1fr 160px}
+.targets>div{display:flex;flex-direction:column;align-items:center;gap:13px;line-height:32px}
+.targets svg{display:block;fill:currentColor;height:100px;filter:drop-shadow(1.7px 3.2px 1px #202d1a29)}
+.adjust{position:absolute;top:928px;left:0;right:0;display:grid;gap:var(--gap);grid-template-columns:1fr 1fr;grid-template-rows:160px 112px 256px}
 .adjustGroup{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:36px 108px;column-gap:24px;row-gap:16px}
 .keyLabel{grid-column:span 2;display:flex;align-items:center;gap:20px;font:740 36px/1 var(--key-font);letter-spacing:.065em}
 .keyLabel:before,.keyLabel:after{content:"";height:2px;background:#726e66;flex:1}
 .adjustGroup .small{background:#d8d2c9;border:2px solid #a8a196;font:740 69px/.9 var(--key-font);letter-spacing:0;text-indent:0;border-radius:17px}
 .adjustGroup .small:active{background:#bfb8ac}
-.adjust .big{padding-bottom:98px}
+.adjust .big{padding-bottom:64px}
 #restReset{background:var(--charcoal);--groove:#1f1e1c;--lip:#ffffff40}
 #restToggle{background:var(--red);--groove:#9d3018;--lip:#ffbd8780}
 #restReset:active{background:#55534f}
 #restToggle:active{background:#ac3619}
-.adjust .big:after{top:233px}
+.adjust .big:after{top:174px;box-shadow:0 3px var(--lip),0 24px var(--groove),0 27px var(--lip),0 48px var(--groove),0 51px var(--lip)}
 #record{background:none;letter-spacing:normal;text-indent:0;border-radius:0;outline-offset:0}
 @media (prefers-reduced-motion:reduce){#deck{transition:none}}

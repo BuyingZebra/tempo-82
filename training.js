@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
 // Example routines, indexed by local weekday. Each exercise has its own rest in seconds.
-// Lists and their completion meters derive their size from the data.
+// The log and the display read from the same exercise targets.
 const routines=[
   ['SUNDAY','MOBILITY',[
     ['Hip Circles','2 × 8/SIDE',30],['Wall Slides','2 × 10',30],
@@ -64,13 +64,24 @@ const legacy=read('tempo82.training.v1');
 const weekStart=new Date();
 weekStart.setHours(12,0,0,0);
 weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);
+const pressExample=target(['Single-Arm Dumbbell Press','3 × 10/SIDE · 100 LB',90]);
 const week=routines.map(([day,name,items],index)=>{
   const date=new Date(weekStart);
   date.setDate(date.getDate()+(index+6)%7);
   const storage='tempo82.log.'+dateKey(date);
   const cached=read(storage);
   const old=read('tempo82.migrated.v1')[day]?{}:legacy[day]||{};
-  const plan=plans[day]||items.map(target);
+  // Preserve existing Tuesday plans and active logs, including their indexes.
+  const saved=cached.exercises||plans[day];
+  const sessionB=day==='TUESDAY' && (saved
+    ? saved[0]?.title===pressExample.title
+    : !old.selected&&!old.done?.length);
+  const defaults=items.map(target);
+  if(sessionB){
+    name='PARE SESSION B';
+    defaults.unshift(pressExample);
+  }
+  const plan=plans[day]||defaults;
   const exercises=cached.exercises||plan.map(t=>({...t,done:!!old.done?.includes(t.title)}));
   const selected=cached.selected??Math.max(0,exercises.findIndex(ex=>ex.title===old.selected));
   const workout={day,date,name,plan,storage,exercises,selected,scroll:0};
@@ -99,44 +110,98 @@ function save(index=-1,actual=false){
   }
   return write(storage,{selected,exercises:latest});
 }
-// The rest display uses the stopwatch's segmented digit cells and matrix labels.
+// The rest display shares the split display's exact cells, marks and viewBox.
 const restFace=$('restReadout');
-const digits=svg('g',restFace,{transform:'translate(20 0) skewX(-6)'});
-const cells=[0,96,232,328].map(x=>digitCell(digits,x,86,180));
-for(const cy of [57,126])svg('circle',digits,{cx:207,cy,r:12});
+const restClock=timeDisplay(restFace);
 const panel={
-  day:matrixLabel($('weekday'),31),
-  ordinal:matrixLabel($('ordinal'),31),
-  dose:matrixLabel($('dose'),34),
-  title:matrixLabel($('workoutName'),54),
-  caption:matrixLabel($('restCaption'),30),
-  completion:matrixLabel($('completed'),34),
-  bar:secondScale($('progress'))
+  day:matrixLabel($('weekday'),badgeTextHeight),
+  routine:matrixLabel($('routineName'),30),
+  title:matrixLabel($('nameWindow'),60),
+  caption:matrixLabel($('restCaption'),badgeTextHeight),
+  sets:targetDisplay($('setsTarget'),2,160),
+  amount:targetDisplay($('amountTarget'),2,340),
+  weight:targetDisplay($('weightTarget'),3,160)
 };
-for(const id of ['workoutName','completed'])$(id).querySelector('svg').setAttribute('preserveAspectRatio','none');
-function updateProgress(){
-  const items=current().exercises;
-  const count=items.filter(ex=>ex.done).length;
-  panel.completion.write(pad(count)+'/'+pad(items.length)+' DONE');
-  panel.bar.write(items.length?Math.round(count*panel.bar.ticks.length/items.length):0);
+
+// Same 80 x 180 master and 95-unit pitch as the split clock. Reserve a
+// hundreds cell even for light weights. Wider saved values scale as a group.
+function targetDisplay(node,capacity,maxWidth){
+  const face=svg('svg',node,{'aria-hidden':'true'});
+  const row=svg('g',face,{transform:'translate(19 0) skewX(-6)'});
+  const cells=[];
+  const point=svg('circle',row,{cy:167,r:12});
+  const legend=el('div');
+  node.append(legend);
+  return (value,unit)=>{
+    const [whole,fraction='']=value.split('.');
+    const digits=whole.padStart(capacity,' ')+fraction;
+    const width=95*digits.length+4+(fraction?42:0);
+    face.setAttribute('viewBox','0 0 '+width+' 180');
+    face.setAttribute('width',Math.min(maxWidth,width*100/180));
+    point.style.display=fraction?'':'none';
+    const boundary=digits.length-fraction.length;
+    point.setAttribute('cx',boundary*95+13);
+    while(cells.length<digits.length)cells.push(digitCell(row,0,80,180));
+    cells.forEach((cell,i)=>{
+      cell.group.style.display=i<digits.length?'':'none';
+      if(i>=digits.length)return;
+      cell.place(i*95+(i>=boundary?42:0),80);
+      const blank=digits[i]===' ';
+      cell.group.style.opacity=blank?'var(--off)':'1';
+      cell.show(blank?'8':digits[i]);
+    });
+    legend.textContent=unit;
+    node.setAttribute('aria-label',value?value+' '+unit:'No weight');
+    node.setAttribute('role','img');
+  };
 }
 
+// Advance a single 14-cell window only while the training card is visible.
+const nameKey=$('workoutName'), columns=14;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let nameStep;
+function showTitle(){
+  clearTimeout(nameStep);
+  const title=active().title.toUpperCase();
+  const overflow=title.length>columns;
+  const scroll=overflow&&!reduceMotion.matches;
+  nameKey.tabIndex=scroll?0:-1;
+  nameKey.setAttribute('aria-disabled',!scroll);
+  nameKey.setAttribute('aria-label',title+(scroll?', replay exercise name':''));
+  if(!scroll){
+    panel.title.write(title);
+    return;
+  }
+  let offset=0;
+  function step(){
+    panel.title.write(title.slice(offset,offset+columns));
+    if(page!==1||document.hidden||slip.dialog.open)return;
+    if(offset+columns<title.length){
+      nameStep=setTimeout(step,offset===0?2000:200);
+      offset++;
+    }else{
+      nameStep=setTimeout(()=>panel.title.write(title.slice(0,columns)),2000);
+    }
+  }
+  step();
+}
+nameKey.onclick=showTitle;
+reduceMotion.addEventListener('change',showTitle);
 let remaining=0, deadline=0, wake, configured=0;
 const timeLeft=()=>deadline?Math.max(0,deadline-Date.now()):remaining;
 function showRest(){
-  clearTimeout(wake);
+  cancelAnimationFrame(wake);
   const ms=timeLeft();
   if(deadline&&!ms){
     deadline=remaining=0;
     $('trainingNotice').textContent='Rest complete';
   }
-  const seconds=Math.ceil(ms/1000);
-  const mm=pad(Math.floor(seconds/60)),ss=pad(seconds%60);
-  [...mm+ss].forEach((digit,i)=>cells[i].show(digit));
-  restFace.setAttribute('aria-label','Rest '+mm+':'+ss);
+  const cs=Math.ceil(ms/10);
+  restClock.write(cs);
+  restFace.setAttribute('aria-label','Rest '+format(cs));
   panel.caption.write(ms===0?'DONE':'REST');
   $('restToggle').setAttribute('aria-label',deadline?'Stop rest':'Start rest');
-  if(deadline)wake=setTimeout(showRest,ms%1000+5);
+  if(deadline&&page===1&&!document.hidden&&!slip.dialog.open)wake=requestAnimationFrame(showRest);
 }
 function loadRest(){
   deadline=0;
@@ -168,16 +233,21 @@ function adjustRest(delta){
   }
   showRest();
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)showRest()});
-window.addEventListener('pageshow',showRest);
+function syncPanel(){
+  showRest();
+  showTitle();
+}
+document.addEventListener('visibilitychange',syncPanel);
+window.addEventListener('pageshow',syncPanel);
 
 function displayDay(reset=true){
   const workout=current(),ex=active();
-  panel.day.write(workout.day);
-  panel.title.write(ex.title.toUpperCase());
-  panel.ordinal.write(pad(workout.selected+1)+' / '+pad(workout.exercises.length));
-  panel.dose.write(prescription(ex)+(ex.load?'  '+loadText(ex):''));
-  updateProgress();
+  panel.day.write(workout.day.slice(0,3));
+  panel.routine.write(workout.name.slice(0,20));
+  showTitle();
+  panel.sets(pad(ex.sets),'SETS');
+  panel.amount(pad(ex.amount),(ex.unit||'REPS')+ex.side);
+  panel.weight(ex.load?String(ex.load):'','LB');
   const key=$('markDone');
   key.setAttribute('aria-label','Mark '+ex.title+' done');
   key.disabled=workout.exercises.every(item=>item.done);
@@ -204,7 +274,6 @@ function complete(index,value,advance=false,actual=false){
       if(!workout.exercises[next].done){select(next);break}
     }
   }
-  updateProgress();
   $('markDone').disabled=workout.exercises.every(item=>item.done);
   if(advance)save();
 }
@@ -371,12 +440,12 @@ $('openLog').onclick=()=>{
   const update=read(workout.storage);
   if(update.exercises){
     workout.exercises=update.exercises;
-    updateProgress();
     $('markDone').disabled=workout.exercises.every(item=>item.done);
   }
   log();
+  clearTimeout(nameStep);
 };
-slip.dialog.addEventListener('close',()=>{if(!slip.dialog.open){paper.oninput=null;dirty=false}});
+slip.dialog.addEventListener('close',()=>{if(!slip.dialog.open){paper.oninput=null;dirty=false;syncPanel()}});
 
 // The deck slides horizontally. Leave native vertical list scrolling to the browser.
 const deck=$('deck');
@@ -395,7 +464,8 @@ function selectPage(next){
   panes[page].inert=false;
   dots[old].removeAttribute('aria-current');
   dots[page].setAttribute('aria-current','page');
-  if(page===1){cancelAnimationFrame(frame);showRest()}
+  syncPanel();
+  if(page===1)cancelAnimationFrame(frame);
   else refresh();
 }
 dots.forEach((dot,i)=>dot.onclick=()=>selectPage(i));

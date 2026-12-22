@@ -19,7 +19,7 @@
 /* Prefer an installed Microgramma face. The bundled fallback is separate. */
 @font-face{font-family:Microgramma;src:local("Microgramma D Extended Medium"),local("MicrogrammaD-MediExte"),local("Microgramma D Medium Extended"),local("Microgramma Std Medium Extended"),local("MicrogrammaStd-MediumExtended"),local("Microgramma Medium Extended"),local("Microgramma"),local("Microgramma D Extended Bold"),local("MicrogrammaD-BoldExte"),local("Microgramma Bold Extended");font-weight:400;font-display:swap}
 @font-face{font-family:Michroma;src:url("michroma.woff") format("woff");font-weight:400;font-display:swap}
-#face{--legends:Microgramma,Michroma,"Helvetica Neue",Arial,sans-serif}
+.instrument{--legends:Microgramma,Michroma,"Helvetica Neue",Arial,sans-serif}
 :root{--key-font:Saira,"Helvetica Neue",Arial,sans-serif;--gap:32px;--radius:20px;--key-height:408px;--key-width:calc((100% - var(--gap))/2);--paper:#f2eee6;--ink:#2a2927;--charcoal:#363533;--rule:#c3bdb2;--muted:#615d56;--red:#cf4424;--lcd:#1c291f;--off:.088;--mono:PageMono,ui-monospace,monospace;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:#e9e4dc;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -44,7 +44,7 @@ header svg{display:block;width:100%;height:auto}
 .status{position:absolute;top:45px;left:38px;right:35px;display:flex;align-items:center;justify-content:space-between}
 .badge{display:flex;align-items:center;justify-content:center;min-width:145px;padding:0 16px;height:60px;background:var(--lcd);color:#bcc9aa;border-radius:5px;filter:drop-shadow(1.6px 3px 1px #202d1a30);white-space:nowrap}
 /* Both five-cell plaques share a centerline, dimensions and LCD type size. */
-#face .badge{width:181px;min-width:181px;height:60px;flex:none}
+.instrument .badge{width:181px;min-width:181px;height:60px;flex:none}
 #tag{display:flex;align-items:center;column-gap:20px;flex:none}
 .badge svg{display:block;fill:currentColor}
 #scale{position:absolute;left:245px;top:59px;width:305px;height:35px;fill:currentColor;filter:drop-shadow(1px 2px 1px #2432213d)}
@@ -55,9 +55,9 @@ header svg{display:block;width:100%;height:auto}
 .labels{position:absolute;top:345px;left:31px;width:728px}
 .labels span{position:absolute;transform:translateX(-50%)}
 .lower{position:absolute;top:412px;left:38px;right:38px;height:154px;padding-top:3px;display:flex;gap:20px;align-items:center;justify-content:space-between}
-#divider{position:absolute;inset:0 0 auto;height:3px;background:#253021b8}
+#divider,.restDivider{position:absolute;inset:0 0 auto;height:3px;background:#253021b8}
 .badge{min-width:224px;height:57px}
-#memory{position:static;width:418px;height:100px;min-width:0;flex-shrink:1;filter:drop-shadow(1.5px 2px .9px #1b271a36)}
+#memory,#restReadout{position:static;width:418px;height:100px;min-width:0;flex-shrink:1;filter:drop-shadow(1.5px 2px .9px #1b271a36)}
 /* Four keys share the same column tracks, spacing, typeface and corner radius. */
 .keys{position:absolute;inset:928px 0 0;display:grid;grid-template-columns:repeat(2,var(--key-width));grid-template-rows:152px var(--key-height);gap:var(--gap)}
 button{position:relative;margin:0;padding:0;color:inherit;border:0;border-radius:var(--radius);cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;outline-offset:7px;display:grid;place-items:center;transition:background-color 90ms;font:740 44px/1 var(--key-font);letter-spacing:.065em;text-indent:.065em}
@@ -188,15 +188,23 @@ button:focus-visible{outline:5px solid #b63517}
 </svg>
 
 <div class="glass">
- <span class="badge" id="weekday" role="img"></span>
- <span id="ordinal" class="matrix" role="img"></span>
- <span id="dose" class="matrix" role="img"></span>
- <span id="workoutName" class="matrix" role="img"></span>
- <div class="workoutLine"></div>
- <span class="matrix" id="restCaption" role="img"></span>
- <svg class="time" id="restReadout" viewBox="0 0 436 180" preserveAspectRatio="none" role="timer" aria-live="off"></svg>
- <span id="completed" class="matrix" role="img"></span>
- <svg id="progress" viewBox="0 0 319 35" preserveAspectRatio="none" aria-hidden="true"></svg>
+ <div class="status">
+  <span class="badge" id="weekday" role="img"></span>
+  <span class="matrix" id="routineName" role="img"></span>
+ </div>
+ <button id="workoutName" type="button" class="matrix">
+  <span id="nameWindow" aria-hidden="true"></span>
+ </button>
+ <div class="targets labels">
+  <div id="setsTarget"></div>
+  <div id="amountTarget"></div>
+  <div id="weightTarget"></div>
+ </div>
+ <div class="lower">
+  <div class="restDivider"></div>
+  <span class="badge" id="restCaption" role="img"></span>
+  <svg class="time" id="restReadout" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" role="timer" aria-live="off"></svg>
+ </div>
 </div>
 </div>
 <div class="adjust">
