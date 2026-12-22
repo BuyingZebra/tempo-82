@@ -115,8 +115,7 @@ function save(index=-1,actual=false,rest=false){
 const restFace=$('restReadout');
 const restClock=timeDisplay(restFace);
 const panel={
-  day:solidBadge($('weekday')),
-  routine:matrixLabel($('routineName'),30,0,1),
+  day:solidBadge($('weekday'),'WEDNESDAY'.length),
   title:matrixLabel($('nameWindow'),60,14),
   caption:solidBadge($('restCaption')),
   sets:targetDisplay($('setsTarget'),2,160),
@@ -203,10 +202,7 @@ function showRest(){
   restFace.setAttribute('aria-label','Rest '+format(cs));
   panel.caption.write(ms===0?'DONE':'REST');
   $('restToggle').setAttribute('aria-label',deadline?'Stop rest':'Start rest');
-  const live=deadline&&(page===1||cardsMoving)&&!document.hidden&&!slip.dialog.open;
-  // Blink with the countdown: off for the first 300 ms of every second.
-  panel.caption.power(!live||reduceMotion.matches||cs%100<70);
-  if(live)wake=requestAnimationFrame(showRest);
+  if(deadline&&(page===1||cardsMoving)&&!document.hidden&&!slip.dialog.open)wake=requestAnimationFrame(showRest);
 }
 function loadRest(){
   deadline=0;
@@ -266,11 +262,13 @@ window.addEventListener('pageshow',syncPanel);
 function displayDay(reset=true){
   const workout=current(),ex=active();
   panel.day.write(workout.day);
-  // Carry the unlit dots from the right margin back to the day container.
-  const routine=workout.name.slice(0,20);
-  const dayWidth=Math.max(181,(workout.day.length*6-1)*badgeTextHeight/7+36);
-  const room=Math.floor(((714-20-dayWidth)*7/30+1)/6);
-  panel.routine.write(routine,Math.max(routine.length,room));
+  const heading=$('routineName');
+  if(heading.textContent!==workout.name){
+    // Clear and return together with the day container.
+    if(heading.textContent&&!reduceMotion.matches)
+      heading.animate({opacity:[0,0,1],offset:[0,.74,1]},350);
+    heading.textContent=workout.name;
+  }
   showTitle();
   panel.sets(pad(ex.sets),'SETS');
   panel.amount(pad(ex.amount),(ex.unit||'REPS')+ex.side);

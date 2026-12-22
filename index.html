@@ -190,7 +190,7 @@ button:focus-visible{outline:5px solid #b63517}
 <div class="glass">
  <div class="status">
   <span class="badge" id="weekday" role="img"></span>
-  <span class="matrix" id="routineName" role="img"></span>
+  <span id="routineName"></span>
  </div>
  <button id="workoutName" type="button" class="matrix">
   <span id="nameWindow" aria-hidden="true"></span>
@@ -300,7 +300,7 @@ function electrode(node,offOpacity=0){
 // faintly visible across the whole row, like the unlit segments of the digits.
 const dotPath=(x,y)=>'M'+x+' '+y+'h.94v.94h-.94z';
 const stillLCD=matchMedia('(prefers-reduced-motion: reduce)');
-function matrixLabel(node,height,minimum=0,align=.5){
+function matrixLabel(node,height,minimum=0){
   node.replaceChildren();
   const plate=svg('svg',node,{height,'aria-hidden':'true'});
   const [ghost,steady,rising,fading]=['ghost','','',''].map(name=>svg('path',plate,name?{class:name}:{}));
@@ -332,7 +332,7 @@ function matrixLabel(node,height,minimum=0,align=.5){
       plate.setAttribute('width',width*height/7);
       ghost.setAttribute('d',draw(Array.from({length:width*7},(_,i)=>i)));
     }
-    const start=Math.floor((width-(text.length*6-1))*align);
+    const start=Math.floor((width-(text.length*6-1))/2);
     const next=new Set();
     [...text].forEach((letter,cell)=>{
       const mask=glyphs[letter];
@@ -351,15 +351,15 @@ function matrixLabel(node,height,minimum=0,align=.5){
 // A solid container is one shape per word, with the letters cut out of it.
 // Changing the word switches the shape off, then the next word's shape on.
 const offMs=260;
-function solidBadge(node){
+function solidBadge(node,minimum=5){
   node.replaceChildren();
   const plate=svg('svg',node,{height:60,'aria-hidden':'true'});
   const blank=svg('rect',plate,{class:'blank',height:60,rx:5});
   const shape=svg('path',plate,{class:'shape','fill-rule':'evenodd'});
   const dot=badgeTextHeight/7;
-  let word,drawn,timer,lit=true;
+  let word,drawn,timer;
   function draw(){
-    const cells=Math.max(5,word.length)*6-1,width=cells*dot+36;
+    const cells=Math.max(minimum,word.length)*6-1,width=cells*dot+36;
     const start=Math.floor((cells-(word.length*6-1))/2);
     let d='M5 0H'+(width-5)+'a5 5 0 0 1 5 5V55a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5z';
     [...word].forEach((letter,cell)=>{
@@ -377,7 +377,7 @@ function solidBadge(node){
     drawn=word;
   }
   function update(){
-    const on=lit&&!timer;
+    const on=!timer;
     if(on&&drawn!==word)draw();
     node.classList.toggle('off',!on);
   }
@@ -389,9 +389,6 @@ function solidBadge(node){
     timer=first||stillLCD.matches?0:setTimeout(()=>{timer=0;update()},offMs);
     update();
     node.setAttribute('aria-label',next);
-  },power(on){
-    lit=on;
-    update();
   }};
 }
 
@@ -403,10 +400,9 @@ function splitBadge(node,word,counter){
   function blink(){
     animation?.cancel();
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    // The number moves on at release, so only the number blinks, only then.
-    animation=counter.animate([{opacity:0},{offset:.18,opacity:0},{offset:.24,opacity:1},
-      {offset:.5,opacity:1},{offset:.58,opacity:0},{offset:.68,opacity:0},
-      {offset:.74,opacity:1},{opacity:1}],{duration:1000,easing:'linear'});
+    // The container stays on. Only its number blinks, three times.
+    animation=counter.animate([{opacity:1},{offset:.22,opacity:0},
+      {offset:.60,opacity:0},{opacity:1}],{duration:500,iterations:3,easing:'linear'});
   }
   return {node,label,counter,blink,write(number){
     if(previous===number)return;
@@ -605,6 +601,8 @@ function press(id,now){
         running=false;
         announce('Stopped at '+format(hundredths(now)));
       }else{
+        // The first split begins with a fresh start, not with a resume.
+        if(!base&&!splits.length)lcd.splitLabel.blink();
         started=now;
         running=true;
         announce('Running');
@@ -638,6 +636,7 @@ function press(id,now){
     case 'reset':
       // Only STOP stops the clock. A running clock starts again from zero.
       endReview();held=false;base=0;started=now;splits=[];
+      if(running)lcd.splitLabel.blink();
       announce('Reset');
       break;
   }
