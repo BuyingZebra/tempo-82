@@ -273,9 +273,8 @@ function displayDay(reset=true){
   panel.sets(pad(ex.sets),'SETS');
   panel.amount(pad(ex.amount),(ex.unit||'REPS')+ex.side);
   panel.weight(ex.load?String(ex.load):'','LB');
-  const key=$('markDone');
-  key.setAttribute('aria-label','Mark '+ex.title+' done');
-  key.disabled=workout.exercises.every(item=>item.done);
+  const following=workout.exercises[(workout.selected+1)%workout.exercises.length];
+  $('nextExercise').setAttribute('aria-label','Next exercise, '+following.title);
   if(reset||!deadline)loadRest();
   else configured=ex.rest*1000;
 }
@@ -299,7 +298,6 @@ function complete(index,value,advance=false,actual=false){
       if(!workout.exercises[next].done){select(next);break}
     }
   }
-  $('markDone').disabled=workout.exercises.every(item=>item.done);
   if(advance)save();
 }
 $('dayMinus').onclick=()=>changeDay(-1);
@@ -308,7 +306,11 @@ $('restMinus').onclick=()=>adjustRest(-15);
 $('restPlus').onclick=()=>adjustRest(15);
 $('restToggle').onclick=toggleRest;
 $('restReset').onclick=resetRest;
-$('markDone').onclick=()=>complete(current().selected,true,true);
+// Step through every exercise and wrap to the first. Completion is set in the log.
+$('nextExercise').onclick=()=>{
+  select((current().selected+1)%current().exercises.length);
+  save();
+};
 displayDay();
 
 // Use real fields, keeping the bracket characters and all values on the
@@ -465,7 +467,6 @@ $('openLog').onclick=()=>{
   const update=read(workout.storage);
   if(update.exercises){
     workout.exercises=update.exercises;
-    $('markDone').disabled=workout.exercises.every(item=>item.done);
   }
   log();
   clearTimeout(nameStep);
