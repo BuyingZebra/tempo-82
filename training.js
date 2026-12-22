@@ -158,6 +158,7 @@ function targetDisplay(node,capacity,maxWidth){
 
 // Advance a single 14-cell window only while the training card is visible.
 const nameKey=$('workoutName'), columns=14;
+const titleGap=' '.repeat(6), stepMs=200, pauseMs=1500;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let nameStep;
 function showTitle(){
@@ -172,16 +173,16 @@ function showTitle(){
     panel.title.write(title);
     return;
   }
+  // Append the leading cells so the next copy enters from the right
+  // while the last letters of the current copy leave on the left.
+  const cycle=title+titleGap;
+  const strip=cycle+title.slice(0,columns-1);
   let offset=0;
   function step(){
-    panel.title.write(title.slice(offset,offset+columns));
-    if(page!==1||document.hidden||slip.dialog.open)return;
-    if(offset+columns<title.length){
-      nameStep=setTimeout(step,offset===0?2000:200);
-      offset++;
-    }else{
-      nameStep=setTimeout(()=>panel.title.write(title.slice(0,columns)),2000);
-    }
+    panel.title.write(strip.slice(offset,offset+columns));
+    if((page!==1&&!cardsMoving)||document.hidden||slip.dialog.open)return;
+    nameStep=setTimeout(step,offset===0?pauseMs:stepMs);
+    offset=(offset+1)%cycle.length;
   }
   step();
 }
