@@ -242,7 +242,7 @@ window.addEventListener('pageshow',syncPanel);
 
 function displayDay(reset=true){
   const workout=current(),ex=active();
-  panel.day.write(workout.day.slice(0,3));
+  panel.day.write(workout.day);
   panel.routine.write(workout.name.slice(0,20));
   showTitle();
   panel.sets(pad(ex.sets),'SETS');

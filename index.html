@@ -39,9 +39,8 @@ header svg{display:block;width:100%;height:auto}
 .glass{position:relative;width:790px;height:590px;color:var(--lcd);overflow:hidden;border-radius:10px;background:linear-gradient(125deg,#b4bf9f,#bdc9ab 40%,#aeba9a);box-shadow:inset 5px 9px 12px #20261955,inset 1px 2px 4px #18201777}
 .glass:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,#fafff217 0%,#f9fff310 28%,transparent 42%,#f9fff208 85%)}
 .status{position:absolute;top:45px;left:38px;right:35px;display:flex;align-items:center;justify-content:space-between}
-.badge{display:flex;align-items:center;justify-content:center;min-width:145px;padding:0 16px;height:60px;background:var(--lcd);color:#bcc9aa;border-radius:5px;filter:drop-shadow(1.6px 3px 1px #202d1a30);white-space:nowrap}
-/* Both five-cell plaques share a centerline, dimensions and LCD type size. */
-.instrument .badge{width:181px;min-width:181px;height:60px;flex:none}
+/* Five cells occupy 145 units. Longer labels grow with the same margins. */
+.badge{display:flex;align-items:center;justify-content:center;flex:none;width:max-content;min-width:181px;padding:0 18px;height:60px;background:var(--lcd);color:#bcc9aa;border-radius:5px;filter:drop-shadow(1.6px 3px 1px #202d1a30);white-space:nowrap}
 #tag{display:flex;align-items:center;column-gap:20px;flex:none}
 .badge svg{display:block;fill:currentColor}
 #scale{position:absolute;left:245px;top:59px;width:305px;height:35px;fill:currentColor;filter:drop-shadow(1px 2px 1px #2432213d)}
@@ -53,7 +52,6 @@ header svg{display:block;width:100%;height:auto}
 .labels span{position:absolute;transform:translateX(-50%)}
 .lower{position:absolute;top:412px;left:38px;right:38px;height:154px;padding-top:3px;display:flex;gap:20px;align-items:center;justify-content:space-between}
 #divider,.restDivider{position:absolute;inset:0 0 auto;height:3px;background:#253021b8}
-.badge{min-width:224px;height:57px}
 #memory,#restReadout{position:static;width:418px;height:100px;min-width:0;flex-shrink:1;filter:drop-shadow(1.5px 2px .9px #1b271a36)}
 /* Four keys share the same column tracks, spacing, typeface and corner radius. */
 .keys{position:absolute;inset:928px 0 0;display:grid;grid-template-columns:repeat(2,var(--key-width));grid-template-rows:152px var(--key-height);gap:var(--gap)}
@@ -426,7 +424,7 @@ function secondScale(node){
   let previous=-1;
   return {node,ticks,write(second){
     if(second===previous)return;
-    ticks.forEach((tick,i)=>tick.drive(i<second));
+    ticks.forEach((tick,i)=>tick.drive(i<=second));
     previous=second;
   }};
 }
@@ -461,7 +459,7 @@ const currentInterval=cs=>Math.max(0,cs-(splits[splits.length-1]??0));
 function paint(now=performance.now()){
   const cs=hundredths(now);
   lcd.total.write(cs);
-  // Count complete seconds in this minute. The 60th mark is the end of the scale.
+  // Positions 0–59 include the current second. Every minute starts on mark 0.
   const seconds=Math.floor(cs/100);
   lcd.scale.write(seconds%60);
   const selected=displayedIndex();

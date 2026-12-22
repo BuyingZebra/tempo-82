@@ -13,7 +13,8 @@ main{overscroll-behavior-x:none}
 #pages button:first-child:after{margin-left:28px}
 #pages button:last-child:after{margin-right:28px}
 #pages button[aria-current]:after{background:var(--red)}
-#trainer .status{right:38px}
+#trainer .status{right:38px;gap:20px}
+#routineName{min-width:0;justify-content:flex-end}
 .matrix{display:flex;align-items:center;filter:drop-shadow(1.4px 2px 1px #202d1a36)}
 .matrix svg{fill:currentColor;display:block;max-width:100%}
 #workoutName{position:absolute;top:121px;left:38px;width:714px;height:110px;justify-content:center;
