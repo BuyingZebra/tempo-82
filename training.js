@@ -232,7 +232,7 @@ function targetDisplay(node,capacity){
   node.append(legend);
   const word=legendWord(legend);
   return (value,unit)=>{
-    const custom=value==='MAX'||value.includes('-');
+    const custom=value==='MAX';
     row.style.display=custom?'none':'';
     special.textContent=custom?value:'';
     const [whole,fraction='']=value.split('.');
@@ -399,13 +399,20 @@ function syncPanel(){
 document.addEventListener('visibilitychange',syncPanel);
 window.addEventListener('pageshow',syncPanel);
 
+function lcdAmount(ex){
+  if(ex.checkOnly)return '';
+  if(ex.display==='MAX')return 'MAX';
+  const range=/^(\d+)-(\d+)$/.exec(ex.display);
+  return pad(range?Math.round((Number(range[1])+Number(range[2]))/2):ex.amount);
+}
+
 function displayDay(reset=true){
   const workout=current(),ex=active();
   panel.day.textContent=workout.day.slice(0,3);
   panel.day.setAttribute('aria-label',workout.day);
   showTitle();
   panel.sets(ex.checkOnly?'':pad(ex.sets),'SETS');
-  panel.amount(ex.checkOnly?'':ex.display||pad(ex.amount),amountLabel(ex));
+  panel.amount(lcdAmount(ex),amountLabel(ex));
   panel.weight(ex.load?String(ex.load):'','WEIGHT');
   const following=workout.exercises[(workout.selected+1)%workout.exercises.length];
   $('nextExercise').setAttribute('aria-label','Next exercise, '+following.title);
