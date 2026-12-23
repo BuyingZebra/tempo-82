@@ -48,17 +48,19 @@ header svg{display:block;width:100%;height:auto}
 .blank{opacity:0}
 .off .shape{opacity:0;transition-duration:150ms}
 .off .blank{opacity:var(--off);transition-duration:150ms}
-#tag{display:flex;align-items:center;column-gap:20px;flex:none}
+#tag{display:flex;align-items:center;flex:none;position:relative;left:-18px;top:8px;width:280px;height:140px;background:var(--lcd);border-radius:0 0 12px 12px}
+#splitWord{width:155px;font:700 36px/1 var(--legends);letter-spacing:.05em;color:#bdc9ab}
+#lapWindow{display:grid;place-items:center;width:108px;height:108px;border-radius:12px;background:#bdc9ab}
 .ghost{opacity:var(--off)}
-#scale{position:absolute;left:245px;top:59px;width:305px;height:35px;fill:currentColor;filter:drop-shadow(1px 2px 1px #2432213d)}
+#scale{position:absolute;left:247px;top:47.3px;width:505px;height:55.4px;fill:currentColor;filter:drop-shadow(1px 2px 1px #2432213d)}
 .time{position:absolute;display:block;fill:currentColor;overflow:visible;filter:drop-shadow(2px 3.6px 1.3px #17211544)}
 #total{left:31px;top:146px;width:728px;height:175px}
-.labels,#resolution{font:700 35px/1 var(--legends);letter-spacing:.05em;font-synthesis:none;white-space:nowrap}
-#splitNumber{display:block;width:64px;height:60px;fill:currentColor;filter:drop-shadow(1px 1.5px 1px #1b271a36)}
+.labels{font:700 35px/1 var(--legends);letter-spacing:.05em;font-synthesis:none;white-space:nowrap}
+#splitNumber{display:block;box-sizing:content-box;padding:16.5px 13.375px;width:81.25px;height:75px;fill:currentColor}
 .labels{position:absolute;top:345px;left:31px;width:728px}
 .labels span{position:absolute;transform:translateX(-50%)}
 .lower{position:absolute;top:420px;left:38px;right:38px;height:140px;display:flex;gap:20px;align-items:center;justify-content:space-between}
-#divider{position:absolute;inset:-8px 0 auto;height:3px;background:#253021b8}
+#divider{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #memory,#restReadout{position:static;width:418px;height:100px;min-width:0;flex-shrink:0;filter:drop-shadow(1.5px 2px .9px #1b271a36)}
 /* Four keys share the same column tracks, spacing, typeface and corner radius. */
 .keys{position:absolute;inset:928px 0 0;display:grid;grid-template-columns:repeat(2,var(--key-width));grid-template-rows:152px var(--key-height);gap:var(--gap)}
@@ -155,14 +157,17 @@ button:focus-visible{outline:5px solid #b63517}
  </g>
 </svg>
 <div class="glass">
-<div class="status"><span class="badge" id="mode" role="img">START</span><span id="resolution">1/100 s</span></div>
+<div class="status"><span class="badge" id="mode" role="img">START</span></div>
 <svg id="scale" viewBox="0 0 319 35" aria-hidden="true"></svg>
 <svg class="time" id="total" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
 <div class="labels" aria-hidden="true"><span id="hoursUnit">H</span><span id="minutesUnit">MIN</span><span id="secondsUnit">SEC</span></div>
-<button class="lower" type="button" id="record" aria-label="View lap record" aria-haspopup="dialog" title="View lap record"><span id="divider" aria-hidden="true"></span><span id="tag" role="img" aria-label="LAP 00">
-  <span class="badge" id="splitWord"></span><svg id="splitNumber" aria-hidden="true"></svg>
+<button class="lower" type="button" id="record" aria-label="View lap record" aria-haspopup="dialog" title="View lap record"><span id="tag" role="img" aria-label="LAP 00">
+  <span id="splitWord">LAP</span><span id="lapWindow"><svg id="splitNumber" aria-hidden="true"></svg></span>
 </span>
 <svg class="time" id="memory" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></button>
+<svg id="divider" viewBox="0 0 790 590" aria-hidden="true">
+ <path stroke="#253021" stroke-width="3" fill="none" d="M20 412H770V556A12 12 0 0 1 758 568H328A12 12 0 0 1 316 556V412"/>
+</svg>
 </div></div>
 <div class="keys">
 <button id="reset" class="small" aria-label="Reset" title="Reset to zero">RESET</button>
@@ -414,9 +419,7 @@ function solidBadge(node,minChars=5,options={}){
 }
 
 const badgeTextHeight=35;
-function splitBadge(node,word,counter){
-  const label=solidBadge(word);
-  label.write('LAP');
+function splitBadge(node,counter){
   const group=svg('g',counter,{transform:'translate(20 0) skewX(-6)'});
   const cells=[];
   let previous,animation;
@@ -429,7 +432,7 @@ function splitBadge(node,word,counter){
     animation=counter.animate([{opacity:1},{offset:.22,opacity:off},
       {offset:.60,opacity:off},{opacity:1}],{duration:500,iterations:3,easing:'linear'});
   }
-  return {node,label,counter,blink,write(number){
+  return {node,counter,blink,write(number){
     if(previous===number)return;
     // Keep the lap window fixed even when the count passes 99.
     if(number.length!==previous?.length){
@@ -528,11 +531,11 @@ function secondScale(node){
 // Fixed legends and divider are each a single shaped element on the glass.
 const lcd={
   mode:solidBadge($('mode')),
-  splitLabel:splitBadge($('tag'),$('splitWord'),$('splitNumber')),
+  splitLabel:splitBadge($('tag'),$('splitNumber')),
   total:timeDisplay($('total'),[$('hoursUnit'),$('minutesUnit'),$('secondsUnit')]),
   interval:timeDisplay($('memory')),
   scale:secondScale($('scale')),
-  fixed:Object.fromEntries(['resolution','hoursUnit','minutesUnit','secondsUnit','divider']
+  fixed:Object.fromEntries(['hoursUnit','minutesUnit','secondsUnit','divider']
     .map(id=>[id,electrode($(id))]))
 };
 Object.values(lcd.fixed).forEach(part=>part.drive(true));
