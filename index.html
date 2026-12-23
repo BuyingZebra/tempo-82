@@ -83,8 +83,9 @@ button:focus-visible{outline:5px solid #b63517}
 .hot{--base:#d3441e;--spec:.42}
 .adjustGroup .keycap{--depth:9px;--radius:21px}
 .keycap:before,.keycap:after{content:"";pointer-events:none;position:absolute;border-radius:inherit;inset:5.52px 4.48px 1.72px;background:#27180e38;box-shadow:1px 6px 6px #1b0d0055,8px 21px 19px -5px #3d21065c,14px 32px 32px -8px #3d210632;transition:opacity 76ms}
-.keycap:before{will-change:opacity}
-.keycap:after{inset:3.1px 1.98px 0.17px 3.88px;background:linear-gradient(90deg,#fff1,transparent 8%,#0001 94%,#0004),linear-gradient(#0002,#0004),var(--base);box-shadow:inset 0 -1.03px 2.15px #16090066,0 1.72px 2.15px #1e0e045c}
+/* Keep the sidewall and contact shadow beneath the cap even at full travel. */
+.keycap:before{top:calc(var(--depth) + 3px);will-change:opacity}
+.keycap:after{inset:calc(var(--depth) + 2px) 2.8px .17px 3.88px;background:linear-gradient(90deg,#fff1,transparent 8%,#0001 94%,#0004),linear-gradient(#0002,#0004),var(--base);box-shadow:inset 0 -1.03px 2.15px #16090066,0 1.72px 2.15px #1e0e045c}
 .cap{position:absolute;inset:0.86px 3.97px var(--depth) 1.55px;z-index:1;display:grid;place-items:center;overflow:hidden;border-radius:inherit;will-change:transform;transform:translateY(var(--travel));transition:transform 76ms cubic-bezier(.18,.76,.32,1);line-height:1.14;letter-spacing:.057em;font-size:41.81px;
 background:radial-gradient(ellipse at 70% 94%,#fff2,transparent 71%),
  linear-gradient(140deg,#0000000f,transparent 60%),var(--base);
@@ -105,7 +106,7 @@ background:radial-gradient(ellipse at 70% 94%,#fff2,transparent 71%),
 
 /* Move the pre-painted face immediately. Only the return eases. */
 .keycap:enabled:is(.down,.held) .cap{transform:translateY(calc(var(--depth) - 1.38px));transition:none}
-.keycap:enabled:is(.down,.held):before{opacity:.18;transition:none}
+.keycap:enabled:is(.down,.held):before{opacity:.32;transition:none}
 @media(prefers-reduced-motion:reduce){.cap,.keycap:before{transition:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(prefers-reduced-motion:reduce){button,.part,.part.out,.shape,.blank,.off .shape,.off .blank{transition:none}}
@@ -702,16 +703,33 @@ function releaseKey(event){
 $('deck').addEventListener('pointerdown',event=>{
   const key=event.target.closest('.keycap:enabled');
   if(!event.isPrimary||event.button!==0||!key)return;
+  // A new primary contact supersedes a lost release from the same pointer.
+  releaseKey(event);
   clearTimeout(releaseTimers.get(key));
   heldKeys.set(event.pointerId,{key,at:performance.now()});
   key.classList.add('held');
 },{passive:true});
 for(const type of ['pointerup','pointercancel','lostpointercapture'])
   window.addEventListener(type,releaseKey,true);
-window.addEventListener('blur',()=>{
-  for(const hit of heldKeys.values())lift(hit.key);
+function clearKeyFeedback(){
   heldKeys.clear();
-});
+  for(const key of document.querySelectorAll('.keycap.held,.keycap.down')){
+    lift(key);
+    key.classList.remove('down');
+  }
+}
+window.addEventListener('blur',clearKeyFeedback);
+window.addEventListener('pagehide',clearKeyFeedback);
+document.addEventListener('visibilitychange',clearKeyFeedback);
+// A completed tap also ends feedback if the browser missed pointerup.
+$('deck').addEventListener('click',event=>{
+  for(const [id,hit] of heldKeys){
+    if(hit.key.contains(event.target)){
+      heldKeys.delete(id);
+      lift(hit.key);
+    }
+  }
+},true);
 const buttons=[...document.querySelectorAll('#face .keys button')];
 for(const button of buttons){
   // Capture the original press time. Commit once the gesture is known to be a tap.
