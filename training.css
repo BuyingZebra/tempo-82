@@ -41,7 +41,6 @@ main{overscroll-behavior-x:none}
 #record{background:none;letter-spacing:normal;text-indent:0;border-radius:0;outline-offset:0}
 
 .trainingRules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--lcd);fill:none}
-#weightTarget .unit{position:absolute;top:164px;font-size:23px;line-height:26px}
 #restCaption{position:relative;left:-18px;top:8px;width:280px;height:140px;display:flex;align-items:center;
  justify-content:center;padding-right:125px;color:#bdc9ab;font:700 36px var(--legends);letter-spacing:.05em;
  background:var(--lcd);border-radius:0 0 12px 12px}

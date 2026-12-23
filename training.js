@@ -231,8 +231,6 @@ function targetDisplay(node,capacity){
   const legend=el('div');
   node.append(legend);
   const word=legendWord(legend);
-  const suffix=node.id==='weightTarget'?el('div','unit'):null;
-  if(suffix)node.append(suffix);
   return (value,unit)=>{
     const custom=value==='MAX'||value.includes('-');
     row.style.display=custom?'none':'';
@@ -253,9 +251,8 @@ function targetDisplay(node,capacity){
       cell.show(digits[i]);
     });
     word(unit);
-    if(suffix)suffix.textContent=value?'LB':'';
     legend.classList.toggle('ghost',!value);
-    node.setAttribute('aria-label',value?value+' '+unit+(suffix?' LB':''):(suffix?'No weight':''));
+    node.setAttribute('aria-label',value?value+' '+unit:(node.id==='weightTarget'?'No weight':''));
     node.setAttribute('role','img');
   };
 }
