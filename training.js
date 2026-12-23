@@ -323,7 +323,7 @@ function syncAlarm(){
   alarmToggle.classList.toggle('complete',active);
   if(!active||reduceMotion.matches||document.hidden||page!==1||slip.dialog.open)return;
   alarmBlink=$('alarmIcon').animate([
-    {opacity:1,easing:'step-end'},{offset:.5,opacity:0,easing:'step-end'},{opacity:1}
+    {opacity:1,easing:'step-end'},{offset:.5,opacity:parseFloat(getComputedStyle(alarmToggle).getPropertyValue("--off")),easing:'step-end'},{opacity:1}
   ],{duration:1000,iterations:Infinity});
 }
 reduceMotion.addEventListener('change',syncAlarm);

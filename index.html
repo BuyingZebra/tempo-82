@@ -18,7 +18,7 @@
 @font-face{font-family:Saira;src:url('saira-keys.woff') format('woff');font-weight:740;font-display:swap}
 @font-face{font-family:SairaLegends;src:url("saira-legends.woff") format("woff");font-weight:700;font-display:swap}
 .instrument{--legends:SairaLegends,Saira,"Helvetica Neue",Arial,sans-serif}
-:root{--key-font:Saira,"Helvetica Neue",Arial,sans-serif;--gap:32px;--radius:20px;--key-height:408px;--key-width:calc((100% - var(--gap))/2);--paper:#f2eee6;--ink:#2a2927;--charcoal:#363533;--rule:#c3bdb2;--muted:#615d56;--red:#cf4424;--lcd:#1c291f;--off:0;--mono:PageMono,ui-monospace,monospace;color-scheme:light}
+:root{--key-font:Saira,"Helvetica Neue",Arial,sans-serif;--gap:32px;--radius:20px;--key-height:408px;--key-width:calc((100% - var(--gap))/2);--paper:#f2eee6;--ink:#2a2927;--charcoal:#363533;--rule:#c3bdb2;--muted:#615d56;--red:#cf4424;--lcd:#1c291f;--off:.088;--projection:drop-shadow(1.5px 2.6px 1px #17211535);--mono:PageMono,ui-monospace,monospace;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:#e9e4dc;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 main{position:fixed;inset:0;overflow:hidden;overflow:clip;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -38,16 +38,18 @@ header svg{display:block;width:100%;height:auto}
 .glass:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,#fafff217 0%,#f9fff310 28%,transparent 42%,#f9fff208 85%)}
 .status{position:absolute;top:45px;left:38px;right:35px;display:flex;align-items:center;justify-content:space-between}
 /* Five cells occupy 145 units. Longer labels grow with the same margins. */
-.badge{display:block;flex:none;height:60px;filter:none}
+.badge{display:block;flex:none;height:60px;filter:var(--projection)}
 .badge svg{display:block;fill:currentColor}
-/* Only the glass behind the electrodes has shading. */
+/* Inactive electrodes remain visible through the glass. */
+.off .blank{opacity:var(--off)}
+#weekday,#tag,#restCaption,#alarmIcon,#splitNumber,.labels:not(.targets),.targets .word,.targets .unit{filter:var(--projection)}
 .word.out,.blank,.off .shape{opacity:0}
 #tag{display:flex;align-items:center;flex:none;position:relative;left:-18px;top:8px;width:280px;height:140px;background:var(--lcd);border-radius:0 0 12px 12px}
 #splitWord{width:155px;font:700 36px/1 var(--legends);letter-spacing:.05em;color:#bdc9ab}
 #lapWindow{display:grid;place-items:center;width:108px;height:108px;border-radius:12px;background:#bdc9ab}
 .ghost{opacity:var(--off)}
-#scale{position:absolute;left:247px;top:47.3px;width:505px;height:55.4px;fill:currentColor;filter:none}
-.time{position:absolute;display:block;fill:currentColor;overflow:visible;filter:none}
+#scale{position:absolute;left:247px;top:47.3px;width:505px;height:55.4px;fill:currentColor;filter:var(--projection)}
+.time{position:absolute;display:block;fill:currentColor;overflow:visible;filter:var(--projection)}
 #total{left:31px;top:146px;width:728px;height:175px}
 .labels{font:700 35px/1 var(--legends);letter-spacing:.05em;font-synthesis:none;white-space:nowrap}
 #splitNumber{display:block;box-sizing:content-box;padding:16.5px 13.375px;width:81.25px;height:75px;fill:currentColor}
@@ -55,7 +57,7 @@ header svg{display:block;width:100%;height:auto}
 .labels span{position:absolute;transform:translateX(-50%)}
 .lower{position:absolute;top:420px;left:38px;right:38px;height:140px;display:flex;gap:20px;align-items:center;justify-content:space-between}
 #divider{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#memory,#restReadout{position:static;width:418px;height:100px;min-width:0;flex-shrink:0;filter:none}
+#memory,#restReadout{position:static;width:418px;height:100px;min-width:0;flex-shrink:0;filter:var(--projection)}
 /* Four keys share the same column tracks, spacing, typeface and corner radius. */
 .keys{position:absolute;inset:928px 0 0;display:grid;grid-template-columns:repeat(2,var(--key-width));grid-template-rows:152px var(--key-height);gap:var(--gap)}
 button{position:relative;margin:0;padding:0;color:inherit;border:0;border-radius:var(--radius);cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;outline-offset:7px;display:grid;place-items:center;transition:background-color 90ms;font:740 44px/1 var(--key-font);letter-spacing:.065em;text-indent:.065em}
@@ -160,7 +162,7 @@ button:focus-visible{outline:5px solid #b63517}
 </span>
 <svg class="time" id="memory" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></button>
 <svg id="divider" viewBox="0 0 790 590" aria-hidden="true">
- <path stroke="#253021" stroke-width="3" fill="none" d="M20 412H770V556A12 12 0 0 1 758 568H328A12 12 0 0 1 316 556V412"/>
+ <path stroke="currentColor" stroke-width="3" fill="none" d="M20 412H770V556A12 12 0 0 1 758 568H328A12 12 0 0 1 316 556V412"/>
 </svg>
 </div></div>
 <div class="keys">
@@ -205,7 +207,7 @@ button:focus-visible{outline:5px solid #b63517}
   <svg class="time" id="restReadout" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" role="timer" aria-live="off"></svg>
  </div>
  <svg class="trainingRules" viewBox="0 0 790 590" aria-hidden="true">
-  <path stroke-width="2" d="M270 201V385M520 201V385"/>
+  <path stroke-width="3" d="M270 201V385M520 201V385"/>
   <path stroke-width="3" d="M20 165H307M483 165H770M20 412H770V556A12 12 0 0 1 758 568H328A12 12 0 0 1 316 556V412"/>
  </svg>
   <button id="alarmToggle" type="button" aria-label="Visual rest alarm" aria-pressed="true">
@@ -319,12 +321,14 @@ function legendWord(node){
     timer=setTimeout(show,offMs);
   };
 }
-// One continuous grid. An unpowered pixel leaves the glass clear.
+// One continuous grid. The unlit grid stays fixed beneath both lines.
 const dotPath=(x,y)=>'M'+x+' '+y+'h.94v.94h-.94z';
 const stillLCD=matchMedia('(prefers-reduced-motion: reduce)');
 function matrixLabel(node,capacity){
   const columns=capacity*6-1,rows=19;
   const plate=svg('svg',node,{viewBox:'0 0 '+columns+' '+rows,'aria-hidden':'true'});
+  svg('path',plate,{class:'ghost',d:Array.from({length:columns*rows},
+    (_,i)=>dotPath(i%columns,Math.floor(i/columns))).join('')});
   const pixels=svg('path',plate);
   let previous;
   return {write(lines){
