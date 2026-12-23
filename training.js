@@ -692,9 +692,7 @@ window.addEventListener('pointercancel',e=>{
 });
 window.addEventListener('blur',()=>finishMouse());
 
-// Wait for a confirmed tap before lighting a key. The stopwatch still
-// timestamps the original pointerdown, so this never delays a lap.
-const releases=new WeakMap();
+// Suppress clicks after a swipe. Pointer feedback already ran on contact.
 deck.addEventListener('click',event=>{
   if(event.detail&&(blocked||cardsMoving)){
     event.preventDefault();
@@ -702,9 +700,8 @@ deck.addEventListener('click',event=>{
     return;
   }
   const key=event.target.closest('.small,.big');
-  if(!key)return;
-  clearTimeout(releases.get(key));
-  key.classList.add('down');
-  releases.set(key,setTimeout(()=>key.classList.remove('down'),90));
+  if(!key||event.detail)return;
+  key.classList.add('held');
+  lift(key,40);
 },true);
 })();
