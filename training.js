@@ -127,10 +127,9 @@ function updateSample(list,old,fresh){
     const match=updated.find(ex=>ex.title===item.title||
       (item.title==='Single-Arm Row'&&ex.title==='Single-Arm DB Row'));
     const changes=['sets','amount','load','rest'].filter(key=>item[key]!=null&&item[key]!==old[i][key]);
-    if(!match){
-      if(changes.length)updated.push(item);
-      return;
-    }
+    if(!match)return;
+    if(item.done!=null)match.done=item.done;
+    if(item.actual)match.actual=item.actual;
     for(const key of changes)match[key]=item[key];
     if(changes.includes('amount'))delete match.display;
   });
@@ -163,21 +162,28 @@ const week=routines.map(([day,name,items],index)=>{
   if(day==='TUESDAY')samples.push([pressExample,...oldRows]);
   if(strength[day])samples.push(strength[day][1].map(target));
   const baseline=list=>samples.find(oldList=>oldSample(list,oldList));
-  const prior=baseline(plans[day]);
-  if(prior){
-    const updated=updateSample(plans[day],prior,defaults);
-    if(write(planKey,{...plans,[day]:updated}))plans[day]=updated;
+  // Earlier releases appended edited sample-only tasks to the full week.
+  // Repair only these known layouts and retain the original data on device.
+  function repair(list,fresh,key){
+    if(!Array.isArray(list))return;
+    const sample=baseline(list);
+    const tail=list.slice(defaults.length);
+    const appended=tail.length&&oldSample(list.slice(0,defaults.length),defaults)&&
+      tail.every(item=>samples.some(rows=>rows.some(row=>row.title===item.title)));
+    if(!sample&&!appended)return;
+    if(!write('tempo82.backup.v39.'+key,key===storage?cached:list))return;
+    return sample?updateSample(list,sample,fresh):list.slice(0,defaults.length);
   }
-  const snapshot=baseline(cached.exercises);
-  const started=cached.exercises?.some(ex=>ex.done||ex.actual?.length);
-  if(snapshot&&!started){
+  const revised=repair(plans[day],defaults,day);
+  if(revised&&write(planKey,{...plans,[day]:revised}))plans[day]=revised;
+  const corrected=repair(cached.exercises,plans[day]||defaults,storage);
+  if(corrected){
     const title=cached.exercises[cached.selected]?.title;
-    const exercises=updateSample(cached.exercises,snapshot,plans[day]||defaults);
-    const selected=Math.max(0,exercises.findIndex(ex=>ex.title===title));
-    const updated={...cached,exercises,selected};
+    const selected=Math.max(0,corrected.findIndex(ex=>ex.title===title));
+    const updated={...cached,exercises:corrected,selected};
     if(write(storage,updated))Object.assign(cached,updated);
   }
-  if(!snapshot||!started||strength[day])name=session;
+  name=session;
   const plan=plans[day]||defaults;
   const exercises=cached.exercises||plan.map(t=>({...t,done:!!old.done?.includes(t.title)}));
   const selected=cached.selected??Math.max(0,exercises.findIndex(ex=>ex.title===old.selected));
