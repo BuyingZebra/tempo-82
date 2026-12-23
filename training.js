@@ -114,18 +114,18 @@ function save(index=-1,actual=false,rest=false){
 // The rest display shares the lap display's exact cells, marks and viewBox.
 const restFace=$('restReadout');
 const restClock=timeDisplay(restFace);
+const titleCapacity=14;
 const panel={
   day:solidBadge($('weekday'),Math.max(...routines.map(([day])=>day.length))),
-  title:matrixLabel($('nameWindow'),60,14),
-  caption:solidBadge($('restCaption'),4,{width:750,height:140,radius:12,left:38,textHeight:49,blink:false}),
-  sets:targetDisplay($('setsTarget'),2,160),
-  amount:targetDisplay($('amountTarget'),2,230),
-  weight:targetDisplay($('weightTarget'),3,160)
+  title:matrixLabel($('nameWindow'),titleCapacity),
+  sets:targetDisplay($('setsTarget'),2),
+  amount:targetDisplay($('amountTarget'),2),
+  weight:targetDisplay($('weightTarget'),3)
 };
 
 // Same 80 x 180 master and 95-unit pitch as the lap clock. Reserve a
 // hundreds cell even for light weights. Wider saved values scale as a group.
-function targetDisplay(node,capacity,maxWidth){
+function targetDisplay(node,capacity){
   const face=svg('svg',node,{'aria-hidden':'true'});
   const row=svg('g',face,{transform:'translate(19 0) skewX(-6)'});
   const cells=[];
@@ -138,7 +138,7 @@ function targetDisplay(node,capacity,maxWidth){
     const digits=whole.padStart(capacity,' ')+fraction;
     const width=95*digits.length+4+(fraction?42:0);
     face.setAttribute('viewBox','0 0 '+width+' 180');
-    face.setAttribute('width',Math.min(maxWidth,width*100/180));
+    face.setAttribute('width',Math.min(224,width*135/180));
     point.style.display=fraction?'':'none';
     const boundary=digits.length-fraction.length;
     point.setAttribute('cx',boundary*95+13);
@@ -156,39 +156,49 @@ function targetDisplay(node,capacity,maxWidth){
   };
 }
 
-// Advance a single 14-cell window only while the training card is visible.
-const nameKey=$('workoutName'), columns=14;
-const stepMs=200, holdMs=1800;
+// Keep whole words together. Only unusually long words need a hard break.
+function wrapTitle(text){
+  const lines=[];
+  let line='';
+  for(let word of text.trim().split(/\s+/)){
+    if(line && line.length+1+word.length>titleCapacity){
+      lines.push(line);
+      line='';
+    }
+    while(word.length>titleCapacity){
+      lines.push(word.slice(0,titleCapacity));
+      word=word.slice(titleCapacity);
+    }
+    line+=(line?' ':'')+word;
+  }
+  return [...lines,line];
+}
+const nameKey=$('workoutName');
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let nameStep;
 function showTitle(){
   clearTimeout(nameStep);
   const title=active().title.toUpperCase();
-  const overflow=title.length>columns;
-  const scroll=overflow&&!reduceMotion.matches;
-  nameKey.tabIndex=scroll?0:-1;
-  nameKey.setAttribute('aria-disabled',!scroll);
-  nameKey.setAttribute('aria-label',title+(scroll?', replay exercise name':''));
-  if(!scroll){
-    panel.title.write(title);
-    return;
+  const lines=wrapTitle(title);
+  const overflow=lines.length>2;
+  nameKey.tabIndex=overflow?0:-1;
+  nameKey.setAttribute('aria-disabled',!overflow);
+  nameKey.setAttribute('aria-label',title+(overflow?', advance exercise name':''));
+  let offset=0;
+  function draw(){
+    clearTimeout(nameStep);
+    panel.title.write(lines.slice(offset,offset+2));
+    if(overflow&&!reduceMotion.matches&&page===1&&!document.hidden&&!slip.dialog.open)
+      nameStep=setTimeout(advance,2500);
   }
-  // Travel one letter at a time to the far end and back, holding at both.
-  const end=title.length-columns;
-  let offset=0,direction=1;
-  function step(){
-    panel.title.write(title.slice(offset,offset+columns));
-    if((page!==1&&!cardsMoving)||document.hidden||slip.dialog.open)return;
-    const hold=offset===0||offset===end;
-    if(hold)direction=offset===0?1:-1;
-    offset+=direction;
-    nameStep=setTimeout(step,hold?holdMs:stepMs);
+  function advance(){
+    offset=(offset+1)%(lines.length-1);
+    draw();
   }
-  step();
+  nameKey.onclick=overflow?advance:null;
+  draw();
 }
-nameKey.onclick=showTitle;
 reduceMotion.addEventListener('change',showTitle);
-panel.caption.write('REST');
 const alarmToggle=$('alarmToggle'),alarmKey='tempo82.visualAlarm.v1';
 alarmToggle.setAttribute('aria-pressed',String(read(alarmKey).enabled!==false));
 alarmToggle.onclick=()=>{
@@ -290,8 +300,8 @@ function displayDay(reset=true){
   panel.day.write(workout.day);
   showTitle();
   panel.sets(pad(ex.sets),'SETS');
-  panel.amount(pad(ex.amount),(ex.unit||'REPS')+ex.side);
-  panel.weight(ex.load?String(ex.load):'','LB');
+  panel.amount(pad(ex.amount),(ex.unit==='S'?'SEC':ex.unit||'REPS')+ex.side);
+  panel.weight(ex.load?String(ex.load):'','WEIGHT');
   const following=workout.exercises[(workout.selected+1)%workout.exercises.length];
   $('nextExercise').setAttribute('aria-label','Next exercise, '+following.title);
   if(reset||!deadline)loadRest();

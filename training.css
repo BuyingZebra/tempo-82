@@ -13,18 +13,17 @@ main{overscroll-behavior-x:none}
 #pages button:first-child:after{margin-left:28px}
 #pages button:last-child:after{margin-right:28px}
 #pages button[aria-current]:after{background:var(--red)}
-#trainer .status{right:38px;gap:20px}
+#trainer .status{top:48px;right:auto}
 .matrix{display:flex;align-items:center;filter:drop-shadow(1.4px 2px 1px #202d1a36)}
 .matrix svg{fill:currentColor;display:block;max-width:100%}
-/* The name has its own layer, as wide as the glass, so no edge can cut a dot. */
-#workoutName{position:absolute;top:121px;left:0;width:790px;height:110px;padding:0 38px;justify-content:center;
- background:none;color:inherit;letter-spacing:normal;text-indent:0;outline-offset:-3px;will-change:transform}
-#nameWindow{max-width:100%}
-#nameWindow svg{overflow:visible}
+#workoutName{position:absolute;top:24px;left:359px;width:411px;height:109px;padding:0;justify-content:center;
+ background:none;color:inherit;letter-spacing:normal;text-indent:0;outline-offset:-3px}
+#nameWindow{width:394px}
+#nameWindow svg{width:100%;overflow:visible}
 #workoutName[aria-disabled="true"]{cursor:default}
-.targets.labels{top:249px;left:20px;right:20px;width:auto;display:grid;grid-template-columns:1fr 266px 1fr}
-.targets>div{display:flex;flex-direction:column;align-items:center;gap:13px;line-height:32px}
-.targets svg{display:block;fill:currentColor;height:100px;filter:drop-shadow(1.7px 3.2px 1px #202d1a29)}
+.targets.labels{top:174px;left:20px;right:20px;width:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.targets>div{display:flex;flex-direction:column;align-items:center;gap:24px;line-height:32px}
+.targets svg{display:block;fill:currentColor;height:135px;filter:drop-shadow(1.7px 3.2px 1px #202d1a29)}
 .adjust{position:absolute;top:928px;left:0;right:0;display:grid;gap:var(--gap);grid-template-columns:1fr 1fr;grid-template-rows:160px 112px 256px}
 .adjustGroup{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:36px 108px;column-gap:24px;row-gap:16px}
 .keyLabel{grid-column:span 2;display:flex;align-items:center;gap:20px;font:740 36px/1 var(--key-font);letter-spacing:.065em}
@@ -39,15 +38,14 @@ main{overscroll-behavior-x:none}
 .adjust .big:after{top:174px;box-shadow:0 3px var(--lip),0 24px var(--groove),0 27px var(--lip),0 48px var(--groove),0 51px var(--lip)}
 #record{background:none;letter-spacing:normal;text-indent:0;border-radius:0;outline-offset:0}
 
-/* Printed column rules remain visible when the load cells are idle. */
-#amountTarget{border-inline:2px solid #253021a6}
-#trainer .lower{justify-content:flex-end;color:#bdc9ab}
-#restCaption{position:absolute;inset:0 -18px;height:100%;color:var(--lcd);filter:none}
-#trainer #restReadout{position:relative;filter:none}
-
-/* Extend the tap target without shifting the LCD symbol. */
-#alarmToggle{background:none;width:58px;height:52px;letter-spacing:0;text-indent:0}
-#alarmToggle::before{content:"";position:absolute;inset:-28px -25px}
+.trainingRules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--lcd);fill:none}
+#weightTarget[aria-label="No weight"]{opacity:.4}
+#restCaption{position:relative;left:-18px;top:8px;width:280px;height:140px;display:flex;align-items:center;
+ justify-content:center;padding-right:125px;color:#bdc9ab;font:700 36px var(--legends);letter-spacing:.05em;
+ background:var(--lcd);border-radius:0 0 12px 12px}
+#trainer #restReadout{margin-left:auto;filter:drop-shadow(1.5px 2px .9px #1b271a36)}
+#alarmToggle{position:absolute;top:444px;left:175px;background:#bdc9ab;width:108px;height:108px;border-radius:12px;color:var(--lcd)}
+#alarmToggle::before{content:"";position:absolute;inset:-8px}
 #alarmToggle[aria-pressed=false] #alarmIcon{opacity:var(--off)}
 @media(prefers-reduced-motion:reduce){
   #alarmToggle.complete #alarmIcon{outline:4px solid var(--lcd);outline-offset:5px}

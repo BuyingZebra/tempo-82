@@ -197,9 +197,6 @@ button:focus-visible{outline:5px solid #b63517}
 <div class="glass">
  <div class="status">
   <span class="badge" id="weekday" role="img"></span>
-  <button id="alarmToggle" type="button" aria-label="Visual rest alarm" aria-pressed="true">
-   <svg width="58" height="52" viewBox="0 0 58 52" fill="currentColor" aria-hidden="true" id="alarmIcon"><path d="M26 6a3 3 0 0 1 6 0v3q12 3 12 17v5l5 6v3H9v-3l5-6v-5Q14 12 26 9zM23 43h12a6 6 0 0 1-12 0"/><path stroke="currentColor" stroke-width="4" fill="none" d="M13 7Q4 13 4 25M45 7q9 6 9 18"/></svg>
-  </button>
  </div>
  <button id="workoutName" type="button" class="matrix">
   <span id="nameWindow" aria-hidden="true"></span>
@@ -210,9 +207,16 @@ button:focus-visible{outline:5px solid #b63517}
   <div id="weightTarget"></div>
  </div>
  <div class="lower">
-  <span class="badge" id="restCaption" role="img"></span>
+  <span id="restCaption">REST</span>
   <svg class="time" id="restReadout" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" role="timer" aria-live="off"></svg>
  </div>
+ <svg class="trainingRules" viewBox="0 0 790 590" aria-hidden="true">
+  <path stroke-width="2" opacity=".65" d="M20 133H770M359 24V133M359 24H770M270 168V370M520 168V370"/>
+  <path stroke-width="3" d="M20 412H770V556A12 12 0 0 1 758 568H328A12 12 0 0 1 316 556V412"/>
+ </svg>
+  <button id="alarmToggle" type="button" aria-label="Visual rest alarm" aria-pressed="true">
+   <svg width="58" height="52" viewBox="0 0 58 52" fill="currentColor" aria-hidden="true" id="alarmIcon"><path d="M26 6a3 3 0 0 1 6 0v3q12 3 12 17v5l5 6v3H9v-3l5-6v-5Q14 12 26 9zM23 43h12a6 6 0 0 1-12 0"/><path stroke="currentColor" stroke-width="4" fill="none" d="M13 7Q4 13 4 25M45 7q9 6 9 18"/></svg>
+  </button>
 </div>
 </div>
 <div class="adjust">
@@ -325,12 +329,13 @@ function legendWord(node){
 // faintly visible across the whole row, like the unlit segments of the digits.
 const dotPath=(x,y)=>'M'+x+' '+y+'h.94v.94h-.94z';
 const stillLCD=matchMedia('(prefers-reduced-motion: reduce)');
-function matrixLabel(node,height,minimum=0){
-  node.replaceChildren();
-  const plate=svg('svg',node,{height,'aria-hidden':'true'});
+function matrixLabel(node,capacity){
+  const columns=capacity*6-1,rows=19;
+  const plate=svg('svg',node,{viewBox:'0 0 '+columns+' '+rows,'aria-hidden':'true'});
   const [ghost,steady,rising,fading]=['ghost','','',''].map(name=>svg('path',plate,name?{class:name}:{}));
-  let columns=0,lit=new Set(),previous;
+  let lit=new Set(),previous;
   const draw=set=>[...set].map(i=>dotPath(i%columns,Math.floor(i/columns))).join('');
+  ghost.setAttribute('d',draw(Array.from({length:columns*rows},(_,i)=>i)));
   function drive(next){
     // Crisp pixel response. A dot clears more slowly than it darkens.
     const on=new Set(),off=new Set(),keep=new Set();
@@ -347,28 +352,24 @@ function matrixLabel(node,height,minimum=0){
     }
     lit=next;
   }
-  return {node,write(text,cells=minimum){
-    const width=Math.max(text.length,cells)*6-1;
-    if(previous===text&&width===columns)return;
-    if(width!==columns){
-      columns=width;
-      lit=new Set();
-      plate.setAttribute('viewBox','0 0 '+width+' 7');
-      plate.setAttribute('width',width*height/7);
-      ghost.setAttribute('d',draw(Array.from({length:width*7},(_,i)=>i)));
-    }
+  return {write(lines){
+    const key=lines.join('\n');
+    if(previous===key)return;
     const next=new Set();
-    [...text].forEach((letter,cell)=>{
-      const mask=glyphs[letter];
-      if(!mask)return;
-      for(let y=0;y<7;y++){
-        const bits=parseInt(mask.slice(y*2,y*2+2),16);
-        for(let x=0;x<5;x++)if(bits&(16>>x))next.add(y*width+cell*6+x);
-      }
+    lines.forEach((line,index)=>{
+      const left=(capacity-line.length)*3;
+      const top=lines.length===1?6:1+index*10;
+      [...line].forEach((letter,cell)=>{
+        const mask=glyphs[letter];
+        if(!mask)return;
+        for(let y=0;y<7;y++){
+          const bits=parseInt(mask.slice(y*2,y*2+2),16);
+          for(let x=0;x<5;x++)if(bits&(16>>x))next.add((top+y)*columns+left+cell*6+x);
+        }
+      });
     });
     drive(next);
-    node.setAttribute('aria-label',text);
-    previous=text;
+    previous=key;
   }};
 }
 
