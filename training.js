@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-// Example routines, indexed by local weekday. Each exercise has its own rest in seconds.
+// Legacy signatures for saved-session migration only.
 // The log and the display read from the same exercise targets.
 const routines=[
   ['SUNDAY','MOBILITY',[
@@ -54,86 +54,77 @@ function target([title,dose,rest,display]){
   const [,sets='1',amount,unit='',side='',load='0']=dose.match(/^(?:(\d+) × )?(\d+)(?: (MIN|M|S))?(\/SIDE)?(?: · (\d+) LB)?$/);
   return {title,sets:+sets,amount:+amount,unit,side,load:+load,rest,display};
 }
-// Replace the three example strength days. Keep their old fingerprints so
-// rest adjustments saved by earlier versions don't pin an entire sample plan.
 const strength={
   MONDAY:['FULL BODY STRENGTH',[
-    ['Back Squat','4 × 5 · 140 LB',120],['Bench Press','4 × 5 · 135 LB',120],
+    ['Back Squat','4 × 5 · 140 LB',150],['Bench Press','4 × 5 · 135 LB',150],
     ['Single-Arm DB Row','3 × 10/SIDE · 40 LB',90],['Kickstand RDL','3 × 8/SIDE · 25 LB',90],
-    ['Suitcase Carry','3 × 30 M/SIDE · 55 LB',60],['Pallof Press','3 × 10/SIDE · 30 LB',60]
+    ['Suitcase Carry','3 × 30 M/SIDE · 55 LB',90],['Pallof Press','3 × 10/SIDE · 30 LB',60]
   ]],
   WEDNESDAY:['HYPERTROPHY + POWER',[
     ['Box or Broad Jump','3 × 3',90],['Rear-Foot Elevated Split Squat','3 × 8/SIDE · 25 LB',90],
     ['Leg Press','3 × 10 · 200 LB',90],['Incline DB Press','3 × 10 · 40 LB',90],
     ['Chest-Supported Row','3 × 10 · 40 LB',90],['Hamstring Curl','3 × 12 · 130 LB',60],
-    ['Standing Calf Raise','3 × 15',45],['Dead Hang','3 × 20 S',60,'20-30'],
+    ['Standing Calf Raise','3 × 15',60],['Dead Hang','3 × 30 S',60],
     ['Reverse Crunch','3 × 12',60]
   ]],
   FRIDAY:['STRENGTH + CALISTHENICS',[
-    ['Med Ball Chest Throw','3 × 5 · 15 LB',90],['Deadlift','3 × 4 · 175 LB',120],
-    ['Overhead Press','3 × 8 · 70 LB',90],['Lat Pulldown','3 × 10 · 115 LB',90],
-    ['Pull-Ups','3 × 0',90,'MAX'],['Half-Kneeling Landmine Press','3 × 8/SIDE · 25 LB',90],
-    ['Face Pull','3 × 15 · 70 LB',60],['Side Plank','2 × 30 S/SIDE',45,'30-45']
+    ['Med Ball Chest Throw','3 × 5 · 15 LB',60],['Deadlift','3 × 4 · 175 LB',180],
+    ['Overhead Press','3 × 8 · 70 LB',120],['Lat Pulldown','3 × 10 · 115 LB',90],
+    ['Pull-Ups','3 × 3',120],['Half-Kneeling Landmine Press','3 × 8/SIDE · 25 LB',60],
+    ['Face Pull','3 × 15 · 70 LB',60],['Side Plank','2 × 45 S/SIDE',60]
   ]]
 };
-// Every station is independently selectable. Timed tasks preset the
-// countdown, but only the user starts it or moves to another task.
-function daily(){
-  return [
-    ['Push-Ups','2 × 10',30],['Dead Bugs','2 × 10/SIDE',30],
-    ['Front Falls','5',30],['Back Falls','5',30],['Burpees','10',30]
-  ].map(row=>target(['Daily '+row[0],...row.slice(1)]));
-}
+// Work targets and recovery presets are independent. Each row follows the plan.
 function intervals(saturday){
-  const count=saturday?8:10, seconds=saturday?60:30;
-  const speed=saturday?'9.0-9.5':'9.5-10';
-  const tasks=[target(['Warm-Up 6.5 MPH','5 MIN',300])];
-  for(let i=1;i<=count;i++){
-    const position=pad(i)+'/'+count;
-    tasks.push(target(['Run '+position+' '+speed+' MPH',seconds+' S',seconds]),
-      target(['Walk '+position,seconds+' S',seconds]));
-  }
-  tasks.push(target(['Rest','3 MIN',180]));
-  for(let i=1;i<=3;i++){
-    const prefix='R'+i+'/3 ';
-    const station=(name,dose,time)=>target([prefix+name,dose,time]);
-    tasks.push(station('Bike or Stairs Hard','1 MIN',60),
-      {...station('Inverted Rows','25 S',25),countReps:true},
-      {...station('Push-Ups','25 S',25),countReps:true},
-      station('Front Falls','3',30),station('Back Falls','3',30),
-      station('Heavy Carry','15 M',30));
-    if(i<3)tasks.push(station('Round Rest','2 MIN',120));
-  }
-  tasks.push(target(['Cooldown','5 MIN',300]));
-  return tasks;
+  return [
+    target(['Warm-Up Run 6.5 MPH','5 MIN',15]),
+    target(saturday?['Intervals 9.0-9.5 MPH','8 × 1 MIN',60]:['Intervals 9.5-10 MPH','10 × 30 S',30]),
+    target(['Rest','3 MIN',15]),
+    target(['Bike or Stair Machine Hard','3 × 1 MIN',15]),
+    {...target(['Inverted Rows','3 × 25 S',15]),countReps:true},
+    {...target(['Push-Ups','3 × 25 S',15]),countReps:true},
+    target(['Front and Back Falls','3 × 3',15]),
+    target(['Heavy Carry','3 × 15 M · 50 LB',120]),
+    target(['Cooldown Walk','5 MIN',15])
+  ];
 }
 function schedule(day){
   if(strength[day]){
     const [name,rows]=strength[day];
-    return [name,[target(['Mace Warm-Up','2 MIN',120]),target(['Stair Machine','5 MIN',300,'5-8']),
-      ...rows.map(target),target(['Run 7.5-8.5 MPH','500 M',60]),...daily()]];
+    return [name,[target(['Mace Warm-Up','2 MIN · 10 LB',15]),target(['Stair Machine','6 MIN',60]),
+      ...rows.map(target),target(['Run 7.5-8.5 MPH','500 M',180])]];
   }
-  if(day==='THURSDAY')return ['RECOVERY',[target(['Easy Jog or Walk','20 MIN',1200]),
-    {...target(['Mobility','1',60]),checkOnly:true}]];
-  if(day==='SUNDAY')return ['REST / EASY CIRCUIT',daily()];
+  if(day==='THURSDAY')return ['RECOVERY',[target(['Easy Jog or Walk','20 MIN',15])]];
+  if(day==='SUNDAY')return ['REST',[{...target(['Rest Day','1',15]),checkOnly:true}]];
   return day==='SATURDAY'?['PARE SESSION A',intervals(true)]:['PARE SESSION B',intervals(false)];
 }
-function oldSample(list,old){
-  return list?.length===old.length&&old.every((ex,i)=>list[i]?.title===ex.title);
-}
-function updateSample(list,old,fresh){
-  const updated=fresh.map(ex=>({...ex}));
-  list.forEach((item,i)=>{
-    const match=updated.find(ex=>ex.title===item.title||
-      (item.title==='Single-Arm Row'&&ex.title==='Single-Arm DB Row'));
-    const changes=['sets','amount','load','rest'].filter(key=>item[key]!=null&&item[key]!==old[i][key]);
-    if(!match)return;
-    if(item.done!=null)match.done=item.done;
-    if(item.actual)match.actual=item.actual;
-    for(const key of changes)match[key]=item[key];
-    if(changes.includes('amount'))delete match.display;
+// Recognize earlier built-in schedules only. Keep a local copy of old records,
+// including removed tasks, and carry performed sets into the matching rows.
+function migrateTasks(list,fresh,day,oldRows,key,record){
+  if(!Array.isArray(list)||!list.length||list[0].routineVersion===41)return;
+  const known=new Set([...oldRows,...fresh].map(t=>t.title));
+  const prior=t=>known.has(t.title)||t.title==='Mobility'||t.title==='Single-Arm Dumbbell Press'||
+    /^Daily (Push-Ups|Dead Bugs|Front Falls|Back Falls|Burpees)$/.test(t.title)||
+    (['TUESDAY','SATURDAY'].includes(day)&&/^(Warm-Up 6.5 MPH|Run |Walk |R[123]\/3 |Cooldown)/.test(t.title));
+  if(!list.every(prior)||!write('tempo82.backup.v40.'+key,record||list))return;
+  return fresh.map(ex=>{
+    const next={...ex};
+    if(!record)return next;
+    const names={'Single-Arm DB Row':'Single-Arm Row','Warm-Up Run 6.5 MPH':'Warm-Up 6.5 MPH',
+      'Cooldown Walk':'Cooldown','Bike or Stair Machine Hard':'Bike or Stairs Hard'};
+    const title=names[ex.title]||ex.title;
+    const matches=list.filter(t=>t.title===ex.title||t.title===title||
+      (ex.title.startsWith('Intervals ')?/^Run [0-9]+\//.test(t.title):
+       /^R[123]\/3 /.test(t.title)&&t.title.slice(5)===title));
+    if(matches.length){
+      next.done=matches.length===ex.sets||matches.length===1&&!/^(Run [0-9]+\/|R[123]\/3 )/.test(matches[0].title)
+        ?matches.every(t=>!!t.done):false;
+      if(matches.some(t=>t.actual?.length)){
+        next.actual=matches.length===1?matches[0].actual:matches.map(t=>t.actual?.[0]??null);
+      }
+    }
+    return next;
   });
-  return updated;
 }
 const mmss=n=>pad(Math.floor(n/60))+':'+pad(n%60);
 // Keep stored routine details intact while displaying only the task quantities.
@@ -149,7 +140,6 @@ const legacy=read('tempo82.training.v1');
 const weekStart=new Date();
 weekStart.setHours(12,0,0,0);
 weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);
-const pressExample=target(['Single-Arm Dumbbell Press','3 × 10/SIDE · 100 LB',90]);
 const week=routines.map(([day,name,items],index)=>{
   const date=new Date(weekStart);
   date.setDate(date.getDate()+(index+6)%7);
@@ -157,26 +147,11 @@ const week=routines.map(([day,name,items],index)=>{
   const cached=read(storage);
   const old=read('tempo82.migrated.v1')[day]?{}:legacy[day]||{};
   const [session,defaults]=schedule(day);
+  defaults.forEach(ex=>ex.routineVersion=41);
   const oldRows=items.map(target);
-  const samples=[oldRows];
-  if(day==='TUESDAY')samples.push([pressExample,...oldRows]);
-  if(strength[day])samples.push(strength[day][1].map(target));
-  const baseline=list=>samples.find(oldList=>oldSample(list,oldList));
-  // Earlier releases appended edited sample-only tasks to the full week.
-  // Repair only these known layouts and retain the original data on device.
-  function repair(list,fresh,key){
-    if(!Array.isArray(list))return;
-    const sample=baseline(list);
-    const tail=list.slice(defaults.length);
-    const appended=tail.length&&oldSample(list.slice(0,defaults.length),defaults)&&
-      tail.every(item=>samples.some(rows=>rows.some(row=>row.title===item.title)));
-    if(!sample&&!appended)return;
-    if(!write('tempo82.backup.v39.'+key,key===storage?cached:list))return;
-    return sample?updateSample(list,sample,fresh):list.slice(0,defaults.length);
-  }
-  const revised=repair(plans[day],defaults,day);
+  const revised=migrateTasks(plans[day],defaults,day,oldRows,day);
   if(revised&&write(planKey,{...plans,[day]:revised}))plans[day]=revised;
-  const corrected=repair(cached.exercises,plans[day]||defaults,storage);
+  const corrected=migrateTasks(cached.exercises,defaults,day,oldRows,storage,cached);
   if(corrected){
     const title=cached.exercises[cached.selected]?.title;
     const selected=Math.max(0,corrected.findIndex(ex=>ex.title===title));
