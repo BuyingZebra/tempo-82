@@ -55,6 +55,10 @@ function target([title,dose,rest]){
   return {title,sets:+sets,amount:+amount,unit,side,load:+load,rest};
 }
 const mmss=n=>pad(Math.floor(n/60))+':'+pad(n%60);
+// Side instructions belong to the prescription, not the rep label.
+function amountLabel({unit,side},reps='REPS'){
+  return unit ? unit+side : reps;
+}
 const prescription=t=>(t.sets>1?t.sets+' X ':'')+t.amount+(t.unit?' '+t.unit:'')+t.side;
 const loadText=t=>t.load?t.load+' LB':'';
 const dateKey=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
@@ -300,7 +304,7 @@ function displayDay(reset=true){
   panel.day.write(workout.day);
   showTitle();
   panel.sets(pad(ex.sets),'SETS');
-  panel.amount(pad(ex.amount),(ex.unit==='S'?'SEC':ex.unit||'REPS')+ex.side);
+  panel.amount(pad(ex.amount),ex.unit==='S'?'SEC'+ex.side:amountLabel(ex));
   panel.weight(ex.load?String(ex.load):'','WEIGHT');
   const following=workout.exercises[(workout.selected+1)%workout.exercises.length];
   $('nextExercise').setAttribute('aria-label','Next exercise, '+following.title);
@@ -429,7 +433,7 @@ function setEditor(ex,i){
   const hasWeight=!!ex.load||!ex.unit;
   const fieldsClass=hasWeight?'fields':'fields timed';
   const details=group('details',pair('> '+prescription(ex),'REST '+mmss(ex.rest)),rule(),
-    group(fieldsClass+' caption',txt('SET'),txt((ex.unit||'REPS')+ex.side),...(hasWeight?[txt('LB')]:[])));
+    group(fieldsClass+' caption',txt('SET'),txt(amountLabel(ex)),...(hasWeight?[txt('LB')]:[])));
   const fields=Array.from({length:ex.sets},(_,index)=>{
     const rec=ex.actual?.[index]||ex;
     const label='Set '+(index+1)+' ';
@@ -475,7 +479,7 @@ function editPlan(index){
     return field;
   }
   const sets=step('Sets',t.sets,1,99,1);
-  const amount=step((t.unit||'Reps')+t.side,t.amount,1,9999,1);
+  const amount=step(amountLabel(t,'Reps'),t.amount,1,9999,1);
   const load=t.load||!t.unit?step('Load LB',t.load,0,9999,5,'',true):null;
   const rest=step('Rest sec',t.rest,15,5999,15);
   paper.append(rule(),el('p','note','Future sessions only'),rule(true),
