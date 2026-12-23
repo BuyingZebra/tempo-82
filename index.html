@@ -172,7 +172,7 @@ button:focus-visible{outline:5px solid #b63517}
 <div class="keys">
 <button id="reset" class="small" aria-label="Reset" title="Reset to zero">RESET</button>
 <button id="recall" class="small" aria-label="Recall" title="Review saved intervals, newest first">RECALL</button>
-<button id="split" class="big" aria-label="Lap"><span>LAP</span></button>
+<button id="split" class="big" aria-label="Lap"><span>LAP</span><span>RELEASE</span></button>
 <button id="start" class="big" aria-label="Start"><span>START</span><span>STOP</span></button>
 </div>
 <output id="timeText" class="sr" role="timer" aria-live="off"></output>
@@ -546,9 +546,10 @@ const key='tempo82.session.v1';
 // Keep cumulative hundredths in session storage for compatibility. Taking differences
 // at display time keeps intervals additive and independent of the memory cursor.
 let running=false, base=0, started=0, splits=[];
-// Automatic lap previews and manual recall share one display cursor.
-let reviewIndex=-1, returnAt=0, returnTimer;
-const lapPreviewMs=5000;
+// Recall temporarily overrides a held lap without changing the timing boundary.
+let held=false, reviewIndex=-1, returnAt=0, returnTimer;
+const recallMs=5000;
+const displayedIndex=()=>reviewIndex>=0?reviewIndex:held?splits.length-1:-1;
 let frame=0, lastRead=-1;
 const elapsed=now=>base+(running?Math.max(0,now-started):0);
 const hundredths=now=>Math.floor(elapsed(now)/10);
@@ -560,7 +561,7 @@ function paint(now=performance.now()){
   // Positions 0–59 include the current second. Every minute starts on mark 0.
   const seconds=Math.floor(cs/100);
   lcd.scale.write(seconds%60);
-  const selected=reviewIndex;
+  const selected=displayedIndex();
   lcd.interval.write(selected>=0?durationAt(selected):currentInterval(cs));
   if(!running||seconds!==lastRead){
     $('timeText').textContent=format(cs);
@@ -574,12 +575,14 @@ function repaint(){
   if(running&&!document.hidden&&(page===0||cardsMoving)&&!$('receipt').open)frame=requestAnimationFrame(repaint);
 }
 function refresh(){
-  const selected=reviewIndex;
+  const selected=displayedIndex();
   const active=running||base>0||splits.length>0;
   const number=selected>=0?selected+1:active?splits.length+1:0;
   // Name the action the key offers next.
   lcd.mode.write(running?'STOP':'START');
   lcd.splitLabel.write(pad(number));
+  $('split').setAttribute('aria-label',held?'Release':'Lap');
+  $('split').title=held?'Show the current lap':'Record and hold the lap';
   $('reset').disabled=running;
   $('reset').title=running?'Stop before resetting':'Reset to zero';
   $('start').setAttribute('aria-label',running?'Stop':active?'Start, resume timing':'Start');
@@ -606,7 +609,7 @@ function announce(text){
 }
 function storeState(){
   try{
-    sessionStorage.setItem(key,JSON.stringify({ms:elapsed(performance.now()),stamp:Date.now(),running,splits,reviewIndex,returnAt}));
+    sessionStorage.setItem(key,JSON.stringify({ms:elapsed(performance.now()),stamp:Date.now(),running,splits,held,reviewIndex,returnAt}));
   }catch{}
 }
 function restore(){
@@ -617,6 +620,7 @@ function restore(){
     base=state.ms+(running?Math.max(0,Date.now()-state.stamp):0);
     started=performance.now();
     splits=state.splits;
+    held=state.held===true&&splits.length>0;
     endReview();
     if(Number.isInteger(state.reviewIndex)&&state.reviewIndex>=0&&state.reviewIndex<splits.length&&
        (!running||state.returnAt>Date.now())){
@@ -641,25 +645,33 @@ function press(id,now){
       }
       break;
     case 'split': {
-      if(!running)return announce('Start first');
-      const index=splits.push(hundredths(now))-1;
-      review(index,Date.now()+lapPreviewMs);
-      announce('Lap '+(index+1)+', '+format(durationAt(index)));
+      if(held){
+        endReview();
+        held=false;
+        lcd.splitLabel.blink();
+        announce('Current lap '+(splits.length+1));
+      }else{
+        if(!running)return announce('Start first');
+        endReview();
+        const index=splits.push(hundredths(now))-1;
+        held=true;
+        announce('Lap '+(index+1)+' held, '+format(durationAt(index)));
+      }
       break;
     }
     case 'recall':
       if(!splits.length)return announce('No laps');
       if(reviewIndex===0){
         endReview();
-        announce('Current lap '+(splits.length+1));
+        announce(held?'Held lap '+splits.length:'Current lap '+(splits.length+1));
       }else{
-        review(reviewIndex<0?splits.length-1:reviewIndex-1,running?Date.now()+lapPreviewMs:0);
+        review(reviewIndex<0?splits.length-1:reviewIndex-1,running?Date.now()+recallMs:0);
         announce('Lap '+(reviewIndex+1)+', '+format(durationAt(reviewIndex)));
       }
       break;
     case 'reset':
       if(running)return announce('Stop before resetting');
-      endReview();base=0;started=now;splits=[];
+      endReview();held=false;base=0;started=now;splits=[];
       announce('Reset');
       break;
   }
