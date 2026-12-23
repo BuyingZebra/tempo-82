@@ -55,11 +55,11 @@ function target([title,dose,rest]){
   return {title,sets:+sets,amount:+amount,unit,side,load:+load,rest};
 }
 const mmss=n=>pad(Math.floor(n/60))+':'+pad(n%60);
-// Side instructions belong to the prescription, not the rep label.
-function amountLabel({unit,side},reps='REPS'){
-  return unit ? unit+side : reps;
+// Keep stored routine details intact while displaying only the task quantities.
+function amountLabel({unit},reps='REPS'){
+  return unit==='S'?'SEC':unit||reps;
 }
-const prescription=t=>(t.sets>1?t.sets+' X ':'')+t.amount+(t.unit?' '+t.unit:'')+t.side;
+const prescription=t=>(t.sets>1?t.sets+' X ':'')+t.amount+(t.unit?' '+amountLabel(t):'');
 const loadText=t=>t.load?t.load+' LB':'';
 const dateKey=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
 const planKey='tempo82.plans.v1';
@@ -118,9 +118,9 @@ function save(index=-1,actual=false,rest=false){
 // The rest display shares the lap display's exact cells, marks and viewBox.
 const restFace=$('restReadout');
 const restClock=timeDisplay(restFace);
-const titleCapacity=14;
+const titleCapacity=19;
 const panel={
-  day:solidBadge($('weekday'),Math.max(...routines.map(([day])=>day.length))),
+  day:$('weekday'),
   title:matrixLabel($('nameWindow'),titleCapacity),
   sets:targetDisplay($('setsTarget'),2),
   amount:targetDisplay($('amountTarget'),2),
@@ -137,12 +137,14 @@ function targetDisplay(node,capacity){
   const legend=el('div');
   node.append(legend);
   const word=legendWord(legend);
+  const suffix=node.id==='weightTarget'?el('div','unit'):null;
+  if(suffix)node.append(suffix);
   return (value,unit)=>{
     const [whole,fraction='']=value.split('.');
     const digits=whole.padStart(capacity,' ')+fraction;
     const width=95*digits.length+4+(fraction?42:0);
     face.setAttribute('viewBox','0 0 '+width+' 180');
-    face.setAttribute('width',Math.min(224,width*135/180));
+    face.setAttribute('width',Math.min(224,width*113/180));
     point.style.display=fraction?'':'none';
     const boundary=digits.length-fraction.length;
     point.setAttribute('cx',boundary*95+13);
@@ -154,8 +156,9 @@ function targetDisplay(node,capacity){
       cell.show(digits[i]);
     });
     word(unit);
+    if(suffix)suffix.textContent=value?'LB':'';
     legend.classList.toggle('ghost',!value);
-    node.setAttribute('aria-label',value?value+' '+unit:'No weight');
+    node.setAttribute('aria-label',value?value+' '+unit+(suffix?' LB':''):'No weight');
     node.setAttribute('role','img');
   };
 }
@@ -301,10 +304,11 @@ window.addEventListener('pageshow',syncPanel);
 
 function displayDay(reset=true){
   const workout=current(),ex=active();
-  panel.day.write(workout.day);
+  panel.day.textContent=workout.day.slice(0,3);
+  panel.day.setAttribute('aria-label',workout.day);
   showTitle();
   panel.sets(pad(ex.sets),'SETS');
-  panel.amount(pad(ex.amount),ex.unit==='S'?'SEC'+ex.side:amountLabel(ex));
+  panel.amount(pad(ex.amount),amountLabel(ex));
   panel.weight(ex.load?String(ex.load):'','WEIGHT');
   const following=workout.exercises[(workout.selected+1)%workout.exercises.length];
   $('nextExercise').setAttribute('aria-label','Next exercise, '+following.title);
