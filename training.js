@@ -50,16 +50,56 @@ function write(key,value){
     return false;
   }
 }
-function target([title,dose,rest]){
+function target([title,dose,rest,display]){
   const [,sets='1',amount,unit='',side='',load='0']=dose.match(/^(?:(\d+) × )?(\d+)(?: (MIN|M|S))?(\/SIDE)?(?: · (\d+) LB)?$/);
-  return {title,sets:+sets,amount:+amount,unit,side,load:+load,rest};
+  return {title,sets:+sets,amount:+amount,unit,side,load:+load,rest,display};
+}
+// Replace the three example strength days. Keep their old fingerprints so
+// rest adjustments saved by earlier versions don't pin an entire sample plan.
+const strength={
+  MONDAY:['FULL BODY STRENGTH',[
+    ['Back Squat','4 × 5 · 140 LB',120],['Bench Press','4 × 5 · 135 LB',120],
+    ['Single-Arm DB Row','3 × 10/SIDE · 40 LB',90],['Kickstand RDL','3 × 8/SIDE · 25 LB',90],
+    ['Suitcase Carry','3 × 30 M/SIDE · 55 LB',60],['Pallof Press','3 × 10/SIDE · 30 LB',60]
+  ]],
+  WEDNESDAY:['HYPERTROPHY + POWER',[
+    ['Box or Broad Jump','3 × 3',90],['Rear-Foot Elevated Split Squat','3 × 8/SIDE · 25 LB',90],
+    ['Leg Press','3 × 10 · 200 LB',90],['Incline DB Press','3 × 10 · 40 LB',90],
+    ['Chest-Supported Row','3 × 10 · 40 LB',90],['Hamstring Curl','3 × 12 · 130 LB',60],
+    ['Standing Calf Raise','3 × 15',45],['Dead Hang','3 × 20 S',60,'20-30'],
+    ['Reverse Crunch','3 × 12',60]
+  ]],
+  FRIDAY:['STRENGTH + CALISTHENICS',[
+    ['Med Ball Chest Throw','3 × 5 · 15 LB',90],['Deadlift','3 × 4 · 175 LB',120],
+    ['Overhead Press','3 × 8 · 70 LB',90],['Lat Pulldown','3 × 10 · 115 LB',90],
+    ['Pull-Ups','3 × 0',90,'MAX'],['Half-Kneeling Landmine Press','3 × 8/SIDE · 25 LB',90],
+    ['Face Pull','3 × 15 · 70 LB',60],['Side Plank','2 × 30 S/SIDE',45,'30-45']
+  ]]
+};
+function oldSample(list,old){
+  return list?.length===old.length&&old.every((ex,i)=>list[i]?.title===ex.title);
+}
+function updateSample(list,old,fresh){
+  const updated=fresh.map(ex=>({...ex}));
+  list.forEach((item,i)=>{
+    const match=updated.find(ex=>ex.title===item.title||
+      (item.title==='Single-Arm Row'&&ex.title==='Single-Arm DB Row'));
+    const changes=['sets','amount','load','rest'].filter(key=>item[key]!=null&&item[key]!==old[i][key]);
+    if(!match){
+      if(changes.length)updated.push(item);
+      return;
+    }
+    for(const key of changes)match[key]=item[key];
+    if(changes.includes('amount'))delete match.display;
+  });
+  return updated;
 }
 const mmss=n=>pad(Math.floor(n/60))+':'+pad(n%60);
 // Keep stored routine details intact while displaying only the task quantities.
 function amountLabel({unit},reps='REPS'){
   return unit==='S'?'SEC':unit||reps;
 }
-const prescription=t=>(t.sets>1?t.sets+' X ':'')+t.amount+(t.unit?' '+amountLabel(t):'');
+const prescription=t=>(t.sets>1?t.sets+' X ':'')+(t.display||t.amount)+(t.unit?' '+amountLabel(t):'');
 const loadText=t=>t.load?t.load+' LB':'';
 const dateKey=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
 const planKey='tempo82.plans.v1';
@@ -80,7 +120,29 @@ const week=routines.map(([day,name,items],index)=>{
   const sessionB=day==='TUESDAY' && (saved
     ? saved[0]?.title===pressExample.title
     : !old.selected&&!old.done?.length);
-  const defaults=items.map(target);
+  const previous=items.map(target);
+  let defaults=previous;
+  if(strength[day]&&!old.done?.length){
+    const [session,rows]=strength[day];
+    defaults=rows.map(target);
+    name=session;
+    if(oldSample(plans[day],previous)){
+      const updated=updateSample(plans[day],previous,defaults);
+      if(write(planKey,{...plans,[day]:updated}))plans[day]=updated;
+    }
+    // Never change exercises or recorded values in a started session.
+    if(oldSample(cached.exercises,previous)){
+      if(cached.exercises.some(ex=>ex.done||ex.actual?.length)){
+        name=routines[index][1];
+      }else{
+        const title=cached.exercises[cached.selected]?.title;
+        const exercises=updateSample(cached.exercises,previous,plans[day]||defaults);
+        const selected=Math.max(0,exercises.findIndex(ex=>ex.title===title));
+        const updated={...cached,exercises,selected};
+        if(write(storage,updated))Object.assign(cached,updated);
+      }
+    }
+  }
   if(sessionB){
     name='PARE SESSION B';
     defaults.unshift(pressExample);
@@ -134,15 +196,19 @@ function targetDisplay(node,capacity){
   const row=svg('g',face,{transform:'translate(19 0) skewX(-6)'});
   const cells=[];
   const point=svg('circle',row,{cy:167,r:12});
+  const special=svg('text',face,{x:150,y:118,'text-anchor':'middle','font-size':78});
   const legend=el('div');
   node.append(legend);
   const word=legendWord(legend);
   const suffix=node.id==='weightTarget'?el('div','unit'):null;
   if(suffix)node.append(suffix);
   return (value,unit)=>{
+    const custom=value==='MAX'||value.includes('-');
+    row.style.display=custom?'none':'';
+    special.textContent=custom?value:'';
     const [whole,fraction='']=value.split('.');
     const digits=whole.padStart(capacity,' ')+fraction;
-    const width=95*digits.length+4+(fraction?42:0);
+    const width=custom?300:95*digits.length+4+(fraction?42:0);
     face.setAttribute('viewBox','0 0 '+width+' 180');
     face.setAttribute('width',Math.min(224,width*113/180));
     point.style.display=fraction?'':'none';
@@ -216,7 +282,7 @@ alarmToggle.onclick=()=>{
 };
 let remaining=0, deadline=0, wake, configured=0;
 const timeLeft=()=>deadline?Math.max(0,deadline-Date.now()):remaining;
-// Start the alert directly on the HTML button, independent of SVG style changes.
+// Only the bell electrode flashes. The button and its background stay lit.
 let alarmBlink=null, atZero=false;
 function syncAlarm(){
   alarmBlink?.cancel();
@@ -225,7 +291,7 @@ function syncAlarm(){
   alarmToggle.classList.toggle('complete',active);
   if(!active||reduceMotion.matches||document.hidden||page!==1||slip.dialog.open)return;
   const off=getComputedStyle(alarmToggle).getPropertyValue('--off').trim();
-  alarmBlink=alarmToggle.animate([{opacity:off},{opacity:1},{opacity:off}],
+  alarmBlink=$('alarmIcon').animate([{opacity:off},{opacity:1},{opacity:off}],
     {duration:1000,iterations:Infinity,easing:'linear'});
 }
 reduceMotion.addEventListener('change',syncAlarm);
@@ -272,13 +338,14 @@ function resetRest(){
 }
 // The keys set this exercise's rest time. A countdown in progress moves with it.
 function adjustRest(delta){
-  const left=timeLeft()||configured;
-  // Never increase a nearly finished countdown with the minus key.
-  if(delta<0 && left<=15000)return;
-  const limit=ms=>Math.max(15000,Math.min(5999000,ms));
-  remaining=limit(left+delta*1000);
-  configured=limit(configured+delta*1000);
-  if(deadline)deadline=Date.now()+remaining;
+  const now=Date.now();
+  const left=(deadline?Math.max(0,deadline-now):remaining)||(delta>0?configured:0);
+  const change=delta*1000;
+  if(left+change<0)return;
+  // The preset minimum applies only to future resets, never to time left.
+  remaining=Math.min(5999000,left+change);
+  configured=Math.max(15000,Math.min(5999000,configured+change));
+  if(deadline)deadline=now+remaining;
   $('trainingNotice').textContent='';
   saveRest(configured/1000);
   showRest();
@@ -290,8 +357,9 @@ function saveRest(rest){
   if(!save(index,false,true))return;
   const latest=read(planKey);
   const plan=(latest[workout.day]||workout.plan).slice();
-  if(plan[index]?.title!==ex.title)return;
-  plan[index]={...plan[index],rest};
+  const pos=plan.findIndex(t=>t.title===ex.title);
+  if(pos<0)return;
+  plan[pos]={...plan[pos],rest};
   if(write(planKey,{...latest,[workout.day]:plan}))workout.plan=plans[workout.day]=plan;
 }
 function syncPanel(){
@@ -308,7 +376,7 @@ function displayDay(reset=true){
   panel.day.setAttribute('aria-label',workout.day);
   showTitle();
   panel.sets(pad(ex.sets),'SETS');
-  panel.amount(pad(ex.amount),amountLabel(ex));
+  panel.amount(ex.display||pad(ex.amount),amountLabel(ex));
   panel.weight(ex.load?String(ex.load):'','WEIGHT');
   const following=workout.exercises[(workout.selected+1)%workout.exercises.length];
   $('nextExercise').setAttribute('aria-label','Next exercise, '+following.title);
@@ -422,7 +490,7 @@ function log(open=-1,focus=-1){
   const completed=()=>pad(items.filter(item=>item.done).length)+' / '+pad(items.length);
   const count=txt(completed());
   paper.append(rule(),group('row',txt('Completed'),count),rule(true),
-    group('commands',cmd('Edit routine',()=>{if(allowExit())editPlan(workout.selected)}),
+    group('commands',cmd('Edit routine',()=>{if(allowExit())editPlan(Math.max(0,workout.plan.findIndex(t=>t.title===active().title)))}),
     cmd('Close',()=>{if(allowExit())close()})));
   paper.scrollTop=scroll;
   if(focus>=0)entries[focus].focus({preventScroll:true});
@@ -483,12 +551,13 @@ function editPlan(index){
     return field;
   }
   const sets=step('Sets',t.sets,1,99,1);
-  const amount=step(amountLabel(t,'Reps'),t.amount,1,9999,1);
+  const amount=step(amountLabel(t,'Reps'),t.amount,t.display==='MAX'?0:1,9999,1);
   const load=t.load||!t.unit?step('Load LB',t.load,0,9999,5,'',true):null;
   const rest=step('Rest sec',t.rest,15,5999,15);
   paper.append(rule(),el('p','note','Future sessions only'),rule(true),
     group('commands',cmd('Cancel',()=>log()),cmd('Save plan',()=>validate(()=>{
       const updated={...t,sets:sets.read(),amount:amount.read(),load:load?.read()??0,rest:rest.read()};
+      if(updated.amount!==t.amount)delete updated.display;
       const latest=read(planKey);
       const plan=(latest[workout.day]||workout.plan).slice();
       plan[index]=updated;
