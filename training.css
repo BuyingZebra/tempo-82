@@ -16,7 +16,7 @@ main{overscroll-behavior-x:none}
 #trainer .status{top:141px;left:317px;right:auto}
 #weekday{width:156px;height:48px;background:var(--lcd);border-radius:5px;color:#bdc9ab;
  text-align:center;font:700 29px/48px var(--legends);letter-spacing:1.5px}
-.matrix{display:flex;align-items:center;filter:drop-shadow(1.4px 2px 1px #202d1a36)}
+.matrix{display:flex;align-items:center;filter:none}
 .matrix svg{fill:currentColor;display:block;max-width:100%}
 #workoutName{position:absolute;top:15px;left:20px;width:750px;height:126px;padding:0;justify-content:center;
  background:none;color:inherit;letter-spacing:normal;text-indent:0;outline-offset:-3px}
@@ -25,7 +25,7 @@ main{overscroll-behavior-x:none}
 #workoutName[aria-disabled="true"]{cursor:default}
 .targets.labels{top:208.5px;font-size:33px;left:20px;right:20px;width:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .targets>div{display:flex;flex-direction:column;align-items:center;gap:15px;line-height:32px}
-.targets svg{display:block;fill:currentColor;height:113px;filter:drop-shadow(1.7px 3.2px 1px #202d1a29)}
+.targets svg{display:block;fill:currentColor;height:113px;filter:none}
 .adjust{position:absolute;top:928px;left:0;right:0;display:grid;gap:var(--gap);grid-template-columns:1fr 1fr;grid-template-rows:160px 112px 256px}
 .adjustGroup{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:36px 108px;column-gap:24px;row-gap:16px}
 .keyLabel{grid-column:span 2;display:flex;align-items:center;gap:20px;font:740 36px/1 var(--key-font);letter-spacing:.065em}
@@ -41,12 +41,12 @@ main{overscroll-behavior-x:none}
 #record{background:none;letter-spacing:normal;text-indent:0;border-radius:0;outline-offset:0}
 
 .trainingRules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--lcd);fill:none}
-#weightTarget[aria-label="No weight"]{opacity:.4}
+#weightTarget[aria-label="No weight"]{visibility:hidden}
 #weightTarget .unit{position:absolute;top:164px;font-size:23px;line-height:26px}
 #restCaption{position:relative;left:-18px;top:8px;width:280px;height:140px;display:flex;align-items:center;
  justify-content:center;padding-right:125px;color:#bdc9ab;font:700 36px var(--legends);letter-spacing:.05em;
  background:var(--lcd);border-radius:0 0 12px 12px}
-#trainer #restReadout{margin-left:auto;filter:drop-shadow(1.5px 2px .9px #1b271a36)}
+#trainer #restReadout{margin-left:auto;filter:none}
 #alarmToggle{position:absolute;top:444px;left:175px;background:#bdc9ab;width:108px;height:108px;border-radius:12px;color:var(--lcd)}
 #alarmToggle::before{content:"";position:absolute;inset:-8px}
 #alarmToggle[aria-pressed=false] #alarmIcon{opacity:var(--off)}

@@ -76,6 +76,48 @@ const strength={
     ['Face Pull','3 × 15 · 70 LB',60],['Side Plank','2 × 30 S/SIDE',45,'30-45']
   ]]
 };
+// Every station is independently selectable. Timed tasks preset the
+// countdown, but only the user starts it or moves to another task.
+function daily(){
+  return [
+    ['Push-Ups','2 × 10',30],['Dead Bugs','2 × 10/SIDE',30],
+    ['Front Falls','5',30],['Back Falls','5',30],['Burpees','10',30]
+  ].map(row=>target(['Daily '+row[0],...row.slice(1)]));
+}
+function intervals(saturday){
+  const count=saturday?8:10, seconds=saturday?60:30;
+  const speed=saturday?'9.0-9.5':'9.5-10';
+  const tasks=[target(['Warm-Up 6.5 MPH','5 MIN',300])];
+  for(let i=1;i<=count;i++){
+    const position=pad(i)+'/'+count;
+    tasks.push(target(['Run '+position+' '+speed+' MPH',seconds+' S',seconds]),
+      target(['Walk '+position,seconds+' S',seconds]));
+  }
+  tasks.push(target(['Rest','3 MIN',180]));
+  for(let i=1;i<=3;i++){
+    const prefix='R'+i+'/3 ';
+    const station=(name,dose,time)=>target([prefix+name,dose,time]);
+    tasks.push(station('Bike or Stairs Hard','1 MIN',60),
+      {...station('Inverted Rows','25 S',25),countReps:true},
+      {...station('Push-Ups','25 S',25),countReps:true},
+      station('Front Falls','3',30),station('Back Falls','3',30),
+      station('Heavy Carry','15 M',30));
+    if(i<3)tasks.push(station('Round Rest','2 MIN',120));
+  }
+  tasks.push(target(['Cooldown','5 MIN',300]));
+  return tasks;
+}
+function schedule(day){
+  if(strength[day]){
+    const [name,rows]=strength[day];
+    return [name,[target(['Mace Warm-Up','2 MIN',120]),target(['Stair Machine','5 MIN',300,'5-8']),
+      ...rows.map(target),target(['Run 7.5-8.5 MPH','500 M',60]),...daily()]];
+  }
+  if(day==='THURSDAY')return ['RECOVERY',[target(['Easy Jog or Walk','20 MIN',1200]),
+    {...target(['Mobility','1',60]),checkOnly:true}]];
+  if(day==='SUNDAY')return ['REST / EASY CIRCUIT',daily()];
+  return day==='SATURDAY'?['PARE SESSION A',intervals(true)]:['PARE SESSION B',intervals(false)];
+}
 function oldSample(list,old){
   return list?.length===old.length&&old.every((ex,i)=>list[i]?.title===ex.title);
 }
@@ -99,7 +141,7 @@ const mmss=n=>pad(Math.floor(n/60))+':'+pad(n%60);
 function amountLabel({unit},reps='REPS'){
   return unit==='S'?'SEC':unit||reps;
 }
-const prescription=t=>(t.sets>1?t.sets+' X ':'')+(t.display||t.amount)+(t.unit?' '+amountLabel(t):'');
+const prescription=t=>t.checkOnly?'':(t.sets>1?t.sets+' X ':'')+(t.display||t.amount)+(t.unit?' '+amountLabel(t):'');
 const loadText=t=>t.load?t.load+' LB':'';
 const dateKey=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
 const planKey='tempo82.plans.v1';
@@ -115,38 +157,27 @@ const week=routines.map(([day,name,items],index)=>{
   const storage='tempo82.log.'+dateKey(date);
   const cached=read(storage);
   const old=read('tempo82.migrated.v1')[day]?{}:legacy[day]||{};
-  // Preserve existing Tuesday plans and active logs, including their indexes.
-  const saved=cached.exercises||plans[day];
-  const sessionB=day==='TUESDAY' && (saved
-    ? saved[0]?.title===pressExample.title
-    : !old.selected&&!old.done?.length);
-  const previous=items.map(target);
-  let defaults=previous;
-  if(strength[day]&&!old.done?.length){
-    const [session,rows]=strength[day];
-    defaults=rows.map(target);
-    name=session;
-    if(oldSample(plans[day],previous)){
-      const updated=updateSample(plans[day],previous,defaults);
-      if(write(planKey,{...plans,[day]:updated}))plans[day]=updated;
-    }
-    // Never change exercises or recorded values in a started session.
-    if(oldSample(cached.exercises,previous)){
-      if(cached.exercises.some(ex=>ex.done||ex.actual?.length)){
-        name=routines[index][1];
-      }else{
-        const title=cached.exercises[cached.selected]?.title;
-        const exercises=updateSample(cached.exercises,previous,plans[day]||defaults);
-        const selected=Math.max(0,exercises.findIndex(ex=>ex.title===title));
-        const updated={...cached,exercises,selected};
-        if(write(storage,updated))Object.assign(cached,updated);
-      }
-    }
+  const [session,defaults]=schedule(day);
+  const oldRows=items.map(target);
+  const samples=[oldRows];
+  if(day==='TUESDAY')samples.push([pressExample,...oldRows]);
+  if(strength[day])samples.push(strength[day][1].map(target));
+  const baseline=list=>samples.find(oldList=>oldSample(list,oldList));
+  const prior=baseline(plans[day]);
+  if(prior){
+    const updated=updateSample(plans[day],prior,defaults);
+    if(write(planKey,{...plans,[day]:updated}))plans[day]=updated;
   }
-  if(sessionB){
-    name='PARE SESSION B';
-    defaults.unshift(pressExample);
+  const snapshot=baseline(cached.exercises);
+  const started=cached.exercises?.some(ex=>ex.done||ex.actual?.length);
+  if(snapshot&&!started){
+    const title=cached.exercises[cached.selected]?.title;
+    const exercises=updateSample(cached.exercises,snapshot,plans[day]||defaults);
+    const selected=Math.max(0,exercises.findIndex(ex=>ex.title===title));
+    const updated={...cached,exercises,selected};
+    if(write(storage,updated))Object.assign(cached,updated);
   }
+  if(!snapshot||!started||strength[day])name=session;
   const plan=plans[day]||defaults;
   const exercises=cached.exercises||plan.map(t=>({...t,done:!!old.done?.includes(t.title)}));
   const selected=cached.selected??Math.max(0,exercises.findIndex(ex=>ex.title===old.selected));
@@ -224,7 +255,7 @@ function targetDisplay(node,capacity){
     word(unit);
     if(suffix)suffix.textContent=value?'LB':'';
     legend.classList.toggle('ghost',!value);
-    node.setAttribute('aria-label',value?value+' '+unit+(suffix?' LB':''):'No weight');
+    node.setAttribute('aria-label',value?value+' '+unit+(suffix?' LB':''):(suffix?'No weight':''));
     node.setAttribute('role','img');
   };
 }
@@ -252,7 +283,8 @@ let nameStep;
 function showTitle(){
   clearTimeout(nameStep);
   const title=active().title.toUpperCase();
-  const lines=wrapTitle(title);
+  const pace=title.match(/^(.+) ([0-9.-]+ MPH)$/);
+  const lines=pace&&title.length>titleCapacity?pace.slice(1):wrapTitle(title);
   const overflow=lines.length>2;
   nameKey.tabIndex=overflow?0:-1;
   nameKey.setAttribute('aria-disabled',!overflow);
@@ -290,9 +322,9 @@ function syncAlarm(){
   const active=atZero&&alarmToggle.getAttribute('aria-pressed')==='true';
   alarmToggle.classList.toggle('complete',active);
   if(!active||reduceMotion.matches||document.hidden||page!==1||slip.dialog.open)return;
-  const off=getComputedStyle(alarmToggle).getPropertyValue('--off').trim();
-  alarmBlink=$('alarmIcon').animate([{opacity:off},{opacity:1},{opacity:off}],
-    {duration:1000,iterations:Infinity,easing:'linear'});
+  alarmBlink=$('alarmIcon').animate([
+    {opacity:1,easing:'step-end'},{offset:.5,opacity:0,easing:'step-end'},{opacity:1}
+  ],{duration:1000,iterations:Infinity});
 }
 reduceMotion.addEventListener('change',syncAlarm);
 function showRest(){
@@ -375,8 +407,8 @@ function displayDay(reset=true){
   panel.day.textContent=workout.day.slice(0,3);
   panel.day.setAttribute('aria-label',workout.day);
   showTitle();
-  panel.sets(pad(ex.sets),'SETS');
-  panel.amount(ex.display||pad(ex.amount),amountLabel(ex));
+  panel.sets(ex.checkOnly?'':pad(ex.sets),'SETS');
+  panel.amount(ex.checkOnly?'':ex.display||pad(ex.amount),amountLabel(ex));
   panel.weight(ex.load?String(ex.load):'','WEIGHT');
   const following=workout.exercises[(workout.selected+1)%workout.exercises.length];
   $('nextExercise').setAttribute('aria-label','Next exercise, '+following.title);
@@ -502,20 +534,22 @@ function log(open=-1,focus=-1){
   }
 }
 function setEditor(ex,i){
+  const go=cmd('Go',()=>{if(allowExit())close()});
+  if(ex.checkOnly)return group('details',go);
   const hasWeight=!!ex.load||!ex.unit;
   const fieldsClass=hasWeight?'fields':'fields timed';
   const details=group('details',pair('> '+prescription(ex),'REST '+mmss(ex.rest)),rule(),
-    group(fieldsClass+' caption',txt('SET'),txt(amountLabel(ex)),...(hasWeight?[txt('LB')]:[])));
+    group(fieldsClass+' caption',txt('SET'),txt(ex.countReps?'REPS':amountLabel(ex)),...(hasWeight?[txt('LB')]:[])));
   const fields=Array.from({length:ex.sets},(_,index)=>{
     const rec=ex.actual?.[index]||ex;
     const label='Set '+(index+1)+' ';
-    const amount=numeric(label+(ex.unit||'reps'),rec.amount,9999,0);
+    const amount=numeric(label+(ex.countReps?'reps':ex.unit||'reps'),ex.countReps&&rec===ex?0:rec.amount,9999,0);
     const load=numeric(label+'weight in pounds',rec.load,9999,0,true);
     load.style.width='5.5ch';
     details.append(group(fieldsClass,txt(pad(index+1)),bracket(amount),...(hasWeight?[bracket(load)]:[])));
     return {amount,load};
   });
-  details.append(group('commands',cmd('Cancel',()=>log(-1,i)),cmd('Log sets',()=>validate(()=>{
+  details.append(group('commands',go,cmd('Cancel',()=>log(-1,i)),cmd('Log sets',()=>validate(()=>{
     ex.actual=fields.map(({amount,load})=>({amount:amount.read(),load:load.read()}));
     complete(i,true,true,true);
     log(-1,i);
@@ -550,13 +584,13 @@ function editPlan(index){
     paper.append(group('steps',txt(label),minus,value,plus));
     return field;
   }
-  const sets=step('Sets',t.sets,1,99,1);
-  const amount=step(amountLabel(t,'Reps'),t.amount,t.display==='MAX'?0:1,9999,1);
-  const load=t.load||!t.unit?step('Load LB',t.load,0,9999,5,'',true):null;
+  const sets=t.checkOnly?null:step('Sets',t.sets,1,99,1);
+  const amount=t.checkOnly?null:step(amountLabel(t,'Reps'),t.amount,t.display==='MAX'?0:1,9999,1);
+  const load=!t.checkOnly&&(t.load||!t.unit)?step('Load LB',t.load,0,9999,5,'',true):null;
   const rest=step('Rest sec',t.rest,15,5999,15);
   paper.append(rule(),el('p','note','Future sessions only'),rule(true),
     group('commands',cmd('Cancel',()=>log()),cmd('Save plan',()=>validate(()=>{
-      const updated={...t,sets:sets.read(),amount:amount.read(),load:load?.read()??0,rest:rest.read()};
+      const updated={...t,sets:sets?.read()??t.sets,amount:amount?.read()??t.amount,load:load?.read()??0,rest:rest.read()};
       if(updated.amount!==t.amount)delete updated.display;
       const latest=read(planKey);
       const plan=(latest[workout.day]||workout.plan).slice();
