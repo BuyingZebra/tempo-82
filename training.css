@@ -30,14 +30,6 @@ main{overscroll-behavior-x:none}
 .adjustGroup{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:36px 108px;column-gap:24px;row-gap:16px}
 .keyLabel{grid-column:span 2;display:flex;align-items:center;gap:20px;font:740 36px/1 var(--key-font);letter-spacing:.065em}
 .keyLabel:before,.keyLabel:after{content:"";height:2px;background:#726e66;flex:1}
-.adjustGroup .small{background:#d8d2c9;border:2px solid #a8a196;font:740 69px/.9 var(--key-font);letter-spacing:0;text-indent:0;border-radius:17px}
-.adjustGroup .small.down{background:#bfb8ac}
-.adjust .big{padding-bottom:64px}
-#restReset{background:var(--charcoal);--groove:#1f1e1c;--lip:#ffffff40}
-#restToggle{background:var(--red);--groove:#9d3018;--lip:#ffbd8780}
-#restReset.down{background:#55534f}
-#restToggle.down{background:#ac3619}
-.adjust .big:after{top:174px;box-shadow:0 3px var(--lip),0 24px var(--groove),0 27px var(--lip),0 48px var(--groove),0 51px var(--lip)}
 #record{background:none;letter-spacing:normal;text-indent:0;border-radius:0;outline-offset:0}
 
 .trainingRules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--lcd);fill:none}

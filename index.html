@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e9e4dc" media="(min-width:541px)">
-<meta name="theme-color" content="#f2eee6" media="(max-width:540px)">
+<meta name="theme-color" content="#dfdbd3" media="(min-width:541px)">
+<meta name="theme-color" content="#dfdbd3" media="(max-width:540px)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TEMPO 82">
 <meta name="mobile-web-app-capable" content="yes">
@@ -20,21 +20,29 @@
 .instrument{--legends:SairaLegends,Saira,"Helvetica Neue",Arial,sans-serif}
 :root{--key-font:Saira,"Helvetica Neue",Arial,sans-serif;--gap:32px;--radius:20px;--key-height:408px;--key-width:calc((100% - var(--gap))/2);--paper:#f2eee6;--ink:#2a2927;--charcoal:#363533;--rule:#c3bdb2;--muted:#615d56;--red:#cf4424;--lcd:#1c291f;--off:.088;--projection:drop-shadow(1.5px 2.6px 1px #17211535);--mono:PageMono,ui-monospace,monospace;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:#e9e4dc;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#dfdbd3;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 main{position:fixed;inset:0;overflow:hidden;overflow:clip;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #stage{position:relative;width:100%;height:calc(100% - 36px)}
 .housing,.instrument{width:862px;height:1520px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s,.36));isolation:isolate}
-.housing:before{content:"";position:absolute;inset:-48px -42px;z-index:-1;background:var(--paper);border:2px solid var(--rule);border-radius:42px}
+.housing:before,.housing:after{content:"";position:absolute;inset:-42px -38px -48px;border-radius:60px;pointer-events:none;z-index:-2}
+.housing:before{background:linear-gradient(135deg,#fffefa,#f5f2ea 48%,#ebe7dd);
+box-shadow:inset 3px 4px 5px #fff,inset -4px -6px 7px #928a783b,inset 0 0 0 2px #bdb6a954,0 4px 2px #b4ad9f,1px 6px 6px #42382538,7px 18px 24px -8px #46361f38}
+.housing:after{z-index:-1;background:var(--grain);opacity:.085;mix-blend-mode:multiply}
 header{height:112px;border-bottom:2px solid var(--rule)}
 header svg{display:block;width:100%;height:auto}
-/* Only the display has an optical stack. The rest is flat print and controls. */
-.mount{position:absolute;top:144px;left:0;width:100%;height:752px;background:var(--charcoal);border-radius:32px;padding:64px 36px 0}
+/* The dark insert sits inside a narrow rebate in the ivory case. */
+.mount{position:absolute;top:144px;left:0;width:100%;height:752px;background:var(--charcoal);border-radius:32px;padding:64px 36px 0;
+box-shadow:inset 1px 2px 2px #ffffff49,inset -2px -3px 3px #151310aa,
+0 0 0 3px #1c1a17,0 -3px 3px 4px #665f53,0 0 0 7px #c9c3b9,0 4px 3px 7px #fffffc}
+.mount:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+
+box-shadow:inset 0 0 0 1px #ffffff24,inset 0 5px 8px -6px #fff4}
 .mount:before{content:"";position:absolute;inset:32px 16px 48px;border:6px solid #d1cbb8;border-radius:var(--radius)}
 .legends{position:absolute;inset:0 48px auto;display:flex;align-items:center;justify-content:space-between;height:66px;font:740 28px/1 var(--key-font);letter-spacing:.06em;color:#efba56}
 .legends>span{display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--charcoal)}
 .functions span{font-size:22px;letter-spacing:.06em;line-height:36px;padding:0 14px;color:#fcf8f1;background:#5d5c59;border-radius:5px}
 .runner{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:124px;height:76px;padding:4px 22px;background:var(--charcoal);color:#efba56}
-.glass{position:relative;width:790px;height:590px;color:var(--lcd);overflow:hidden;border-radius:10px;background:linear-gradient(125deg,#b4bf9f,#bdc9ab 40%,#aeba9a);box-shadow:inset 5px 9px 12px #20261955,inset 1px 2px 4px #18201777}
+.glass{outline:2px solid #171913;position:relative;width:790px;height:590px;color:var(--lcd);overflow:hidden;border-radius:10px;background:linear-gradient(125deg,#b4bf9f,#bdc9ab 40%,#aeba9a);box-shadow:inset 5px 9px 12px #20261955,inset 1px 2px 4px #18201777,0 4px 2px #ffffff30}
 .glass:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,#fafff217 0%,#f9fff310 28%,transparent 42%,#f9fff208 85%)}
 .status{position:absolute;top:45px;left:38px;right:35px;display:flex;align-items:center;justify-content:space-between}
 /* Five cells occupy 145 units. Longer labels grow with the same margins. */
@@ -62,21 +70,35 @@ header svg{display:block;width:100%;height:auto}
 .keys{position:absolute;inset:928px 0 0;display:grid;grid-template-columns:repeat(2,var(--key-width));grid-template-rows:152px var(--key-height);gap:var(--gap)}
 button{position:relative;margin:0;padding:0;color:inherit;border:0;border-radius:var(--radius);cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;outline-offset:7px;display:grid;place-items:center;transition:background-color 90ms;font:740 44px/1 var(--key-font);letter-spacing:.065em;text-indent:.065em}
 button:focus-visible{outline:5px solid #b63517}
-.small{background:#e3ded5;border:2px solid var(--rule)}
-.big{font-size:58px;color:#fcf8f1;padding-bottom:116px;align-content:center;row-gap:10px}
-.big span{display:block}
-#split{background:var(--charcoal);--groove:#1f1e1c;--lip:#ffffff40}
-#start{background:var(--red);--groove:#9d3018;--lip:#ffbd8780}
-/* Each line has the same shallow inset profile. No shading on the button faces. */
-.big:after{content:"";position:absolute;inset:276px 52px auto;height:8px;border-radius:4px;background:var(--groove);box-shadow:0 3px var(--lip),0 32px var(--groove),0 35px var(--lip),0 64px var(--groove),0 67px var(--lip)}
-#reset:disabled{color:var(--muted);opacity:.65;cursor:default}
-.small.down{background:#d6d0c6}
-#split.down{background:#55534f}
-#start.down{background:#ac3619}
-@media(max-width:540px){
- body{background:var(--paper)}
- .housing:before{display:none}
-}
+/* Ivory keycaps use the same 862-unit scale as the LCD. */
+.instrument{--shadow:58 38 20}
+.keycap{background:none;text-indent:0;-webkit-touch-callout:none}
+.cap{pointer-events:none}
+#reset:disabled{--ink:var(--muted);cursor:default}
+:root{--cream:#f2eee6;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='168'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='1' d='M0 0H168V168H0z'/%3E%3C/svg%3E")}
+.keycap{position:relative;--base:#e3ded3;--ink:#302e2c;--depth:8.19px;--radius:17.67px;--spec:.68;--wall:1;--travel:0.0px;color:var(--ink);border-radius:var(--radius);isolation:isolate}
+.big{--base:#383735;--ink:#faf5e9;--radius:25.43px;--depth:10.52px;--spec:.28}
+.hot{--base:#d3441e;--spec:.42}
+.adjustGroup .keycap{--depth:7.33px;--radius:15.08px}
+.keycap:before,.keycap:after{content:"";pointer-events:none;position:absolute;border-radius:inherit;inset:5.52px 4.48px 1.72px;background:#27180e38;box-shadow:0 3.1px 5.34px #1f120b73,3.02px 5.6px 11.21px rgb(var(--shadow)/.27),9.48px 23.27px 28.45px -5.6px rgb(var(--shadow)/.27),14.65px 31.03px 43.1px -10.34px rgb(var(--shadow)/.14);transition:opacity .11s}
+.keycap:after{inset:3.1px 1.98px 0.17px 3.88px;background:linear-gradient(to right,#fff2,transparent 3%,#17080412 4%,#18090032 96%,#15050055 99%,#fff1),linear-gradient(#0002,#0003),var(--base);box-shadow:inset 0 -1.03px 2.15px #16090066,0 1.72px 2.15px #1e0e045c}
+.cap{position:absolute;inset:0.86px 3.97px var(--depth) 1.55px;z-index:1;display:grid;place-items:center;overflow:hidden;border-radius:inherit;transform:translateY(var(--travel));transition:transform .115s cubic-bezier(.2,.8,.32,1),filter .09s;line-height:1.14;letter-spacing:.057em;font-size:41.81px;
+background:radial-gradient(ellipse at 6% -15%,#fff2,transparent 64%),radial-gradient(ellipse at 83% 115%,#0001,transparent 63%),linear-gradient(116deg,#fff0 20%,#fff1 75%,#fff0),var(--base);
+box-shadow:inset 1.12px 1.72px 1.55px rgb(255 255 255/var(--spec)),inset 3.36px 4.48px 4.14px rgb(255 255 255/calc(var(--spec)*.42)),inset -1.29px -2.24px 2.24px #1c09032b,inset -4.57px -5.86px 5.78px #1c090319,inset 0.86px 1.38px 10.86px #fff1,0 1.12px 2.33px #0002}
+.cap:before,.cap:after{content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit}
+.cap:before{background:var(--grain);background-size:275.84px;mix-blend-mode:overlay;opacity:.24}
+.cap:after{background:var(--grain);mix-blend-mode:multiply;opacity:.11}
+.cap>span:first-child{position:relative;text-shadow:0 0.86px 1.03px #ffffff48}
+.big .cap{font-size:55.6px;padding-bottom:78.44px}
+.big span{text-shadow:0 0.69px 1.38px #330b0038}
+.adjust .big .cap{padding-bottom:46.55px;font-size:49.82px}
+.adjustGroup .cap{font-size:58.62px}
+.grip{position:absolute;bottom:14%;left:18%;right:18%;height:16%;display:flex;flex-direction:column;justify-content:space-between}
+.grip i{height:7.76px;border-radius:8.62px;background:#00000015;box-shadow:inset 1.12px 2.76px 2.76px #10050070,inset 0 -0.95px 1.21px #fff1,0 1.64px 1.81px #fff4}
+.keycap:enabled:is(:active,.down,.held){--travel:calc(var(--depth) - 1.38px)}
+.keycap:enabled:is(:active,.down,.held) .cap{transition-duration:45ms;filter:brightness(.965)}
+.keycap:enabled:is(:active,.down,.held):before{opacity:.18;transition-duration:45ms}
+@media(prefers-reduced-motion:reduce){.cap,.keycap:before{transition:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(prefers-reduced-motion:reduce){button,.part,.part.out,.shape,.blank,.off .shape,.off .blank{transition:none}}
 </style>
@@ -166,10 +188,10 @@ button:focus-visible{outline:5px solid #b63517}
 </svg>
 </div></div>
 <div class="keys">
-<button id="reset" class="small" aria-label="Reset" title="Reset to zero">RESET</button>
-<button id="recall" class="small" aria-label="Recall" title="Review saved intervals, newest first">RECALL</button>
-<button id="split" class="big" aria-label="Lap"><span>LAP</span><span>RELEASE</span></button>
-<button id="start" class="big" aria-label="Start"><span>START</span><span>STOP</span></button>
+<button id="reset" class="keycap small" aria-label="Reset" title="Reset to zero"><span class="cap"><span>RESET</span></span></button>
+<button id="recall" class="keycap small" aria-label="Recall" title="Review saved intervals, newest first"><span class="cap"><span>RECALL</span></span></button>
+<button id="split" class="keycap big" aria-label="Lap"><span class="cap"><span>LAP<br>RELEASE</span><span class="grip" aria-hidden="true"><i></i><i></i><i></i></span></span></button>
+<button id="start" class="keycap hot big" aria-label="Start"><span class="cap"><span>START<br>STOP</span><span class="grip" aria-hidden="true"><i></i><i></i><i></i></span></span></button>
 </div>
 <output id="timeText" class="sr" role="timer" aria-live="off"></output>
 <div id="live" class="sr" role="status"></div>
@@ -218,18 +240,18 @@ button:focus-visible{outline:5px solid #b63517}
 <div class="adjust">
  <div class="adjustGroup" role="group" aria-label="Day">
   <div class="keyLabel">DAY</div>
-  <button class="small" id="dayMinus" aria-label="Previous day">−</button>
-  <button class="small" id="dayPlus" aria-label="Next day">+</button>
+  <button class="keycap small" id="dayMinus" aria-label="Previous day"><span class="cap"><span>−</span></span></button>
+  <button class="keycap small" id="dayPlus" aria-label="Next day"><span class="cap"><span>+</span></span></button>
  </div>
  <div class="adjustGroup" role="group" aria-label="Rest">
   <div class="keyLabel">REST</div>
-  <button class="small" id="restMinus" aria-label="Decrease rest by 15 seconds">−</button>
-  <button class="small" id="restPlus" aria-label="Increase rest by 15 seconds">+</button>
+  <button class="keycap small" id="restMinus" aria-label="Decrease rest by 15 seconds"><span class="cap"><span>−</span></span></button>
+  <button class="keycap small" id="restPlus" aria-label="Increase rest by 15 seconds"><span class="cap"><span>+</span></span></button>
  </div>
- <button class="small" id="openLog" aria-haspopup="dialog">LOG</button>
- <button class="small" id="nextExercise">NEXT</button>
- <button class="big" id="restReset" aria-label="Reset rest timer">RESET</button>
- <button class="big" id="restToggle" aria-label="Start rest"><span>START</span><span>STOP</span></button>
+ <button class="keycap small" id="openLog" aria-haspopup="dialog"><span class="cap"><span>LOG</span></span></button>
+ <button class="keycap small" id="nextExercise"><span class="cap"><span>NEXT</span></span></button>
+ <button class="keycap big" id="restReset" aria-label="Reset rest timer"><span class="cap"><span>RESET</span><span class="grip" aria-hidden="true"><i></i><i></i><i></i></span></span></button>
+ <button class="keycap hot big" id="restToggle" aria-label="Start rest"><span class="cap"><span>START<br>STOP</span><span class="grip" aria-hidden="true"><i></i><i></i><i></i></span></span></button>
 </div>
 
 <div id="trainingNotice" class="sr" role="status"></div>
@@ -253,11 +275,10 @@ const stage = $('stage');
 let page=0, cardsMoving=false;
 function fit(){
   const w=stage.clientWidth,h=stage.clientHeight;
-  const phone=w<=540;
-  const scale=Math.min(w/(phone?946:1030),h/(phone?1590:1670),.565);
+  const scale=Math.min(w/988,h/1660,.565);
   stage.style.setProperty('--s',scale);
   // Use a whole CSS pixel for the page boundary, even at fractional zoom.
-  stage.style.setProperty('--track',Math.round(942*scale)+'px');
+  stage.style.setProperty('--track',Math.round(930*scale)+'px');
 }
 fit();
 if(window.ResizeObserver)new ResizeObserver(fit).observe(stage);else window.addEventListener('resize',fit);
@@ -655,6 +676,25 @@ function press(id,now){
   refresh();
   storeState();
 }
+// Touch browsers can defer :active during horizontal scroll recognition.
+// Move the cap immediately, leaving action dispatch to the existing tap handlers.
+const heldKeys=new Map();
+function releaseKey(event){
+  heldKeys.get(event.pointerId)?.classList.remove('held');
+  heldKeys.delete(event.pointerId);
+}
+$('deck').addEventListener('pointerdown',event=>{
+  const key=event.target.closest('.keycap:enabled');
+  if(!event.isPrimary||event.button!==0||!key)return;
+  heldKeys.set(event.pointerId,key);
+  key.classList.add('held');
+},{passive:true});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])
+  window.addEventListener(type,releaseKey,true);
+window.addEventListener('blur',()=>{
+  for(const key of heldKeys.values())key.classList.remove('held');
+  heldKeys.clear();
+});
 const buttons=[...document.querySelectorAll('#face .keys button')];
 for(const button of buttons){
   // Capture the original press time. Commit once the gesture is known to be a tap.
