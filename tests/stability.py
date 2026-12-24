@@ -37,7 +37,7 @@ def page_of(ctx):
     return g
 def opened(ctx):
     g = page_of(ctx); g.goto(URL); g.wait_for_timeout(500); return g
-def total(g): return g.evaluate('hundredths(performance.now())/100')
+def total(g): return g.evaluate('Timer.hundredths(performance.now())/100')
 
 FULL = "()=>{Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')}}"
 WED = datetime.datetime(2026, 12, 23, 18, 0)
@@ -59,7 +59,7 @@ def relaunch(ctx):
     g.evaluate("for(let i=0;i<4;i++)$('restPlus').click();$('restToggle').click()"); log_sets(g, 0); g.close()
     h = opened(ctx)                      # same storage, new session: the app was closed
     rest = h.get_attribute('#restToggle', 'aria-label'); m = reopened(h)
-    return total(h) == 0 and h.evaluate('splits.length') == 0 and rest == 'Start rest' and m[0] == 'X', f'after relaunch: {total(h):.2f} s, rest key: {rest}, receipt {m}'
+    return total(h) == 0 and h.evaluate('Laps.count()') == 0 and rest == 'Start rest' and m[0] == 'X', f'after relaunch: {total(h):.2f} s, rest key: {rest}, receipt {m}'
 
 def stale(ctx):
     g = opened(ctx)

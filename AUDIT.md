@@ -14,6 +14,8 @@ Fix those first. The app is already fast enough that speed work is secondary.
 - Receipts are now one for each day of the week, without history, so S8 matters
   less. C4 is done: early versions' records are purged and their code is gone.
 
+- C1 has begun: timing is in `timer.js` and laps in `laps.js`.
+
 The findings below describe version 49.
 
 ## Stability

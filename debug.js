@@ -237,10 +237,10 @@ const debug=(()=>{
     await wait(450);
   };
   async function bench(){
-    if(running||$('restToggle').getAttribute('aria-label')==='Stop rest')return message('Stop both timers first');
+    if(Timer.running||$('restToggle').getAttribute('aria-label')==='Stop rest')return message('Stop both timers first');
     close();
     const report={kind:'test',at:Date.now(),scenes:[]};
-    const before={page,base,splits,held,reviewIndex};
+    const before={page,ms:Timer.base,laps:Laps.save()};
     let stopped='',stop=()=>{};
     const wait=time=>new Promise((done,fail)=>{
       if(stopped)return fail(new Stopped(stopped));
@@ -249,9 +249,8 @@ const debug=(()=>{
     });
     const cancel=why=>{stopped=why;stop(why)};
     function putBack(){
-      endReview();
-      running=false;base=before.base;splits=before.splits;held=before.held;
-      if(before.reviewIndex>=0)reviewIndex=before.reviewIndex;
+      Timer.set(before.ms,clock());
+      Laps.load(before.laps,Date.now());
     }
     // A touch ends the test. It must not also press the key beneath it.
     const guard=event=>{
@@ -285,8 +284,8 @@ const debug=(()=>{
       install();
       await show(0,wait);
       await scene('STOPWATCH IDLE',3000,{writes:true});
-      base=0;splits=[];held=false;endReview();
-      started=clock();running=true;refresh();
+      clearStopwatch(clock());
+      Timer.start(clock());refresh();
       await wait(1700);
       await scene('STOPWATCH RUNNING',5000,{writes:true});
       putBack();refresh();
@@ -467,7 +466,7 @@ const debug=(()=>{
     const start=()=>{
       const value=percent(input);
       if(value===null)return message('Enter a battery level from 1 to 100');
-      if(running||restToggle.getAttribute('aria-label')==='Stop rest')return message('Stop both timers first');
+      if(Timer.running||restToggle.getAttribute('aria-label')==='Stop rest')return message('Stop both timers first');
       runPart(state,part,value);
     };
     begin('Battery test, part '+(index+1)+' of '+parts.length,
@@ -478,7 +477,7 @@ const debug=(()=>{
   }
   async function runPart(state,part,from){
     close();
-    const before={page,base,splits,held,reviewIndex};
+    const before={page,ms:Timer.base,laps:Laps.save()};
     const style=el('style','',trials[part.off]);
     document.head.append(style);
     redraw();
@@ -498,9 +497,8 @@ const debug=(()=>{
     let finishPart;
     const ended=new Promise(done=>finishPart=done);
     function putBack(){
-      endReview();
-      running=false;base=before.base;splits=before.splits;held=before.held;
-      if(before.reviewIndex>=0)reviewIndex=before.reviewIndex;
+      Timer.set(before.ms,clock());
+      Laps.load(before.laps,Date.now());
     }
     // Put the owner's time back before the app can save the test's own time.
     const leave=()=>{if(document.hidden){putBack();finishPart('hidden')}};
@@ -513,8 +511,8 @@ const debug=(()=>{
       try{lock=await navigator.wakeLock.request('screen')}catch{}
       const refreshTime=await refreshGap();
       install();
-      base=0;splits=[];held=false;endReview();
-      if(!document.hidden){started=clock();running=true}
+      clearStopwatch(clock());
+      if(!document.hidden)Timer.start(clock());
       refresh();
       at=Date.now();
       meter=blankMeter(refreshTime);
@@ -558,7 +556,7 @@ const debug=(()=>{
         state.pending=null;
         if(last)return finishBattery(state);
         saveProgress(state);
-        if(running||restToggle.getAttribute('aria-label')==='Stop rest')return batteryTest('Stop both timers before the next part.');
+        if(Timer.running||restToggle.getAttribute('aria-label')==='Stop rest')return batteryTest('Stop both timers before the next part.');
         runPart(state,parts[state.done.length],value);
       },'main'),cmd('Start over',()=>{saveProgress(null);batteryTest()}),cmd('Close',close));
   }

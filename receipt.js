@@ -59,11 +59,11 @@ const slip=(()=>{
     node.scrollIntoView({block:'nearest'});
   }
   function record(){
-    const now=new Date(),total=hundredths(performance.now());
+    const now=new Date(),total=Timer.hundredths(performance.now());
     const stamp=pad(now.getHours())+':'+pad(now.getMinutes());
     const time=cs=>format(cs).replace(/^0:/,'');
-    const rows=splits.map((cs,i)=>[pad(i+1),time(durationAt(i)),time(cs)]);
-    const best=splits.reduce((low,_,i)=>Math.min(low,durationAt(i)),Infinity);
+    const rows=Laps.marks.map((cs,i)=>[pad(i+1),time(Laps.lengthOf(i)),time(cs)]);
+    const best=Laps.best();
     const lines=['TEMPO-82   LAP RECORD',dateLabel(now)+'  '+stamp,'','NO.            LAP           TOTAL'];
     begin('Lap record',dateLabel(now),stamp);
     const table=el('table','times'+(total>=360000?' long':''));
@@ -72,13 +72,13 @@ const slip=(()=>{
     const body=table.createTBody();
     rows.forEach(([n,interval,cumulative],i)=>{
       const tr=body.insertRow();
-      const label=n+(durationAt(i)===best?' *':'');
+      const label=n+(Laps.lengthOf(i)===best?' *':'');
       for(const val of [label,interval,cumulative])tr.insertCell().textContent=val;
       lines.push(label.padEnd(4)+interval.padStart(14)+cumulative.padStart(16));
     });
     if(rows.length){
       paper.append(table,rule());
-      for(const [label,value] of [['* BEST LAP',time(best)],['AVERAGE',time(Math.round(splits.at(-1)/rows.length))]]){
+      for(const [label,value] of [['* BEST LAP',time(best)],['AVERAGE',time(Laps.average())]]){
         paper.append(pair(label,value));
         lines.push(label.padEnd(18)+value.padStart(16));
       }
@@ -86,7 +86,7 @@ const slip=(()=>{
       paper.append(el('p','note','No saved laps'));
       lines.push('NO SAVED LAPS');
     }
-    const totalLabel=running?'TIME AT OPEN':'TOTAL TIME';
+    const totalLabel=Timer.running?'TIME AT OPEN':'TOTAL TIME';
     const sum=pair(totalLabel,time(total));
     sum.classList.add('sum');
     lines.push(totalLabel.padEnd(18)+time(total).padStart(16));

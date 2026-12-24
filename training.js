@@ -73,7 +73,7 @@ deck.addEventListener('pointerdown',e=>{
   // Prepare an offscreen running clock before the first native scroll frame.
   if(!cardsMoving){
     if(page===0)trainer?.prepare();
-    if(page===1&&running)paint();
+    if(page===1&&Timer.running)paint();
   }
   if(e.pointerType==='mouse'){
     mouse={id:e.pointerId,x:e.clientX,y:e.clientY,origin:deck.scrollLeft,dragging:false};

@@ -21,7 +21,9 @@ def serve(path):
     return f'http://127.0.0.1:{s.server_port}/'
 base, new = serve(sys.argv[1]), serve(sys.argv[2])
 VIEWS = {'iphone': (393, 793, 3), 'desktop': (1280, 900, 1)}
-HELD = "base=83450;splits=[1234];held=true;refresh()"
+HELD = """if(typeof Timer==='undefined'){base=83450;splits=[1234];held=true}  // version 50 and earlier
+else{Timer.set(83450,0);Laps.mark(1234)}
+refresh()"""
 ARGS = ['--enable-gpu-rasterization', '--use-angle=swiftshader']
 bad = 0
 
