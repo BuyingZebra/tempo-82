@@ -57,12 +57,12 @@ toggle('slow',on=>rate=on?.1:1);
 toggle('close',on=>{$('window').classList.toggle('close',on);flatCanvas.style.width=on?'400%':'100%';size()});
 document.addEventListener('visibilitychange',kick);
 
-for(const id of ['angle','from','lamp','lampShare','volts']){
+for(const id of ['angle','from','lamp','lampShare','volts','ways']){
   const input=$(id),write=()=>input.previousElementSibling.textContent=input.value+input.dataset.unit;
-  input.value=id==='volts'?LCD_DATA.drive.on:id==='lampShare'?panel.scene[id]*100:panel.scene[id];write();
+  input.value=LCD_DATA.drive[id]??(id==='lampShare'?panel.scene[id]*100:panel.scene[id]);write();
   let due=0;
   input.oninput=()=>{write();cancelAnimationFrame(due);due=requestAnimationFrame(()=>{
-    if(id==='volts')panel.volts(+input.value);
+    if(id in LCD_DATA.drive)panel.drive({[id]:+input.value});
     else panel.light({[id]:id==='lampShare'?input.value/100:+input.value});
     results();kick();
   })};
@@ -71,8 +71,15 @@ function results(){
   const m=panel.measure(),works=m.contrast>1.5;
   $('results').replaceChildren(...[
     ['Darkens in',works?m.on+' ms':'Too little voltage'],['Clears in',works?m.off+' ms':'–'],
-    ['Background against ink',m.contrast.toFixed(1)+' : 1'],['Shadow offset',m.shadow.toFixed(2)+' mm']
+    ['Background against ink',m.contrast.toFixed(1)+' : 1'],['Shadow offset',m.shadow.toFixed(2)+' mm'],
+    ['Lit segments get',m.on_volts.toFixed(2)+' V'],['Unlit segments get',m.off_volts.toFixed(2)+' V']
   ].map(([name,value])=>{const d=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.textContent=name;v.textContent=value;d.append(t,v);return d}));
+  const share=v=>v.map(x=>Math.round(x*100)).join(', ')+'%',change=Math.abs(m.unlit*100);
+  $('photo').replaceChildren(...[['','Calculated','Photo'],
+    ['Background against ink',m.contrast.toFixed(0)+' : 1',LCD_PHOTO.contrast.toFixed(0)+' : 1'],
+    ['Ink’s red, green, blue, as a share of the background',share(m.ink),share(LCD_PHOTO.ink)],
+    ['Unlit segments differ by',change<.05?'nothing':change.toFixed(1)+'%',LCD_PHOTO.unlit]
+  ].map((cells,row)=>{const tr=document.createElement('tr');tr.append(...cells.map((text,i)=>{const c=document.createElement(row&&i?'td':'th');c.textContent=text;return c}));return tr}));
   // 0 to 300 ms with power, then 300 to 600 ms without it.
   const top=m.up[0],x=t=>10+t*.5,y=v=>10+(v/top)*90;
   const line=[...m.up.slice(0,301).map((v,i)=>[x(i),y(top-v)]),...m.down.slice(0,300).map((v,i)=>[x(301+i),y(top-v)])]
@@ -80,6 +87,7 @@ function results(){
   $('fade').innerHTML=`<path d="M10 100H310M160 8V100" stroke="#a79f92"/><path d="M${line}" fill="none" stroke="#cf4424" stroke-width="2"/>
     <text x="12" y="115">Power on</text><text x="162" y="115">Power off</text><text x="310" y="115" text-anchor="end">0.6 s</text><text x="12" y="127">Higher is darker</text>`;
 }
+$('photoLink').href=LCD_PHOTO.link;
 $('sources').append(...LCD_SOURCES.map(([name,value,kind,from,link])=>{
   const d=document.createElement('div'),b=document.createElement('b'),v=document.createElement('span'),s=document.createElement('span'),k=document.createElement('i');
   d.className='source';b.textContent=name;v.textContent=value;k.textContent=kind[0].toUpperCase()+kind.slice(1)+'. ';k.className=kind;

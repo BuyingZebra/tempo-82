@@ -82,7 +82,7 @@ function create(canvas,content,brightness){
   const crystal={...LCD_DATA.crystal},data={...LCD_DATA,crystal},scene={...LCD_DATA.scene};
   const rest=Crystal.cell(crystal),cells=content.list.map(()=>Crystal.cell(crystal));
   const straight=Crystal.direction(data,0,0);
-  let lampWay,roomWays,basis,states=new Float32Array(256*3*4),dirty=true,volts=LCD_DATA.drive.on;
+  let lampWay,roomWays,basis,states=new Float32Array(256*3*4),dirty=true,{volts,ways}=LCD_DATA.drive,power=Crystal.shared(volts,ways);
 
   // Entry light from the room comes from everywhere. Eight directions stand for it.
   function aim(){
@@ -143,7 +143,7 @@ function create(canvas,content,brightness){
   // One thousandth of a second, or less.
   function step(show,seconds){
     content.list.forEach((item,i)=>{
-      Crystal.step(crystal,cells[i],item.on(show)?volts:LCD_DATA.drive.off,seconds);
+      Crystal.step(crystal,cells[i],item.on(show)?power.on:power.off,seconds);
       if(!cells[i].settled)moved.add(i);
     });
   }
@@ -157,7 +157,7 @@ function create(canvas,content,brightness){
   }
   prepare();
   return {layout,step,draw,scene,
-    volts(v){volts=v;cells.forEach(s=>s.settled=false)},
+    drive(changes){({volts,ways}={volts,ways,...changes});power=Crystal.shared(volts,ways)},
     light(changes){Object.assign(scene,changes);prepare()},
     rest(show){for(let i=0;i<1500;i++)step(show,.001)},
     // Figures for the page: contrast and switching times of one segment, straight on.
@@ -165,12 +165,16 @@ function create(canvas,content,brightness){
       const s=Crystal.cell(crystal),room=1-scene.lampShare;
       const y=()=>{const [o,l,r]=three(s),b=(a,c)=>a.reduce((t,v,i)=>t+2*light.reflector*v*c[i]*light.Y[i]*share,0);
         return scene.lampShare*b(l,o)+room*(b(r,o)+light.surface)};
+      const colour=()=>{const [o,l,r]=three(s),a=seen(l,o),b=seen(r,o);
+        return a.map((v,i)=>scene.lampShare*v+room*(b[i]+light.surface))};
+      const bare=y(),paper=colour();
+      for(let i=0;i<3000;i++)Crystal.step(crystal,s,power.off,.001);
       const up=[y()],down=[];
-      for(let i=0;i<900;i++){Crystal.step(crystal,s,volts,.001);up.push(y())}
-      const dark=up.at(-1);
-      for(let i=0;i<900;i++){Crystal.step(crystal,s,0,.001);down.push(y())}
+      for(let i=0;i<900;i++){Crystal.step(crystal,s,power.on,.001);up.push(y())}
+      const dark=up.at(-1),ink=colour().map((v,i)=>v/paper[i]);
+      for(let i=0;i<900;i++){Crystal.step(crystal,s,power.off,.001);down.push(y())}
       const span=up[0]-dark;
-      return {contrast:up[0]/dark,on:up.findIndex(v=>v<=dark+.1*span),off:down.findIndex(v=>v>=dark+.9*span)+1,shadow:reach(scene.angle),up,down};
+      return {on_volts:power.on,off_volts:power.off,ink,unlit:1-up[0]/bare,contrast:bare/dark,on:up.findIndex(v=>v<=dark+.1*span),off:down.findIndex(v=>v>=dark+.9*span)+1,shadow:reach(scene.angle),up,down};
     }};
 }
 return {create};

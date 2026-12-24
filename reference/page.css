@@ -7,6 +7,11 @@ body{background:#dfdbd3;color:#2a2927;font:15px/1.45 system-ui,sans-serif;paddin
 header,main{max-width:790px;margin:0 auto}
 header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:16px 0 12px}
 h1,h2{font-family:Saira,Arial,sans-serif;font-weight:740;line-height:1.2}
+h3{font-size:15px;margin:20px 0 6px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px 6px 0;text-align:left;font-weight:400;border-bottom:1px solid #c3bdb2}
+thead th,tr:first-child th{color:#5b5750;font-size:13px}
+table+p{margin-top:8px;font-size:13px;color:#5b5750}
 h1{font-size:22px}h2{font-size:17px;margin-bottom:12px}
 a{color:#9c3018}
 header a{padding:10px 0}

@@ -8,7 +8,7 @@ const LCD_DATA={
     viscosity:[[10,.422],[20,.224],[30,.126],[40,.074]], // C, Pa s
     gap:10e-6,twist:90,pretilt:2,celsius:25
   },
-  drive:{on:3,off:0}, // volts, one wire for each segment
+  drive:{volts:3,ways:1}, // one wire for each segment
   stack:{glass:.55,polarizer:.20,glassIndex:1.52,polarizerIndex:1.50}, // mm
   // Polarizer passing and blocking, reflector, and the eye's colour response.
   light:{
@@ -23,6 +23,12 @@ const LCD_DATA={
   // Our choices, not data: where the lamp is and how big the screen is (as on an iPhone).
   scene:{angle:19,from:330,lamp:15,lampShare:.65,glassWidth:52}
 };
+// Read off an auction photo of a real M159-5039. Its light, camera and editing are
+// unknown, so this is a check on the result and nothing is adjusted to it.
+const LCD_PHOTO={
+  link:'https://www.ebth.com/items/11711461-1977-seiko-digital-lcd-stainless-steel-chronograph-quartz-wristwatch',
+  contrast:17.8,ink:[.037,.056,.105],unlit:'about 1%, lost in the grain'
+};
 // kind: measured (read from a source), derived (calculated from one), assumed, or ours.
 const LCD_SOURCES=[
   ['Layers','polarizer, glass, crystal, glass, polarizer, matte reflector','measured','Kahaku museum survey of Japanese LCDs, fig. 2.58','https://sts.kahaku.go.jp/albums/abm.php?d=3277&f=abm00011055.pdf&n=092.pdf'],
@@ -32,11 +38,14 @@ const LCD_SOURCES=[
   ['Crystal viscosity','0.168 Pa·s at 25 °C','derived','Fitted through Merck values at 10, 20, 30 and 40 °C',''],
   ['Crystal thickness','10 µm','assumed','Period cells were about 10 to 11 µm',''],
   ['Lean of the molecules at the walls','2°','assumed','Typical for rubbed walls. Not published for watches',''],
+  ['Modelled on','Seiko M159 Quartz LC Chronograph, 1977','ours','A stopwatch of the right kind, with its technical guide','https://www.theseikoguy.com/movements/m159'],
   ['Voltage','3 V, one wire for each segment','derived','Separate wires: Seiko M159 guide, 1977. Watches doubled 1.5 V to 3 V','https://www.theseikoguy.com/movements/m159'],
+  ['Shared wires','on and off voltage for 2 or 3 groups','measured','Formula as in the PCF8562 driver data sheet. Seiko made panels with 3 groups for calculators from 1975 (Kahaku survey, section 3)',''],
   ['Rear glass','0.55 mm','derived','Hitachi patent US 4,540,242, if its sheets are equal','https://patents.google.com/patent/US4540242A'],
   ['Rear polarizer','0.20 mm','derived','Same patent. Citizen gives about 0.15 mm','https://patents.google.com/patent/US4540242A'],
   ['Glass and film refraction','1.52 and 1.50','assumed','Ordinary glass and film',''],
-  ['Polarizer colour and strength','Orient Display TP018','assumed','A modern neutral film. No 1980 spectrum was found, so real ink was probably paler','https://www.orientdisplay.com/wp-content/uploads/2022/10/TP.pdf'],
+  ['Polarizer colour and strength','Orient Display TP018','assumed','A modern neutral film. No 1980 spectrum was found, but the ink comes out close to the M159 photo','https://www.orientdisplay.com/wp-content/uploads/2022/10/TP.pdf'],
+  ['See-through electrodes','not visible','measured','In the M159-5039 photo, unlit segments cannot be told from the background','https://www.ebth.com/items/11711461-1977-seiko-digital-lcd-stainless-steel-chronograph-quartz-wristwatch'],
   ['Reflector','95.5%, evenly scattering','assumed','From the same modern film, and even scattering',''],
   ['Front reflection','4% of the room, lamp glare avoided','derived','Refraction of an untreated film',''],
   ['Shapes, layout and size','TEMPO-82, 52 mm wide','ours','What the screen shows is our choice',''],

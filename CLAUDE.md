@@ -91,7 +91,8 @@ Loaded on request:
 ## The reference LCD
 
 `reference/` is a separate page, opened by the LCD link beside DEBUG. It calculates how
-a watch-type LCD of about 1980 would show our content. It is for review and measuring,
+an LCD like that of the Seiko M159 chronograph (1977) would show our content. In a photo
+of a real one, unlit segments cannot be seen. It is for review and measuring,
 and is too heavy for the app: the app never loads its files, and they stay out of
 `assets` in `sw.js`. Bring a result into the app only as something ready-made, and only
 after a yes.

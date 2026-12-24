@@ -12,6 +12,13 @@ function viscosity({viscosity:table,celsius}){
   return Math.exp(my+slope*(1/(celsius+273.15)-mx));
 }
 const stiffness=c=>c.k11+(c.k33-2*c.k22)/4;
+// The steady voltage a segment feels when `ways` groups share the wires and take turns.
+// The usual levels: a half step for 2 groups, a third for 3.
+function shared(volts,ways){
+  if(ways===1)return {on:volts,off:0};
+  const step=1/ways,rest=(ways-1)*step*step;
+  return {on:volts*Math.sqrt((1+rest)/ways),off:volts*Math.sqrt(((1-2*step)**2+rest)/ways)};
+}
 const threshold=c=>Math.PI*Math.sqrt(stiffness(c)/(vacuum*(c.parallel-c.across)));
 
 // One segment's molecules, wall to wall: how far each layer is tipped and turned.
@@ -118,5 +125,5 @@ function through(s,dir,out=new Float64Array(dir.waves.length)){
   });
   return out;
 }
-return {cell,step,direction,through,threshold,viscosity,layers};
+return {cell,step,shared,direction,through,threshold,viscosity,layers};
 })();

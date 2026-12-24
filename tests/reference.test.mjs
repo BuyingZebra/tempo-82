@@ -51,3 +51,15 @@ test('reads best from 6 o\'clock',()=>{
   const dark=from=>Crystal.through(s,Crystal.direction(data,19,from)).reduce((a,b)=>a+b);
   assert.ok(dark(180)<dark(0));
 });
+test('shared wires give the voltages in the PCF8562 data sheet',()=>{
+  const near3=(a,b)=>assert.ok(Math.abs(a-b)<.001,a+' against '+b);
+  const two=Crystal.shared(1,2),three=Crystal.shared(1,3);
+  near3(two.on,.791);near3(two.off,.354);near3(three.on,.638);near3(three.off,.333);
+});
+test('the ink, before any glare, is at least as dark as in the M159 photo',()=>{
+  // Glare can only make it paler.
+  const s=Crystal.cell(data.crystal),dir=Crystal.direction(data,0,0);
+  const bright=()=>Crystal.through(s,dir).reduce((sum,v,i)=>sum+v*v*data.light.Y[i],0);
+  const paper=bright();hold(data.crystal,s,3,1000);
+  assert.ok(bright()/paper<1/17.8);
+});
