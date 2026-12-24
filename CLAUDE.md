@@ -3,6 +3,20 @@
 A 1982-style LCD stopwatch and workout trainer. Plain HTML, CSS and JavaScript,
 no build step, installed on an iPhone Home Screen and used offline.
 
+## Intent
+
+A stylized replacement for the phone's stopwatch and notes apps: preview the day's
+workout and track time. Keep it simple. Work in progress, and the receipt system
+will be redesigned.
+
+- One receipt for each day of the week, kept until that day comes around again.
+  There are no weeks to go back to and no history. Do not add session recording.
+- The app opens on today and never changes the day in the middle of a session.
+- Closing the app resets the stopwatch and rest timer, because the app cannot tell
+  anyone that they are still running. Being away for 3 hours counts as closing it
+  (`closeAfter`). A page reload keeps both timers.
+- Live Activities need a native app and may come later. Do not imitate them.
+
 ## Rules
 
 - Keep the look and behaviour exactly as they are unless the owner asks. When a
@@ -10,7 +24,9 @@ no build step, installed on an iPhone Home Screen and used offline.
 - Explain a proposed change in plain words and wait for a yes before building it.
   Keep replies short.
 - Never rename or reshape a `tempo82.*` storage key without carrying the old data
-  over. Real workout logs live there and there is no other copy.
+  over. Current receipts and the owner's edited routine live there, with no other
+  copy. Replaced receipts are purged at launch. Unreadable data is copied to
+  `tempo82.damaged.*` before anything may replace it.
 - Do not push to `main` or `gh-pages` without a yes. Both are live and are kept on
   the same commit.
 - Raise the number in `cacheName` in `sw.js` with every release, and list any new
@@ -19,7 +35,8 @@ no build step, installed on an iPhone Home Screen and used offline.
 ## Files
 
 - `index.html`: styles, stopwatch, LCD drawing
-- `training.js`: weekly plan, rest timer, workout log, swiping between screens
+- `training.js`: swiping between screens (set up first, so it always works), weekly
+  plan, rest timer, receipts
 - `receipt.js`, `receipt.css`: the paper slips (lap record, workout log)
 - `debug.js`: the DEBUG panel, loaded only when opened. It reads the stopwatch's
   global variables and replaces `paint` during a battery test, so update it when

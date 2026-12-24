@@ -721,15 +721,20 @@ function review(index,until){
 function announce(text){
   $('live').textContent=text;
 }
+// Session storage ends when the app is closed, so a forgotten stopwatch cannot
+// run for days. It only carries the stopwatch over a page reload.
 function storeState(){
   try{
     sessionStorage.setItem(key,JSON.stringify({ms:elapsed(performance.now()),stamp:Date.now(),running,splits,held,reviewIndex,returnAt}));
   }catch{}
 }
+// Being away this long counts as closing the app.
+const closeAfter=3*3600000;
 function restore(){
   try{
     const state=JSON.parse(sessionStorage.getItem(key));
-    if(!state||!Number.isFinite(state.ms)||state.ms<0||!Number.isFinite(state.stamp)||!Array.isArray(state.splits))return;
+    if(!state||!Number.isFinite(state.ms)||state.ms<0||!Number.isFinite(state.stamp)||Date.now()-state.stamp>=closeAfter||
+       !Array.isArray(state.splits)||!state.splits.every(Number.isFinite))return;
     running=state.running===true;
     base=state.ms+(running?Math.max(0,Date.now()-state.stamp):0);
     started=performance.now();
@@ -741,6 +746,32 @@ function restore(){
       review(state.reviewIndex,running?state.returnAt:0);
     }
   }catch{}
+}
+function clearTime(now){
+  endReview();held=false;running=false;base=0;started=now;splits=[];
+}
+// The live stopwatch is the truth. The page's own clock can stop while the phone
+// sleeps, so the time spent away is measured with the clock on the wall.
+let left=null;
+function leave(){
+  left??={ms:elapsed(performance.now()),stamp:Date.now()};
+  storeState();
+}
+function comeBack(){
+  if(!left)return;
+  const now=performance.now(),gone=Math.max(0,Date.now()-left.stamp),{ms}=left;
+  left=null;
+  if(gone>=closeAfter){
+    clearTime(now);
+    storeState();
+    window.dispatchEvent(new Event('tempo:reopen'));
+    return;
+  }
+  if(running){base=Math.max(elapsed(now),ms+gone);started=now}
+  if(reviewIndex>=0&&returnAt){
+    if(returnAt>Date.now())review(reviewIndex,returnAt);
+    else endReview();
+  }
 }
 function press(id,now){
   switch(id){
@@ -785,7 +816,7 @@ function press(id,now){
       break;
     case 'reset':
       if(running)return announce('Stop before resetting');
-      endReview();held=false;base=0;started=now;splits=[];
+      clearTime(now);
       announce('Reset');
       break;
   }
@@ -865,11 +896,11 @@ window.addEventListener('keydown',e=>{
     setTimeout(()=>b.classList.remove('down'),40);
   }
 });
-window.addEventListener('pagehide',storeState);
-window.addEventListener('pageshow',e=>{if(e.persisted){restore();refresh()}});
+window.addEventListener('pagehide',leave);
+window.addEventListener('pageshow',e=>{if(e.persisted){comeBack();refresh()}});
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){storeState();cancelAnimationFrame(frame)}
-  else{clocks.forEach(clock=>clock.layout());restore();refresh()}
+  if(document.hidden){leave();cancelAnimationFrame(frame)}
+  else{clocks.forEach(clock=>clock.layout());comeBack();refresh()}
 });
 restore();
 refresh();

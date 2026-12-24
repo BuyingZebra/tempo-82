@@ -1,54 +1,186 @@
 'use strict';
 (()=>{
-// Legacy signatures for saved-session migration only.
-// The log and the display read from the same exercise targets.
-const routines=[
-  ['SUNDAY','MOBILITY',[
-    ['Hip Circles','2 × 8/SIDE',30],['Wall Slides','2 × 10',30],
-    ['Bird Dog','3 × 8/SIDE',45],['Calf Stretch','2 × 30 S/SIDE',30]
-  ]],
-  ['MONDAY','FULL BODY STRENGTH',[
-    ['Back Squat','3 × 8 · 95 LB',120],['Bench Press','3 × 8 · 75 LB',120],
-    ['Single-Arm Row','3 × 10/SIDE · 20 LB',90],['Single-Leg RDL','3 × 8/SIDE · 15 LB',90],
-    ['Suitcase Carry','3 × 30 M/SIDE · 25 LB',60],['Pallof Press','3 × 10/SIDE · 15 LB',60]
-  ]],
-  ['TUESDAY','RUN INTERVALS',[
-    ['Warm-Up Walk','5 MIN',30],['Easy Jog','5 MIN',60],['Run Intervals','6 × 1 MIN',90],
-    ['Cool-Down Walk','5 MIN',30],['Calf Stretch','2 × 30 S/SIDE',30]
-  ]],
-  ['WEDNESDAY','UPPER BODY',[
-    ['Push-Ups','3 × 10',60],['Lat Pulldown','3 × 8',90],['Shoulder Press','3 × 8',90],
-    ['Seated Row','3 × 10',90],['Face Pull','3 × 12',60],['Biceps Curl','3 × 10',60],
-    ['Triceps Press','3 × 10',60],['Dead Hang','2 × 30 S',60]
-  ]],
-  ['THURSDAY','WALK AND STRETCH',[
-    ['Easy Walk','10 MIN',30],['Brisk Walk','20 MIN',60],['Hip Flexor Stretch','2 × 30 S/SIDE',30]
-  ]],
-  ['FRIDAY','LOWER BODY',[
-    ['Goblet Squat','4 × 8',90],['Hip Thrust','3 × 10',90],['Step-Up','3 × 8/SIDE',60],
-    ['Hamstring Curl','3 × 10',60],['Calf Raise','3 × 12',45],['Side Plank','3 × 30 S/SIDE',45],
-    ['Farmer Carry','3 × 30 M',90]
-  ]],
-  ['SATURDAY','CIRCUIT',[
-    ['Jump Rope','3 × 45 S',30],['Air Squat','3 × 12',30],['Push-Ups','3 × 10',30],
-    ['Reverse Lunge','3 × 8/SIDE',30],['Mountain Climbers','3 × 30 S',30],['Glute Bridge','3 × 12',30],
-    ['Bear Crawl','3 × 10 M',30],['Dead Bug','3 × 8/SIDE',30],['Plank','3 × 30 S',30],
-    ['Easy Walk','5 MIN',60]
-  ]]
-];
+// Swiping is set up before anything reads saved data, so it always works.
+// The training screen joins in once it has started.
+let trainer=null;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+// The scroll position is the only source of truth, including interrupted
+// smooth scrolls. Touch and trackpad motion belong entirely to the browser.
+const deck=$('deck');
+const panes=[$('face'),$('trainer')];
+const dots=[$('goChrono'),$('goTraining')];
+const extent=()=>deck.scrollWidth-deck.clientWidth;
+let mouse=null,blocked=false,settled=0,regain;
+function redrawClocks(){
+  if(!cardsMoving&&!slip.dialog.open)clocks.forEach(clock=>clock.layout());
+}
+
+function followScroll(){
+  const width=extent();
+  if(!width)return;
+  const x=deck.scrollLeft;
+  const next=x>=width/2?1:0;
+  // Allow for subpixel rounding at the two snap points.
+  const between=x>1&&x<width-1;
+  if(between&&!cardsMoving){
+    cardsMoving=true;
+    // Wake the other clock as soon as its card starts to appear.
+    if(page===0)trainer?.showRest();
+    else if(!frame)repaint();
+  }
+  if(next!==page){
+    panes[page].inert=true;
+    dots[page].removeAttribute('aria-current');
+    page=next;
+    panes[page].inert=false;
+    dots[page].setAttribute('aria-current','page');
+  }
+  if(between)return;
+  cardsMoving=false;
+  if(!mouse?.dragging)deck.classList.remove('dragging');
+  if(settled===page)return;
+  settled=page;
+  // A clock that was off screen may still share the glass's layer, so its ticks
+  // would repaint the glass. Drawn afresh once in view, it has its own again.
+  clearTimeout(regain);
+  regain=setTimeout(redrawClocks,150);
+  // Reset the scrolling exercise title only once the outgoing card is hidden.
+  trainer?.syncPanel();
+  if(page===0)refresh();
+}
+deck.addEventListener('scroll',followScroll,{passive:true});
+window.addEventListener('pageshow',followScroll);
+
+function selectPage(next){
+  deck.scrollTo({left:next*extent(),behavior:reduceMotion.matches?'instant':'smooth'});
+  // Also handle an instant jump or a drag that already reached its endpoint.
+  followScroll();
+}
+dots.forEach((dot,i)=>dot.onclick=()=>selectPage(i));
+window.addEventListener('keydown',event=>{
+  if(slip.dialog.open||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
+    event.preventDefault();
+    selectPage(event.key==='ArrowRight'?1:0);
+  }
+});
+
+// Mouse dragging needs explicit support. Temporarily free the native snap
+// points while the mouse is held, then scroll to the nearest page.
+deck.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  blocked=cardsMoving;
+  // Prepare an offscreen running clock before the first native scroll frame.
+  if(!cardsMoving){
+    if(page===0)trainer?.prepare();
+    if(page===1&&running)paint();
+  }
+  if(e.pointerType==='mouse'){
+    mouse={id:e.pointerId,x:e.clientX,y:e.clientY,origin:deck.scrollLeft,dragging:false};
+  }
+});
+window.addEventListener('pointermove',e=>{
+  if(!mouse||e.pointerId!==mouse.id||!e.buttons)return;
+  const dx=e.clientX-mouse.x;
+  if(!mouse.dragging){
+    if(Math.abs(dx)<8||Math.abs(dx)<=Math.abs(e.clientY-mouse.y))return;
+    blocked=mouse.dragging=true;
+    deck.setPointerCapture(e.pointerId);
+    deck.classList.add('dragging');
+  }
+  deck.scrollLeft=mouse.origin-dx;
+});
+function finishMouse(e){
+  if(!mouse||e&&e.pointerId!==mouse.id)return;
+  const drag=mouse;
+  mouse=null;
+  if(!drag.dragging)return;
+  if(e?.type==='pointerup')deck.scrollLeft=drag.origin+drag.x-e.clientX;
+  selectPage(deck.scrollLeft>=extent()/2?1:0);
+}
+window.addEventListener('pointerup',finishMouse);
+window.addEventListener('pointercancel',e=>{
+  if(e.isPrimary)blocked=true;
+  finishMouse(e);
+});
+window.addEventListener('blur',()=>finishMouse());
+
+// Suppress clicks after a swipe. Pointer feedback already ran on contact.
+deck.addEventListener('click',event=>{
+  if(event.detail&&(blocked||cardsMoving)){
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+  }
+  const key=event.target.closest('.small,.big');
+  if(!key||event.detail)return;
+  key.classList.add('held');
+  lift(key,40);
+},true);
+
 // Planned targets and performed sets are independent. Keep a dated snapshot
 // once training starts, so future edits never rewrite a session in progress.
 const {paper,el,group,txt,pair,rule,button,cmd,close,begin:printSlip,message,dateLabel}=slip;
+const storageFull='Storage full. Changes are temporary.';
+// Damaged text is copied before anything may replace it. If there is no room for
+// the copy, the original is locked instead.
+const locked=new Set();
+function rescue(key){
+  const copy='tempo82.damaged.'+key.replace('tempo82.','');
+  try{
+    const text=localStorage.getItem(key);
+    if(localStorage.getItem(copy)!==text)localStorage.setItem(copy,text);
+    locked.delete(key);
+  }catch{locked.add(key)}
+}
+const isRecord=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
 function read(key){
-  try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}
+  let text=null;
+  try{text=localStorage.getItem(key)}catch{}
+  if(text===null)return {};
+  try{
+    const value=JSON.parse(text);
+    if(isRecord(value))return value;
+  }catch{}
+  rescue(key);
+  return {};
 }
 function write(key,value){
-  try{localStorage.setItem(key,JSON.stringify(value));return true}
-  catch{
-    if(slip.dialog.open)message('Storage full. Changes are temporary.');
+  try{
+    if(locked.has(key))throw new Error('Damaged original not copied yet');
+    localStorage.setItem(key,JSON.stringify(value));
+    return true;
+  }catch{
+    if(slip.dialog.open)message(storageFull);
     else alert('Unable to save on this device. Changes are temporary.');
     return false;
   }
+}
+// The usable exercises of a saved list, or nothing when there are none.
+const isExercise=t=>isRecord(t)&&typeof t.title==='string'&&!!t.title.trim()&&
+  Number.isInteger(t.sets)&&t.sets>0&&t.sets<100&&[t.amount,t.rest,t.load??0].every(Number.isFinite)&&
+  typeof (t.unit??'')==='string'&&typeof (t.display??'')==='string';
+const isSet=s=>s===null||isRecord(s)&&Number.isFinite(s.amount)&&Number.isFinite(s.load);
+function usable(list,key){
+  if(list===undefined)return;
+  const rows=Array.isArray(list)?list.filter(isExercise):[];
+  let damaged=!rows.length||rows.length!==list.length;
+  for(const row of rows){
+    if(row.actual==null||Array.isArray(row.actual)&&row.actual.every(isSet))continue;
+    delete row.actual;
+    damaged=true;
+  }
+  if(damaged)rescue(key);
+  return rows.length?rows:undefined;
+}
+const position=(selected,list)=>Number.isInteger(selected)&&selected>=0&&selected<list.length?selected:0;
+const readReceipt=key=>{
+  const saved=read(key);
+  return {exercises:usable(saved.exercises,key),selected:saved.selected};
+};
+function readPlans(){
+  const saved=read(planKey);
+  return Object.fromEntries(dayNames.map(day=>[day,usable(saved[day],planKey)]).filter(([,plan])=>plan));
 }
 function target([title,dose,rest,display]){
   const [,sets='1',amount,unit='',side='',load='0']=dose.match(/^(?:(\d+) × )?(\d+)(?: (MIN|M|S))?(\/SIDE)?(?: · (\d+) LB)?$/);
@@ -98,34 +230,6 @@ function schedule(day){
   if(day==='SUNDAY')return ['REST',[{...target(['Rest Day','1',15]),checkOnly:true}]];
   return day==='SATURDAY'?['PARE SESSION A',intervals(true)]:['PARE SESSION B',intervals(false)];
 }
-// Recognize earlier built-in schedules only. Keep a local copy of old records,
-// including removed tasks, and carry performed sets into the matching rows.
-function migrateTasks(list,fresh,day,oldRows,key,record){
-  if(!Array.isArray(list)||!list.length||list[0].routineVersion===41)return;
-  const known=new Set([...oldRows,...fresh].map(t=>t.title));
-  const prior=t=>known.has(t.title)||t.title==='Mobility'||t.title==='Single-Arm Dumbbell Press'||
-    /^Daily (Push-Ups|Dead Bugs|Front Falls|Back Falls|Burpees)$/.test(t.title)||
-    (['TUESDAY','SATURDAY'].includes(day)&&/^(Warm-Up 6.5 MPH|Run |Walk |R[123]\/3 |Cooldown)/.test(t.title));
-  if(!list.every(prior)||!write('tempo82.backup.v40.'+key,record||list))return;
-  return fresh.map(ex=>{
-    const next={...ex};
-    if(!record)return next;
-    const names={'Single-Arm DB Row':'Single-Arm Row','Warm-Up Run 6.5 MPH':'Warm-Up 6.5 MPH',
-      'Cooldown Walk':'Cooldown','Bike or Stair Machine Hard':'Bike or Stairs Hard'};
-    const title=names[ex.title]||ex.title;
-    const matches=list.filter(t=>t.title===ex.title||t.title===title||
-      (ex.title.startsWith('Intervals ')?/^Run [0-9]+\//.test(t.title):
-       /^R[123]\/3 /.test(t.title)&&t.title.slice(5)===title));
-    if(matches.length){
-      next.done=matches.length===ex.sets||matches.length===1&&!/^(Run [0-9]+\/|R[123]\/3 )/.test(matches[0].title)
-        ?matches.every(t=>!!t.done):false;
-      if(matches.some(t=>t.actual?.length)){
-        next.actual=matches.length===1?matches[0].actual:matches.map(t=>t.actual?.[0]??null);
-      }
-    }
-    return next;
-  });
-}
 const mmss=n=>pad(Math.floor(n/60))+':'+pad(n%60);
 // Keep stored routine details intact while displaying only the task quantities.
 function amountLabel({unit},reps='REPS'){
@@ -135,59 +239,60 @@ const prescription=t=>t.checkOnly?'':(t.sets>1?t.sets+' X ':'')+(t.display||t.am
 const loadText=t=>t.load?t.load+' LB':'';
 const dateKey=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
 const planKey='tempo82.plans.v1';
-const plans=read(planKey);
-const legacy=read('tempo82.training.v1');
-const weekStart=new Date();
-weekStart.setHours(12,0,0,0);
-weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);
-const week=routines.map(([day,name,items],index)=>{
-  const date=new Date(weekStart);
-  date.setDate(date.getDate()+(index+6)%7);
-  const storage='tempo82.log.'+dateKey(date);
-  const cached=read(storage);
-  const old=read('tempo82.migrated.v1')[day]?{}:legacy[day]||{};
-  const [session,defaults]=schedule(day);
+const dayNames=['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
+let plans=readPlans();
+// Each day of the week has one receipt. It stays until that day comes around
+// again, so it is filed under the latest such date, today included.
+function receiptDate(index){
+  const date=new Date();
+  date.setHours(12,0,0,0);
+  date.setDate(date.getDate()-(date.getDay()-index+7)%7);
+  return date;
+}
+const receiptKey=date=>'tempo82.log.'+dateKey(date);
+function openDay(index){
+  const day=dayNames[index],date=receiptDate(index),storage=receiptKey(date);
+  const [name,defaults]=schedule(day);
   defaults.forEach(ex=>ex.routineVersion=41);
-  const oldRows=items.map(target);
-  const revised=migrateTasks(plans[day],defaults,day,oldRows,day);
-  if(revised&&write(planKey,{...plans,[day]:revised}))plans[day]=revised;
-  const corrected=migrateTasks(cached.exercises,defaults,day,oldRows,storage,cached);
-  if(corrected){
-    const title=cached.exercises[cached.selected]?.title;
-    const selected=Math.max(0,corrected.findIndex(ex=>ex.title===title));
-    const updated={...cached,exercises:corrected,selected};
-    if(write(storage,updated))Object.assign(cached,updated);
-  }
-  name=session;
   const plan=plans[day]||defaults;
-  const exercises=cached.exercises||plan.map(t=>({...t,done:!!old.done?.includes(t.title)}));
-  const selected=cached.selected??Math.max(0,exercises.findIndex(ex=>ex.title===old.selected));
-  const workout={day,date,name,plan,storage,exercises,selected,scroll:0};
-  if(old.selected||old.done?.length){
-    if(write(storage,{exercises,selected}))write('tempo82.migrated.v1',{...read('tempo82.migrated.v1'),[day]:true});
-  }
-  return workout;
-});
+  const saved=readReceipt(storage);
+  const exercises=saved.exercises||plan.map(t=>({...t,done:false}));
+  return {day,date,name,plan,storage,exercises,selected:position(saved.selected,exercises),unsaved:false};
+}
+// There is no history. Drop replaced receipts and records of early versions.
+function purge(){
+  try{
+    const oldest=receiptKey(receiptDate((new Date().getDay()+1)%7));
+    for(const name of Object.keys(localStorage)){
+      if(/^tempo82\.log\.\d{4}-\d\d-\d\d$/.test(name)&&name<oldest||
+         /^tempo82\.(training\.v1$|migrated\.v1$|backup\.v40\.)/.test(name))localStorage.removeItem(name);
+    }
+  }catch{}
+}
+purge();
+let week=dayNames.map((_,index)=>openDay(index));
 let day=new Date().getDay();
 const current=()=>week[day];
 const active=()=>current().exercises[current().selected];
 // A second open copy may have logged other sets since the last render.
 // Selection alone must never replace performed sets or completion flags.
+// After a failed save, or if the lists differ, this copy's own list counts.
 function save(index=-1,actual=false,rest=false){
-  const {storage,selected,exercises}=current();
-  const saved=read(storage);
-  const latest=saved.exercises||exercises;
+  const workout=current(),{storage,selected,exercises}=workout;
+  const saved=workout.unsaved?null:readReceipt(storage).exercises;
+  const matches=saved?.length===exercises.length&&saved.every((t,i)=>t.title===exercises[i].title);
+  const latest=matches?saved:exercises;
   if(index>=0){
     latest[index].done=exercises[index].done;
     if(actual)latest[index].actual=exercises[index].actual;
     if(rest)latest[index].rest=exercises[index].rest;
   }
   for(const [i,item] of latest.entries()){
-    if(!exercises[i])continue;
     exercises[i].done=item.done;
     exercises[i].actual=item.actual;
   }
-  return write(storage,{selected,exercises:latest});
+  workout.unsaved=!write(storage,{selected,exercises:latest});
+  return !workout.unsaved;
 }
 // The rest display shares the lap display's exact cells, marks and viewBox.
 const restFace=$('restReadout');
@@ -256,7 +361,6 @@ function wrapTitle(text){
   return [...lines,line];
 }
 const nameKey=$('workoutName');
-const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let nameStep;
 function showTitle(){
   clearTimeout(nameStep);
@@ -291,6 +395,23 @@ alarmToggle.onclick=()=>{
   syncAlarm();
 };
 let remaining=0, deadline=0, wake, configured=0;
+// A page reload keeps a running rest. Closing the app does not.
+const restKey='tempo82.rest.v1';
+let storedDeadline=null;
+function storeRest(){
+  if(storedDeadline===deadline)return;
+  storedDeadline=deadline;
+  try{
+    if(deadline)sessionStorage.setItem(restKey,JSON.stringify({deadline,day}));
+    else sessionStorage.removeItem(restKey);
+  }catch{}
+}
+function savedRest(){
+  try{
+    const rest=JSON.parse(sessionStorage.getItem(restKey)),left=rest?.deadline-Date.now();
+    if(left>0&&left<=5999000&&week[rest.day])return rest;
+  }catch{}
+}
 const restToggle=$('restToggle');
 let spokenSecond=-1;
 const timeLeft=()=>deadline?Math.max(0,deadline-Date.now()):remaining;
@@ -314,6 +435,7 @@ function showRest(){
     deadline=remaining=0;
     $('trainingNotice').textContent='Rest complete';
   }
+  storeRest();
   const cs=Math.ceil(ms/10);
   restClock.write(cs);
   // Spoken labels follow whole seconds while counting, as on the stopwatch.
@@ -371,7 +493,7 @@ function saveRest(rest){
   const workout=current(),index=workout.selected,ex=active();
   ex.rest=rest;
   if(!save(index,false,true))return;
-  const latest=read(planKey);
+  const latest=readPlans();
   const plan=(latest[workout.day]||workout.plan).slice();
   const pos=plan.findIndex(t=>t.title===ex.title);
   if(pos<0)return;
@@ -408,6 +530,8 @@ function displayDay(reset=true){
 }
 function changeDay(delta){
   day=(day+delta+week.length)%week.length;
+  // After midnight, the new day's receipt must be a fresh one.
+  if(current().storage!==receiptKey(receiptDate(day)))week[day]=openDay(day);
   displayDay();
 }
 function select(index){
@@ -439,7 +563,23 @@ $('nextExercise').onclick=()=>{
   select((current().selected+1)%current().exercises.length);
   save();
 };
+const resumed=savedRest();
+if(resumed)day=resumed.day;
 displayDay();
+if(resumed){
+  deadline=resumed.deadline;
+  showRest();
+}
+trainer={showRest,syncPanel,prepare(){if(deadline)showRest()}};
+// Back after hours away: today's receipt, and no timer. An open receipt is put away.
+window.addEventListener('tempo:reopen',()=>{
+  if(paper.oninput)close();
+  purge();
+  plans=readPlans();
+  week=dayNames.map((_,index)=>openDay(index));
+  day=new Date().getDay();
+  displayDay();
+});
 
 // Use real fields, keeping the bracket characters and all values on the
 // printer's character grid. Inputs use the phone's numeric keypad.
@@ -523,6 +663,7 @@ function log(open=-1,focus=-1){
     if(block.offsetTop+block.offsetHeight>paper.scrollTop+paper.clientHeight||top<paper.scrollTop)
       paper.scrollTop=top;
   }
+  if(workout.unsaved)message(storageFull);
 }
 function setEditor(ex,i){
   const go=cmd('Go',()=>{if(allowExit())close()});
@@ -549,7 +690,7 @@ function setEditor(ex,i){
 }
 function editPlan(index){
   const workout=current();
-  const t=(read(planKey)[workout.day]||workout.plan)[index];
+  const t=(readPlans()[workout.day]||workout.plan)[index];
   printSlip('Edit routine',workout.day,pad(index+1)+' / '+pad(workout.plan.length),allowExit);
   track();
   const prev=button('[<]',()=>{if(allowExit())editPlan(index-1)});
@@ -583,7 +724,7 @@ function editPlan(index){
     group('commands',cmd('Cancel',()=>log()),cmd('Save plan',()=>validate(()=>{
       const updated={...t,sets:sets?.read()??t.sets,amount:amount?.read()??t.amount,load:load?.read()??0,rest:rest.read()};
       if(updated.amount!==t.amount)delete updated.display;
-      const latest=read(planKey);
+      const latest=readPlans();
       const plan=(latest[workout.day]||workout.plan).slice();
       plan[index]=updated;
       save();
@@ -595,126 +736,13 @@ function editPlan(index){
 }
 $('openLog').onclick=()=>{
   const workout=current();
-  const update=read(workout.storage);
-  if(update.exercises){
-    workout.exercises=update.exercises;
+  const saved=workout.unsaved?null:readReceipt(workout.storage).exercises;
+  if(saved){
+    workout.exercises=saved;
+    if(!active()){workout.selected=0;displayDay(false)}
   }
   log();
   clearTimeout(nameStep);
 };
 slip.dialog.addEventListener('close',()=>{if(!slip.dialog.open){paper.oninput=null;dirty=false;syncPanel();clearTimeout(regain);regain=setTimeout(redrawClocks,150)}});
-
-// The scroll position is the only source of truth, including interrupted
-// smooth scrolls. Touch and trackpad motion belong entirely to the browser.
-const deck=$('deck');
-const panes=[$('face'),$('trainer')];
-const dots=[$('goChrono'),$('goTraining')];
-const extent=()=>deck.scrollWidth-deck.clientWidth;
-let mouse=null,blocked=false,settled=0,regain;
-function redrawClocks(){
-  if(!cardsMoving&&!slip.dialog.open)clocks.forEach(clock=>clock.layout());
-}
-
-function followScroll(){
-  const width=extent();
-  if(!width)return;
-  const x=deck.scrollLeft;
-  const next=x>=width/2?1:0;
-  // Allow for subpixel rounding at the two snap points.
-  const between=x>1&&x<width-1;
-  if(between&&!cardsMoving){
-    cardsMoving=true;
-    // Wake the other clock as soon as its card starts to appear.
-    if(page===0)showRest();
-    else if(!frame)repaint();
-  }
-  if(next!==page){
-    panes[page].inert=true;
-    dots[page].removeAttribute('aria-current');
-    page=next;
-    panes[page].inert=false;
-    dots[page].setAttribute('aria-current','page');
-  }
-  if(between)return;
-  cardsMoving=false;
-  if(!mouse?.dragging)deck.classList.remove('dragging');
-  if(settled===page)return;
-  settled=page;
-  // A clock that was off screen may still share the glass's layer, so its ticks
-  // would repaint the glass. Drawn afresh once in view, it has its own again.
-  clearTimeout(regain);
-  regain=setTimeout(redrawClocks,150);
-  // Reset the scrolling exercise title only once the outgoing card is hidden.
-  syncPanel();
-  if(page===0)refresh();
-}
-deck.addEventListener('scroll',followScroll,{passive:true});
-window.addEventListener('pageshow',followScroll);
-
-function selectPage(next){
-  deck.scrollTo({left:next*extent(),behavior:reduceMotion.matches?'instant':'smooth'});
-  // Also handle an instant jump or a drag that already reached its endpoint.
-  followScroll();
-}
-dots.forEach((dot,i)=>dot.onclick=()=>selectPage(i));
-window.addEventListener('keydown',event=>{
-  if(slip.dialog.open||event.altKey||event.ctrlKey||event.metaKey)return;
-  if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
-    event.preventDefault();
-    selectPage(event.key==='ArrowRight'?1:0);
-  }
-});
-
-// Mouse dragging needs explicit support. Temporarily free the native snap
-// points while the mouse is held, then scroll to the nearest page.
-deck.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button!==0)return;
-  blocked=cardsMoving;
-  // Prepare an offscreen running clock before the first native scroll frame.
-  if(!cardsMoving){
-    if(page===0&&deadline)showRest();
-    if(page===1&&running)paint();
-  }
-  if(e.pointerType==='mouse'){
-    mouse={id:e.pointerId,x:e.clientX,y:e.clientY,origin:deck.scrollLeft,dragging:false};
-  }
-});
-window.addEventListener('pointermove',e=>{
-  if(!mouse||e.pointerId!==mouse.id||!e.buttons)return;
-  const dx=e.clientX-mouse.x;
-  if(!mouse.dragging){
-    if(Math.abs(dx)<8||Math.abs(dx)<=Math.abs(e.clientY-mouse.y))return;
-    blocked=mouse.dragging=true;
-    deck.setPointerCapture(e.pointerId);
-    deck.classList.add('dragging');
-  }
-  deck.scrollLeft=mouse.origin-dx;
-});
-function finishMouse(e){
-  if(!mouse||e&&e.pointerId!==mouse.id)return;
-  const drag=mouse;
-  mouse=null;
-  if(!drag.dragging)return;
-  if(e?.type==='pointerup')deck.scrollLeft=drag.origin+drag.x-e.clientX;
-  selectPage(deck.scrollLeft>=extent()/2?1:0);
-}
-window.addEventListener('pointerup',finishMouse);
-window.addEventListener('pointercancel',e=>{
-  if(e.isPrimary)blocked=true;
-  finishMouse(e);
-});
-window.addEventListener('blur',()=>finishMouse());
-
-// Suppress clicks after a swipe. Pointer feedback already ran on contact.
-deck.addEventListener('click',event=>{
-  if(event.detail&&(blocked||cardsMoving)){
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    return;
-  }
-  const key=event.target.closest('.small,.big');
-  if(!key||event.detail)return;
-  key.classList.add('held');
-  lift(key,40);
-},true);
 })();

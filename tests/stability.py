@@ -1,9 +1,12 @@
-"""Stability checks for TEMPO-82. Each check reproduces one finding in AUDIT.md.
+"""Stability checks for TEMPO-82. Numbered checks come from AUDIT.md, the rest from
+the owner's rules in CLAUDE.md.
 
   pip install playwright && playwright install chromium
   python3 tests/stability.py            (run from the repository root)
 
-PASS means the app behaves as wanted. On version 49 the numbered checks FAIL.
+PASS means the app behaves as wanted.
+S1 was turned around on the owner's decision: closing the app resets the timers.
+S2 now changes the date while the app is away, as happens on a phone.
 """
 import functools, http.server, threading, pathlib, datetime
 from playwright.sync_api import sync_playwright
@@ -36,10 +39,27 @@ def opened(ctx):
     g = page_of(ctx); g.goto(URL); g.wait_for_timeout(500); return g
 def total(g): return g.evaluate('hundredths(performance.now())/100')
 
+FULL = "()=>{Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')}}"
+WED = datetime.datetime(2026, 12, 23, 18, 0)
+def at(ctx, when):
+    g = page_of(ctx); g.clock.install(time=when); g.goto(URL); g.clock.run_for(500); return g
+def away(g, when):
+    g.evaluate(HIDE, True); g.clock.set_fixed_time(when); g.evaluate(HIDE, False); g.clock.run_for(500)
+def press(g, text): g.evaluate("t=>[...document.querySelectorAll('#paper button')].find(b=>b.textContent.includes(t)).click()", text)
+def log_sets(g, *rows):
+    g.evaluate("$('openLog').click()")
+    for i in rows: g.evaluate("i=>document.querySelectorAll('.pick')[i].click()", i); press(g, 'Log sets')
+def marks(g): return g.evaluate("[...document.querySelectorAll('.mark')].map(m=>m.textContent==='[X]'?'X':'-').join('')")
+def reopened(g): g.evaluate("$('openLog').click()"); m = marks(g); press(g, 'Close'); return m
+def day(g): return g.evaluate("$('weekday').textContent")
+def logs(g): return g.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('tempo82.log.')).sort()")
+
 def relaunch(ctx):
-    g = opened(ctx); g.click('#start'); g.wait_for_timeout(900); g.click('#split'); g.close()
-    h = opened(ctx)                      # same storage, new session: iOS closing the app
-    return total(h) > .8 and h.evaluate('splits.length') == 1, f"after relaunch: {total(h):.2f} s, {h.evaluate('splits.length')} laps"
+    g = opened(ctx); g.click('#start'); g.wait_for_timeout(900); g.click('#split')
+    g.evaluate("for(let i=0;i<4;i++)$('restPlus').click();$('restToggle').click()"); log_sets(g, 0); g.close()
+    h = opened(ctx)                      # same storage, new session: the app was closed
+    rest = h.get_attribute('#restToggle', 'aria-label'); m = reopened(h)
+    return total(h) == 0 and h.evaluate('splits.length') == 0 and rest == 'Start rest' and m[0] == 'X', f'after relaunch: {total(h):.2f} s, rest key: {rest}, receipt {m}'
 
 def stale(ctx):
     g = opened(ctx)
@@ -50,13 +70,74 @@ def stale(ctx):
     return total(g) >= before, f'{before:.2f} s before switching apps, {total(g):.2f} s after'
 
 def rollover(ctx):
-    g = page_of(ctx); start = datetime.datetime(2026, 12, 23, 18, 0)
-    g.clock.install(time=start); g.goto(URL); g.clock.run_for(500)
-    g.clock.set_fixed_time(start + datetime.timedelta(days=7))
-    g.evaluate(HIDE, True); g.evaluate(HIDE, False); g.clock.run_for(500)
-    g.evaluate("document.querySelector('#nextExercise').click()")
-    keys = g.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('tempo82.log.'))")
-    return keys == ['tempo82.log.2026-12-30'], f'opened Dec 23, used Dec 30, saved to {keys}'
+    g = at(ctx, WED); log_sets(g, 0); press(g, 'Close')
+    away(g, WED + datetime.timedelta(days=7)); m = reopened(g)
+    g.evaluate("document.querySelector('#nextExercise').click()"); keys = logs(g)
+    return keys == ['tempo82.log.2026-12-30'] and 'X' not in m, f'used Dec 23 and Dec 30, receipts {keys}, Dec 30 starts as {m}'
+
+def cycle(ctx):
+    g = at(ctx, WED); log_sets(g, 0); press(g, 'Close'); g.close()
+    h = at(ctx, WED + datetime.timedelta(days=6, hours=2)); first = day(h)
+    h.evaluate("$('dayPlus').click()"); a, m = day(h), reopened(h); h.close()
+    k = at(ctx, WED + datetime.timedelta(days=7)); b, n = day(k), reopened(k)
+    return (first, a, b) == ('TUE', 'WED', 'WED') and m[0] == 'X' and 'X' not in n, f'Tuesday shows {a} {m}, next Wednesday {n}'
+
+def midnight(ctx):
+    g = at(ctx, WED.replace(hour=23, minute=57)); g.click('#start'); log_sets(g, 0); press(g, 'Close')
+    away(g, datetime.datetime(2026, 12, 24, 0, 20)); stays, t1 = day(g), total(g); log_sets(g, 1); m = marks(g); press(g, 'Close')
+    away(g, datetime.datetime(2026, 12, 24, 7, 0)); later, t2 = day(g), total(g)
+    return stays == 'WED' and m[:2] == 'XX' and 1370 < t1 < 1400 and later == 'THU' and t2 == 0, f'00:20 {stays} {m} {t1:.0f} s, 07:00 {later} {t2:.0f} s'
+
+def full(ctx):
+    g = at(ctx, WED); g.evaluate("$('nextExercise').click()"); g.evaluate(FULL); log_sets(g, 0, 1)
+    m, said = marks(g), g.evaluate("document.querySelector('.message')?.textContent"); press(g, 'Close'); again = reopened(g)
+    return m[:2] == 'XX' and again == m and 'Storage full' in (said or ''), f'{m}, reopened {again}, message: {said}'
+
+def shorter(ctx):
+    g = at(ctx, WED); g.evaluate("$('nextExercise').click();$('openLog').click()")
+    g.evaluate("()=>{const k='tempo82.log.2026-12-23',o=JSON.parse(localStorage[k]);o.exercises.length=2;localStorage[k]=JSON.stringify(o)}")
+    g.evaluate("document.querySelectorAll('.mark')[5].click()")
+    return not g.faults and marks(g)[5] == 'X', f'{marks(g)}, errors: {g.faults[:1]}'
+
+def shapes(ctx):
+    good = '{"title":"Good Row","sets":2,"amount":5,"unit":"","side":"","load":10,"rest":60}'
+    log, plans = 'tempo82.log.2026-12-23', 'tempo82.plans.v1'
+    cases = [(log, v) for v in ['{"exercises":[null]}', '{"exercises":{"a":1}}', '5', '{"exercises":[{"title":5,"sets":1}]}', '{"exercises":[%s,{"title":"X"}],"selected":1}' % good,
+             '{"exercises":[%s]}' % good.replace('"rest"', '"actual":[7],"rest"')]] + [(plans, v) for v in ['{"WEDNESDAY":[]}', '{"WEDNESDAY":[null]}', '{"WEDNESDAY":"x"}', '{"WEDNESDAY":[%s,null]}' % good]]
+    bad = []
+    for key, value in cases:
+        g = at(ctx, WED); g.evaluate("([k,v])=>{localStorage.clear();localStorage[k]=v}", [key, value]); g.close()
+        g = at(ctx, WED); reopened(g); g.evaluate("$('restPlus').click()")
+        g.evaluate("$('openLog').click();document.querySelectorAll('.pick')[0].click()")
+        copy = g.evaluate("k=>localStorage['tempo82.damaged.'+k.slice(8)]", key)
+        kept = 'Good Row' not in value or 'Good Row' in g.text_content('#paper')
+        if g.faults or copy != value or not kept: bad.append((value, g.faults[:1], copy == value, kept))
+        g.close()
+    return not bad, f'{len(cases)} kinds of damage, problems: {bad}'
+
+def swiping(ctx):
+    g = page_of(ctx); g.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})"); g.goto(URL); g.wait_for_timeout(500)
+    g.evaluate("$('goTraining').click()"); g.wait_for_timeout(900); first = g.evaluate('page')
+    h = page_of(ctx); h.add_init_script("String.prototype.match=()=>{throw new Error('broken')}")  # only the plan uses match at launch
+    h.goto(URL); h.wait_for_timeout(500); h.evaluate("$('goTraining').click()"); h.wait_for_timeout(900); second = h.evaluate('page')
+    h.evaluate("$('goChrono').click()"); h.wait_for_timeout(900)
+    return (first, second, h.evaluate('page'), len(h.faults)) == (1, 1, 0, 1), f'storage blocked: page {first}, training broken: page {second} and back, {h.faults}'
+
+def version49(ctx):
+    row = lambda title, **k: {'title': title, 'sets': 4, 'amount': 5, 'unit': '', 'side': '', 'load': 140, 'rest': 150, 'routineVersion': 41, 'done': False, **k}
+    log = {'selected': 1, 'exercises': [row('Back Squat', done=True, actual=[{'amount': 5, 'load': 142.5}] * 3 + [None]), row('Bench Press')]}
+    plan = {'MONDAY': [row('Back Squat', load=155), row('Bench Press')]}
+    old = {'tempo82.log.2026-12-21': log, 'tempo82.log.2026-12-14': log, 'tempo82.log.2026-12-26': log, 'tempo82.plans.v1': plan,
+           'tempo82.training.v1': {'MONDAY': {'done': []}}, 'tempo82.migrated.v1': {'MONDAY': True}, 'tempo82.backup.v40.MONDAY': [], 'tempo82.visualAlarm.v1': {'enabled': False}, 'other.app': {}}
+    g = at(ctx, WED); g.evaluate("o=>{localStorage.clear();for(const k in o)localStorage[k]=JSON.stringify(o[k])}", old); g.close()
+    g = at(ctx, WED); left = g.evaluate("Object.fromEntries(Object.entries(localStorage).map(([k,v])=>[k,JSON.parse(v)]))")
+    g.evaluate("$('dayMinus').click();$('dayMinus').click()"); d, name = day(g), g.get_attribute('#workoutName', 'aria-label')
+    g.evaluate("$('openLog').click();document.querySelectorAll('.pick')[0].click()"); m = marks(g)
+    sets = g.evaluate("[...document.querySelectorAll('#paper input')].map(i=>i.value)"); press(g, 'Edit routine'); load = g.input_value('[aria-label="Load LB"]')
+    keep = {k: old[k] for k in ('tempo82.log.2026-12-21', 'tempo82.log.2026-12-26', 'tempo82.plans.v1', 'tempo82.visualAlarm.v1', 'other.app')}
+    alarm = g.get_attribute('#alarmToggle', 'aria-pressed')
+    ok = left == keep and (d, name, m, load, alarm) == ('MON', 'BENCH PRESS', 'X-', '155', 'false') and sets[:2] == ['5', '142.5'] and not g.faults
+    return ok, f'{d} {name} {m} sets {sets[:2]} planned load {load}, kept {sorted(left)}'
 
 def damaged(value):
     def run(ctx):
@@ -92,12 +173,19 @@ def normal(ctx):
 with sync_playwright() as p:
     browser = launch(p)
     check('basic use has no errors', normal)
-    check('S1 stopwatch survives the app being closed', relaunch)
-    check('S2 an app left open moves to the new week', rollover)
+    check('S1 closing the app resets the timers and keeps the receipt', relaunch)
+    check('S2 an app left open for a week starts a fresh receipt', rollover)
     check('S3 a failed save never rewinds the stopwatch', stale)
     check('S4a an empty saved workout does not break training', damaged('{"exercises":[]}'))
     check('S4b a bad saved position does not break training', damaged('{"selected":99}'))
     check('S5 a damaged plan is kept, not overwritten', unreadable)
     check('S6 a running rest survives a reload', rest)
+    check('S7 a shorter list saved by another copy does no harm', shorter)
+    check('a receipt stays until its day comes around again', cycle)
+    check('a workout past midnight stays on its day, hours away reopens on today', midnight)
+    check('a failed save keeps logged sets and says so', full)
+    check('other damaged records: training opens, a copy is kept', shapes)
+    check('swiping works even when training cannot start', swiping)
+    check('version 49 data opens, only replaced records are purged', version49)
     browser.close()
 print(f'{sum(results)} of {len(results)} pass')

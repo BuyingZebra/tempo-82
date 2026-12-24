@@ -6,6 +6,16 @@ The timing code, the drawing code and the paper slips are in good shape. The wea
 spot is saved data: several ordinary situations can lose or misplace a workout.
 Fix those first. The app is already fast enough that speed work is secondary.
 
+## Status in version 50
+
+- S2 to S7 are fixed. S1 was turned around by the owner: closing the app resets the
+  timers on purpose. Question 1 is answered by that.
+- Also fixed, missed by this audit: a failed save silently unticked logged sets.
+- Receipts are now one for each day of the week, without history, so S8 matters
+  less. C4 is done: early versions' records are purged and their code is gone.
+
+The findings below describe version 49.
+
 ## Stability
 
 Every item here was reproduced in Chrome by `tests/stability.py`, which should end

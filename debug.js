@@ -198,9 +198,10 @@ const debug=(()=>{
       const name=localStorage.key(i),value=localStorage.getItem(name);
       if(!name.startsWith('tempo82.'))continue;
       bytes+=2*(name.length+value.length);
+      if(name.startsWith('tempo82.damaged.')){issues.push('DAMAGED COPY KEPT '+name);continue}
       let data;
       try{data=JSON.parse(value)}catch{issues.push('UNREADABLE '+name);continue}
-      const rows=name==='tempo82.plans.v1'?Object.values(data||{}).flat():data?.exercises||[];
+      const rows=name==='tempo82.plans.v1'?Object.values(data||{}).flat():[data?.exercises||[]].flat();
       const lost=new Set(rows.flatMap(t=>[...String(t?.title||'').toUpperCase()].filter(c=>c!==' '&&!glyphs[c])));
       if(lost.size)issues.push('LCD CANNOT DRAW '+[...lost].join(' '));
     }
