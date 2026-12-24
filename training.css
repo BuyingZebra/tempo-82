@@ -36,7 +36,7 @@ main{overscroll-behavior-x:none}
 #restCaption{position:relative;left:-18px;top:8px;width:280px;height:140px;display:flex;align-items:center;
  justify-content:center;padding-right:125px;color:#bdc9ab;font:700 36px var(--legends);letter-spacing:.05em;
  background:var(--lcd);border-radius:0 0 12px 12px}
-#trainer #restReadout{margin-left:auto;filter:var(--projection)}
+#trainer #restReadout{margin-left:auto}
 #alarmToggle{position:absolute;top:444px;left:175px;background:#bdc9ab;width:108px;height:108px;border-radius:12px;color:var(--lcd)}
 #alarmToggle::before{content:"";position:absolute;inset:-8px}
 #alarmToggle[aria-pressed=false] #alarmIcon{opacity:var(--off)}

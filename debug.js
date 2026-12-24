@@ -360,6 +360,7 @@ const debug=(()=>{
     session={at:Date.now(),off,start:start?.level??typed,auto:!!start,charging:!!start?.charging,gone:0,hidden:0,blocks:[],taps:[],awake:'NO'};
     session.style=el('style','',trials[off]);
     document.head.append(session.style);
+    redraw();
     const refreshTime=await refreshGap();
     if(!session)return;
     session.refresh=refreshTime;
@@ -418,7 +419,7 @@ const debug=(()=>{
     document.removeEventListener('visibilitychange',visibility,true);
     window.removeEventListener('pointerdown',tap,{capture:true});
     session.lock?.release().catch(()=>{});
-    trigger.textContent='DEBUG';trigger.removeAttribute('aria-label');session.style.remove();
+    trigger.textContent='DEBUG';trigger.removeAttribute('aria-label');session.style.remove();redraw();
     const typed=session.start!=null&&!session.auto;
     session=null;
     uninstall();
@@ -445,17 +446,18 @@ const debug=(()=>{
   // ---- Hands-free battery test --------------------------------------------
   // Each part runs untouched for ten minutes. The screen is then allowed to
   // sleep, so the level holds until it is read. Finished parts are kept.
-  const partTime=600000, progressKey='tempo82.debug.battery';
+  const partTime=600000, progressKey='tempo82.debug.battery2';
   const parts=[
-    {name:'STOPWATCH STOPPED',run:false,off:'NONE'},
-    {name:'STOPWATCH RUNNING',run:true,off:'NONE'},
-    {name:'RUNNING, NO LCD SHADOWS',run:true,off:'LCD SHADOWS'}
+    {name:'STOPWATCH RUNNING',off:'NONE'},
+    {name:'RUNNING AT HALF RATE',off:'NONE',half:true}
   ];
   const progress=()=>{try{return JSON.parse(localStorage.getItem(progressKey))}catch{return null}};
   const saveProgress=value=>{
     try{value?localStorage.setItem(progressKey,JSON.stringify(value)):localStorage.removeItem(progressKey)}catch{}
   };
   let stopPart=null;
+  // Clock pictures hold their own shadow, so a trial has to redraw them.
+  const redraw=()=>clocks.forEach(clock=>clock.layout());
   function batteryTest(note=''){
     let state=progress();
     if(!state||Date.now()-state.at>86400000)state={kind:'battery',at:Date.now(),done:[],pending:null};
@@ -478,6 +480,11 @@ const debug=(()=>{
     const before={page,base,splits,held,reviewIndex};
     const style=el('style','',trials[part.off]);
     document.head.append(style);
+    redraw();
+    // The half-rate part skips every second repaint. Timing is not affected.
+    const fullPaint=paint;
+    let odd=false;
+    if(part.half)paint=now=>{if(odd=!odd)fullPaint(now)};
     trigger.textContent='STOP';
     // Accidental touches are ignored. Only STOP ends the part early.
     const guard=event=>{
@@ -506,7 +513,7 @@ const debug=(()=>{
       const refreshTime=await refreshGap();
       install();
       base=0;splits=[];held=false;endReview();
-      if(part.run&&!document.hidden){started=clock();running=true}
+      if(!document.hidden){started=clock();running=true}
       refresh();
       at=Date.now();
       meter=blankMeter(refreshTime);
@@ -521,6 +528,8 @@ const debug=(()=>{
       window.removeEventListener('pagehide',putBack,true);
       guarded.forEach(type=>window.removeEventListener(type,guard,{capture:true}));
       style.remove();
+      paint=fullPaint;
+      redraw();
       trigger.textContent='DEBUG';
       putBack();
       deck.scrollTo({left:before.page*(deck.scrollWidth-deck.clientWidth),behavior:'instant'});
@@ -704,7 +713,7 @@ const debug=(()=>{
       el('p','','Takes under a minute and runs by itself. Laps are kept. The rest timer resets. Touch the screen to stop it.'),
       ...(last.test?[cmd('Show last test',()=>print(last.test))]:[]),
       el('h2','','Hands-free battery test'),
-      el('p','','Three parts of 10 minutes. Start one, set the phone down, and enter the battery level when you come back.'),
+      el('p','','Two parts of 10 minutes. Start one, set the phone down, and enter the battery level when you come back.'),
       cmd(progress()?'Continue battery test':'Start battery test',()=>batteryTest(),'main'),
       ...(last.battery?[cmd('Show last battery test',()=>print(last.battery))]:[]),
       el('h2','','Record normal use'),

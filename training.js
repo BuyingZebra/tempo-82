@@ -602,7 +602,7 @@ $('openLog').onclick=()=>{
   log();
   clearTimeout(nameStep);
 };
-slip.dialog.addEventListener('close',()=>{if(!slip.dialog.open){paper.oninput=null;dirty=false;syncPanel()}});
+slip.dialog.addEventListener('close',()=>{if(!slip.dialog.open){paper.oninput=null;dirty=false;syncPanel();clearTimeout(regain);regain=setTimeout(redrawClocks,150)}});
 
 // The scroll position is the only source of truth, including interrupted
 // smooth scrolls. Touch and trackpad motion belong entirely to the browser.
@@ -610,7 +610,10 @@ const deck=$('deck');
 const panes=[$('face'),$('trainer')];
 const dots=[$('goChrono'),$('goTraining')];
 const extent=()=>deck.scrollWidth-deck.clientWidth;
-let mouse=null,blocked=false,settled=0;
+let mouse=null,blocked=false,settled=0,regain;
+function redrawClocks(){
+  if(!cardsMoving&&!slip.dialog.open)clocks.forEach(clock=>clock.layout());
+}
 
 function followScroll(){
   const width=extent();
@@ -637,6 +640,10 @@ function followScroll(){
   if(!mouse?.dragging)deck.classList.remove('dragging');
   if(settled===page)return;
   settled=page;
+  // A clock that was off screen may still share the glass's layer, so its ticks
+  // would repaint the glass. Drawn afresh once in view, it has its own again.
+  clearTimeout(regain);
+  regain=setTimeout(redrawClocks,150);
   // Reset the scrolling exercise title only once the outgoing card is hidden.
   syncPanel();
   if(page===0)refresh();

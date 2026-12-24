@@ -63,7 +63,9 @@ box-shadow:0 0 0 2px #171612,0 -3px 4px 5px #645e54,
 #lapWindow{display:grid;place-items:center;width:108px;height:108px;border-radius:12px;background:#bdc9ab}
 .ghost{opacity:var(--off)}
 #scale{position:absolute;left:247px;top:47.3px;width:505px;height:55.4px;fill:currentColor;filter:var(--projection)}
-.time{position:absolute;display:block;fill:currentColor;overflow:visible;filter:var(--projection)}
+.time{position:absolute;display:block}
+/* Clock digits are painted from ready-made pictures, shadow included. */
+.digits{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;will-change:transform}
 #total{left:31px;top:146px;width:728px;height:175px}
 .labels{font:700 35px/1 var(--legends);letter-spacing:.05em;font-synthesis:none;white-space:nowrap}
 #splitNumber{display:block;box-sizing:content-box;padding:16.5px 13.375px;width:81.25px;height:75px;fill:currentColor}
@@ -71,7 +73,7 @@ box-shadow:0 0 0 2px #171612,0 -3px 4px 5px #645e54,
 .labels span{position:absolute;transform:translateX(-50%)}
 .lower{position:absolute;top:420px;left:38px;right:38px;height:140px;display:flex;gap:20px;align-items:center;justify-content:space-between}
 #divider{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#memory,#restReadout{position:static;width:418px;height:100px;min-width:0;flex-shrink:0;filter:var(--projection)}
+#memory,#restReadout{position:static;width:418px;height:100px;min-width:0;flex-shrink:0}
 /* Four keys share the same column tracks, spacing, typeface and corner radius. */
 .keys{position:absolute;inset:928px 0 0;display:grid;grid-template-columns:repeat(2,var(--key-width));grid-template-rows:152px var(--key-height);gap:var(--gap)}
 button{position:relative;margin:0;padding:0;color:inherit;border:0;border-radius:var(--radius);cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;outline-offset:7px;display:grid;place-items:center;transition:background-color 90ms;font:740 44px/1 var(--key-font);letter-spacing:.065em;text-indent:.065em}
@@ -306,7 +308,10 @@ function fit(){
   stage.style.setProperty('--track',Math.round(930*scale)+'px');
 }
 fit();
-if(window.ResizeObserver)new ResizeObserver(fit).observe(stage);else window.addEventListener('resize',fit);
+// Clock pictures are made for the exact pixel size on screen.
+const clocks=[];
+const refit=()=>{fit();clocks.forEach(clock=>clock.layout())};
+if(window.ResizeObserver)new ResizeObserver(refit).observe(stage);else window.addEventListener('resize',refit);
 
 // Each cell keeps all seven electrodes in place, including the inactive ones.
 const parts = [
@@ -486,53 +491,139 @@ function digitCell(group,x,width,height,instant){
       segments.forEach((segment,i)=>segment.drive(pattern[i]==='1'));
     }};
   }
+// A clock face. Every digit, with its unlit segments and soft shadow, is drawn
+// once for its place on the glass and then reused. A tick copies only the
+// digits that changed, so nothing else on the page is drawn again.
+const segmentShapes=parts.map(d=>new Path2D(d));
 function timeDisplay(element,units){
-  const group=svg('g',element,{transform:'translate(20 0) skewX(-6)'});
-  // Each stopwatch cell uses the same 80 by 180 master as minutes and seconds.
-  // The hundredths are smaller copies on the same baseline, in both readouts.
+  const canvas=document.createElement('canvas');
+  canvas.className='digits';
+  canvas.setAttribute('aria-hidden','true');
+  element.after(canvas);
+  const pen=canvas.getContext('2d');
+  const slant=Math.tan(-Math.PI/30);
+  let hourCount=0, previous=-1, shown=[], places=[], box=null;
 
-  const cell=(x,scale=1)=>digitCell(group,x,80*scale,180*scale,scale<1);
-  const hours=[];
-  let hourCount=0;
-  const pairs=[138,233,370,465,602,674].map((x,i)=>cell(x,i<4?1:.75));
-  const marks=[[110,57],[110,126],[341,57],[341,126],[574,167]].map(([cx,cy])=>{
-    const mark=electrode(svg('circle',group,{cx,cy,r:12}));
-    mark.drive(true);
-    return mark;
-  });
-  let previous=-1;
-  return {node:element,hours,minutes:pairs.slice(0,2),seconds:pairs.slice(2,4),
-    hundredths:pairs.slice(4),marks,write(cs){
+  // The slots of the 752 x 180 master. Hundredths are smaller copies on the
+  // same baseline. Extra hour digits widen the master to the left.
+  function arrange(){
+    const extra=(hourCount-1)*95;
+    places=Array.from({length:hourCount},(_,i)=>({x:3+i*95-extra,scale:1}));
+    [138,233,370,465,602,674].forEach((x,i)=>places.push({x,scale:i<4?1:.75}));
+    if(!units)return;
+    // Center each legend on its digits, allowing for the display slant.
+    const mid=20-90*Math.tan(Math.PI/30);
+    const centers=[43-extra/2,225.5,457.5];
+    units.forEach((unit,i)=>{
+      unit.style.left=((mid+centers[i]+extra)/(752+extra)*100)+'%';
+    });
+  }
+  // Draws shapes on a spare sheet, then lays that down once with its shadow.
+  function picture(area,draw){
+    const sheet=document.createElement('canvas'),result=document.createElement('canvas');
+    sheet.width=result.width=area.w;sheet.height=result.height=area.h;
+    const ink=sheet.getContext('2d');
+    ink.fillStyle=box.color;
+    // Glass coordinates, slanted, in whole screen pixels from this area.
+    ink.setTransform(box.unit,0,box.unit*slant,box.unit,box.x-area.x+20*box.unit,box.y-area.y);
+    draw(ink);
+    const out=result.getContext('2d');
+    if(box.shadow){
+      out.shadowColor='#17211535';
+      out.shadowOffsetX=1.5*box.pixel;out.shadowOffsetY=2.6*box.pixel;out.shadowBlur=2*box.pixel;
+    }
+    out.drawImage(sheet,0,0);
+    return result;
+  }
+  function areaOf(left,top,width,height){
+    const pad=6*box.pixel, edge=y=>20+y*slant;
+    const x=Math.floor(box.x+(left+edge(top+height))*box.unit-pad), y=Math.floor(box.y+top*box.unit-pad);
+    return {x,y,w:Math.ceil(box.x+(left+width+edge(top))*box.unit+pad)-x,h:Math.ceil(box.y+(top+height)*box.unit+pad)-y};
+  }
+  function digit(place,n){
+    return place.pictures[n]??=picture(place.area,ink=>{
+      ink.translate(place.x,180-180*place.scale);
+      ink.scale(80*place.scale/86,place.scale);
+      segmentShapes.forEach((shape,i)=>{
+        ink.globalAlpha=patterns[n][i]==='1'?1:box.off;
+        ink.fill(shape);
+      });
+    });
+  }
+  function layout(){
+    if(!hourCount)return;
+    // Lifting the canvas out and back makes the browser reconsider its layer.
+    canvas.style.display='none';void element.clientWidth;canvas.style.display='';
+    const rect=element.getBoundingClientRect(),parent=canvas.offsetParent?.getBoundingClientRect();
+    if(!rect.width||!parent)return;
+    const css=getComputedStyle(element),dpr=window.devicePixelRatio||1;
+    const local=element.clientWidth||parseFloat(css.width);
+    const pixel=rect.width/local*dpr;
+    const extra=(hourCount-1)*95,wide=752+extra;
+    const unit=Math.min(rect.width/wide,rect.height/180)*dpr;
+    // Line the picture up with whole screen pixels to keep its edges exact.
+    const margin=Math.ceil(8*pixel);
+    const left=Math.floor(rect.left*dpr)-margin,top=Math.floor(rect.top*dpr)-margin;
+    box={unit,pixel,color:css.color,off:parseFloat(css.getPropertyValue('--off')),
+      shadow:css.getPropertyValue('--projection').trim()!=='none',
+      x:rect.left*dpr+(rect.width*dpr-wide*unit)/2+extra*unit-left,
+      y:rect.top*dpr+(rect.height*dpr-180*unit)/2-top};
+    canvas.width=Math.ceil(rect.right*dpr)+margin-left;
+    canvas.height=Math.ceil(rect.bottom*dpr)+margin-top;
+    // Placed by transform alone, since browsers round left, top and size.
+    canvas.style.width=canvas.width+'px';
+    canvas.style.height=canvas.height+'px';
+    canvas.style.transform=`matrix(${1/pixel},0,0,${1/pixel},${(left-parent.left*dpr)/pixel},${(top-parent.top*dpr)/pixel})`;
+    for(const place of places){
+      place.area=areaOf(place.x,180-180*place.scale,80*place.scale,180*place.scale);
+      place.pictures=[];
+    }
+    const all={x:0,y:0,w:canvas.width,h:canvas.height};
+    box.marks=picture(all,ink=>{
+      for(const [cx,cy] of [[110,57],[110,126],[341,57],[341,126],[574,167]]){
+        ink.beginPath();ink.arc(cx,cy,12,0,2*Math.PI);ink.fill();
+      }
+    });
+    shown=[];
+    if(previous>=0)draw(previous);
+  }
+  function draw(cs){
+    const digits=[...String(Math.floor(cs/360000))].map(Number);
+    digits.push(Math.floor(cs/60000)%6,Math.floor(cs/6000)%10,Math.floor(cs/1000)%6,
+      Math.floor(cs/100)%10,Math.floor(cs/10)%10,cs%10);
+    let x1=Infinity,x2=0;
+    digits.forEach((n,i)=>{
+      if(n===shown[i])return;
+      const {area}=places[i];
+      x1=Math.min(x1,area.x);x2=Math.max(x2,area.x+area.w);
+    });
+    if(x2<=x1)return;
+    x1=Math.max(0,x1);x2=Math.min(canvas.width,x2);
+    // Slanted neighbours share columns, so repaint whatever meets the strip.
+    pen.save();
+    pen.beginPath();pen.rect(x1,0,x2-x1,canvas.height);pen.clip();
+    pen.clearRect(x1,0,x2-x1,canvas.height);
+    digits.forEach((n,i)=>{
+      const place=places[i],{area}=place;
+      if(area.x<x2&&area.x+area.w>x1)pen.drawImage(digit(place,n),area.x,area.y);
+    });
+    pen.drawImage(box.marks,x1,0,x2-x1,canvas.height,x1,0,x2-x1,canvas.height);
+    pen.restore();
+    shown=digits;
+  }
+  const face={node:element,layout,write(cs){
     if(cs===previous)return;
     previous=cs;
-    const h=String(Math.floor(cs/360000));
-    if(hourCount!==h.length){
-      hourCount=h.length;
-      // Extra hour digits expand the viewBox. Only the whole row scales.
-      const extra=(h.length-1)*95;
-      element.setAttribute('viewBox',[-extra,0,752+extra,180].join(' '));
-      while(hours.length<h.length)hours.push(cell(3));
-      hours.forEach((c,i)=>{
-        c.group.style.display=i<h.length?'':'none';
-        c.place(3+i*95-extra,80);
-      });
-      if(units){
-        // Center each legend on its digits, allowing for the display slant.
-        const mid=20-90*Math.tan(Math.PI/30);
-        const centers=[43-extra/2,225.5,457.5];
-        units.forEach((unit,i)=>{
-          unit.style.left=((mid+centers[i]+extra)/(752+extra)*100)+'%';
-        });
-      }
-    }
-    hours.forEach((c,i)=>c.show(h[i]||0));
-    pairs[0].show(Math.floor(cs/60000)%6);
-    pairs[1].show(Math.floor(cs/6000)%10);
-    pairs[2].show(Math.floor(cs/1000)%6);
-    pairs[3].show(Math.floor(cs/100)%10);
-    pairs[4].show(Math.floor(cs/10)%10);
-    pairs[5].show(cs%10);
+    const count=String(Math.floor(cs/360000)).length;
+    if(count!==hourCount){
+      hourCount=count;
+      arrange();
+      layout();
+    }else if(box)draw(cs);
+    else layout();
   }};
+  clocks.push(face);
+  return face;
 }
 
 function secondScale(node){
@@ -778,7 +869,7 @@ window.addEventListener('pagehide',storeState);
 window.addEventListener('pageshow',e=>{if(e.persisted){restore();refresh()}});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){storeState();cancelAnimationFrame(frame)}
-  else{restore();refresh()}
+  else{clocks.forEach(clock=>clock.layout());restore();refresh()}
 });
 restore();
 refresh();
