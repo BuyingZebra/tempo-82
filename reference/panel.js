@@ -104,11 +104,12 @@ function create(canvas,content,brightness){
 
   const crystal={...LCD_DATA.crystal},data={...LCD_DATA,crystal},scene={...LCD_DATA.scene,glass:stack.glass};
   const rest=Crystal.cell(crystal),cells=content.list.map(()=>Crystal.cell(crystal));
-  const straight=Crystal.direction(data,0,0);
+  let straight;
   let lampWay,roomWays,roomAims,lampAim=1,basis,states=new Float32Array(256*3*4),dirty=true,{volts,ways}=LCD_DATA.drive,power=Crystal.shared(volts,ways);
 
   // Entry light from the room comes from everywhere. Eight directions stand for it.
   function aim(){
+    straight=Crystal.direction(data,0,0);
     lampWay=Crystal.direction(data,scene.angle,scene.from);
     roomWays=[25,50].flatMap(polar=>[45,135,225,315].map(a=>Crystal.direction(data,polar,a)));
     roomAims=[25,50].flatMap(polar=>Array(4).fill(aimed(polar,scene.aim)));
@@ -207,6 +208,8 @@ function create(canvas,content,brightness){
   return {layout,step,draw,scene,
     drive(changes){({volts,ways}={volts,ways,...changes});power=Crystal.shared(volts,ways)},
     light(changes){Object.assign(scene,changes);prepare()},
+    // Thickness of the crystal, in thousandths of a mm. The molecules carry on from where they are.
+    thickness(microns){crystal.gap=microns*1e-6;for(const s of [rest,...cells])s.settled=false;prepare()},
     rest(show){for(let i=0;i<1500;i++)step(show,.001)},
     // Figures for the page: contrast and switching times of one segment, straight on.
     measure(){

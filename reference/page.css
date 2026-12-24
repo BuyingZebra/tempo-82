@@ -19,6 +19,8 @@ header a{padding:10px 0}
 #screen{display:block;width:100%;border-radius:4px}
 #window.close #screen{width:400%}
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.five{grid-template-columns:repeat(5,1fr)}
+#gapName{margin:14px 0 0}
 button{min-height:46px;padding:4px 6px;border:1px solid #a79f92;border-radius:8px;background:#f2eee6;color:inherit;font:600 15px/1.2 system-ui,sans-serif;touch-action:manipulation}
 button[aria-pressed=true]{background:#363533;color:#f2eee6;border-color:#363533}
 #start{background:#cf4424;color:#fff;border-color:#a93418}

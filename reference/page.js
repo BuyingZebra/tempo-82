@@ -76,6 +76,12 @@ for(const [id,look] of [['ours',LCD_DATA.look],['measured',{}]])$(id).onclick=()
   for(const other of ['ours','measured'])$(other).setAttribute('aria-pressed',other===id);
   panel.light({...LCD_DATA.scene,...look});fill.forEach(read=>read());results();kick();
 };
+for(const um of LCD_DATA.thicknesses){
+  const key=document.createElement('button');key.textContent=um;
+  key.setAttribute('aria-pressed',um===Math.round(LCD_DATA.crystal.gap*1e6));
+  key.onclick=()=>{for(const k of $('gaps').children)k.setAttribute('aria-pressed',k===key);panel.thickness(um);results();kick()};
+  $('gaps').append(key);
+}
 function results(){
   const m=panel.measure(),works=m.contrast>1.5;
   $('results').replaceChildren(...[

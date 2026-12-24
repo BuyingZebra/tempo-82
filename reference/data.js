@@ -9,6 +9,7 @@ const LCD_DATA={
     flow:[-.0060,-.0812,-.0036,.0652,.0640,-.0208], // of 5CB, its main part; only the proportions are used
     gap:10e-6,twist:90,pretilt:2,celsius:25
   },
+  thicknesses:[8,9,10,11,12], // the choices on the page, in µm
   drive:{volts:3,ways:1}, // one wire for each segment
   stack:{glass:.55,polarizer:.20,glassIndex:1.52,polarizerIndex:1.50}, // mm
   // Polarizer passing and blocking, reflector, and the eye's colour response.
@@ -44,7 +45,7 @@ const LCD_SOURCES=[
   ['Crystal refraction','Cauchy table at 25 °C','measured','Li and others, J. Appl. Phys. 97, 073501 (2005)',''],
   ['Crystal viscosity','0.168 Pa·s at 25 °C','derived','Fitted through Merck values at 10, 20, 30 and 40 °C',''],
   ['Flow of the liquid','the proportions of 5CB','derived','5CB is about half of E7. Its six flow values (Stewart, 2004) are scaled to E7’s own viscosity, because E7’s were not found. The 5CB values are still to be checked against the book',''],
-  ['Crystal thickness','10 µm','assumed','Period cells were about 10 to 11 µm. From 8 to 12 µm the darkening time more than doubles',''],
+  ['Crystal thickness','10 µm','assumed','Period cells were about 10 to 11 µm, and the page offers 8 to 12. From 8 to 12 µm the darkening time more than doubles',''],
   ['Lean of the molecules at the walls','2°','assumed','Typical for rubbed walls. Not published for watches',''],
   ['Modelled on','Seiko M159 Quartz LC Chronograph, 1977','ours','A stopwatch of the right kind, with its technical guide','https://www.theseikoguy.com/movements/m159'],
   ['Voltage','3 V, one wire for each segment','derived','Separate wires: Seiko M159 guide, 1977. Watches doubled 1.5 V to 3 V','https://www.theseikoguy.com/movements/m159'],
