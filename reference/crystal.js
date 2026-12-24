@@ -37,17 +37,17 @@ function diffuse(v,k,weight,push,r,dt){
     A[i]=hi/m;
     D[i]=(v[i]+dt*push[i]/weight[i]+lo*D[i-1])/m;
   }
-  let most=0;
-  for(let i=n-1;i>0;i--){
-    const next=D[i]+A[i]*v[i+1],change=Math.abs(next-v[i]);
-    if(change>most)most=change;
-    v[i]=next;
-  }
-  return most;
+  for(let i=n-1;i>0;i--)v[i]=D[i]+A[i]*v[i+1];
 }
 const kTilt=new Float64Array(layers),kTurn=new Float64Array(layers),weight=new Float64Array(layers+1),
-  one=new Float64Array(layers+1).fill(1),push=new Float64Array(layers+1),none=new Float64Array(layers+1);
-// Ericksen-Leslie director equations without flow, at a fixed voltage.
+  heft=new Float64Array(layers+1),push=new Float64Array(layers+1),drag=new Float64Array(layers+1),
+  tiltBase=new Float64Array(layers+1),none=new Float64Array(layers+1),
+  grip=new Float64Array(layers+1),slip=new Float64Array(layers+1),thick=new Float64Array(layers+1),wide=new Float64Array(layers+1),
+  tiltWas=new Float64Array(layers+1),turnWas=new Float64Array(layers+1),
+  tipX=new Float64Array(layers+1),tipY=new Float64Array(layers+1),spinX=new Float64Array(layers+1),spinY=new Float64Array(layers+1);
+// Ericksen-Leslie director equations at a fixed voltage. Turning molecules drag the
+// liquid along, and the moving liquid turns them back: flow along the walls, none through
+// them, no net stream, and no inertia.
 function step(c,s,volts,dt){
   if(volts!==s.volts){s.volts=volts;s.settled=false}
   if(s.settled)return;
@@ -60,17 +60,50 @@ function step(c,s,volts,dt){
     inverse+=h/(c.across+extra*sn);
   }
   const field=vacuum*volts/inverse; // the same through the whole cell
-  for(let i=1;i<layers;i++){
-    const sn=Math.sin(tilt[i]),cs=Math.cos(tilt[i]),sc=sn*cs;
-    const dTilt=(tilt[i+1]-tilt[i-1])/(2*h),dTurn=(turn[i+1]-turn[i-1])/(2*h);
+  const flow=c.flow&&(c.scaled??=c.flow.map(v=>v*g/(c.flow[2]-c.flow[1]))); // brought to this crystal's turning viscosity
+  for(let i=0;i<=layers;i++){
+    const sn=Math.sin(tilt[i]),cs=Math.cos(tilt[i]),sc=sn*cs,edge=i===0||i===layers;
+    const dTilt=edge?0:(tilt[i+1]-tilt[i-1])/(2*h),dTurn=edge?0:(turn[i+1]-turn[i-1])/(2*h);
     const e=c.across+extra*sn*sn;
-    push[i]=(field*field*extra*sc/(vacuum*e*e)-(c.k33-c.k11)*sc*dTilt*dTilt
+    tiltBase[i]=(field*field*extra*sc/(vacuum*e*e)-(c.k33-c.k11)*sc*dTilt*dTilt
       +sc*(c.k22*cs*cs+c.k33*sn*sn-cs*cs*(c.k33-c.k22))*dTurn*dTurn)/g;
-    weight[i]=Math.max(cs*cs,1e-4);
+    heft[i]=1;weight[i]=Math.max(cs*cs,1e-4);
+    if(flow){
+      const [a1,a2,a3,a4,a5,a6]=flow;
+      wide[i]=(a4+(a5-a2)*sn*sn)/2;                              // thickness of the liquid across the molecules
+      thick[i]=wide[i]+(a1*sn*sn+(a3+a6)/2)*cs*cs;               // and along them
+      grip[i]=a2*sn*sn-a3*cs*cs;slip[i]=-a2*sc;                  // how flow tips and turns them
+      heft[i]-=grip[i]**2/thick[i]/g;weight[i]-=slip[i]**2/wide[i]/g;
+    }
   }
   const r=dt/(g*h*h);
-  const a=diffuse(tilt,kTilt,one,push,r,dt),b=diffuse(turn,kTurn,weight,none,r,dt);
-  s.settled=Math.max(a,b)/dt<5e-5;
+  tiltWas.set(tilt);turnWas.set(turn);
+  diffuse(tilt,kTilt,heft,tiltBase,r,dt);diffuse(turn,kTurn,weight,none,r,dt);
+  if(flow){
+    // The pull along the walls that leaves no net stream. Molecules and liquid answer to it
+    // in proportion, so try it once each way and combine. Solving them apart is unstable.
+    for(const [way,tip,spin] of [[0,tipX,spinX],[1,tipY,spinY]]){
+      for(let i=0;i<=layers;i++){
+        const x=Math.cos(turnWas[i]),y=Math.sin(turnWas[i]);
+        push[i]=grip[i]*(way?y:x)/thick[i]/g;drag[i]=slip[i]*(way?x:-y)/wide[i]/g;
+      }
+      tip.fill(0);spin.fill(0);
+      diffuse(tip,kTilt,heft,push,r,dt);diffuse(spin,kTurn,weight,drag,r,dt);
+    }
+    // For each try and for the plain step: how fast the liquid streams, summed across the cell.
+    let xx=0,xy=0,yx=0,yy=0,bx=0,by=0;
+    for(let i=0;i<=layers;i++){
+      const w=i===0||i===layers?.5:1,x=Math.cos(turnWas[i]),y=Math.sin(turnWas[i]),p=w/thick[i],t=w/wide[i],P=p*grip[i]/dt,Q=t*slip[i]/dt;
+      let along=p*x+P*tipX[i],over=-t*y+Q*spinX[i];xx+=along*x-over*y;yx+=along*y+over*x;
+      along=p*y+P*tipY[i];over=t*x+Q*spinY[i];xy+=along*x-over*y;yy+=along*y+over*x;
+      along=P*(tilt[i]-tiltWas[i]);over=Q*(turn[i]-turnWas[i]);bx+=along*x-over*y;by+=along*y+over*x;
+    }
+    const det=xx*yy-xy*yx,px=(xy*by-yy*bx)/det,py=(yx*bx-xx*by)/det;
+    for(let i=1;i<layers;i++){tilt[i]+=px*tipX[i]+py*tipY[i];turn[i]+=px*spinX[i]+py*spinY[i]}
+  }
+  let most=0;
+  for(let i=1;i<layers;i++)most=Math.max(most,Math.abs(tilt[i]-tiltWas[i]),Math.abs(turn[i]-turnWas[i]));
+  s.settled=most/dt<5e-5;
 }
 
 // Light. Indices and polarizer axes are prepared once for each direction.

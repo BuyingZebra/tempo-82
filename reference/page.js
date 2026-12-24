@@ -15,6 +15,7 @@ const appBrightness=.52; // the app's glass, as a share of white
 try{panel=Panel.create(canvas,Content,appBrightness)}
 catch(error){$('problem').textContent='The reference screen could not start. '+error.message;$('problem').hidden=false;return}
 window.reference={panel,show}; // for the checks
+panel.light(LCD_DATA.look);
 
 function drawFlat(){ // the app's colours, unlit strength and shadow, from style.css
   const w=flatCanvas.width,k=w/Content.width,pen=flatCanvas.getContext('2d');
@@ -57,10 +58,12 @@ toggle('slow',on=>rate=on?.1:1);
 toggle('close',on=>{$('window').classList.toggle('close',on);flatCanvas.style.width=on?'400%':'100%';size()});
 document.addEventListener('visibilitychange',kick);
 
-const isShare=id=>['lampShare','frameShade','grain','grainSize'].includes(id);
-for(const id of ['angle','from','lamp','lampShare','glass','glassWidth','frame','frameShade','grain','grainSize','volts','ways']){
+const isShare=id=>['lampShare','frameShade','grain','grainSize','aim'].includes(id);
+const fill=[];
+for(const id of ['angle','from','lamp','lampShare','glass','glassWidth','frame','frameShade','grain','grainSize','aim','volts','ways']){
   const input=$(id),write=()=>input.previousElementSibling.textContent=input.value+input.dataset.unit;
-  input.value=LCD_DATA.drive[id]??(isShare(id)?panel.scene[id]*100:panel.scene[id]);write();
+  const read=()=>{if(!(id in LCD_DATA.drive))input.value=isShare(id)?panel.scene[id]*100:panel.scene[id];write()};
+  input.value=LCD_DATA.drive[id];read();fill.push(read);
   let due=0;
   input.oninput=()=>{write();cancelAnimationFrame(due);due=requestAnimationFrame(()=>{
     if(id in LCD_DATA.drive)panel.drive({[id]:+input.value});
@@ -68,6 +71,11 @@ for(const id of ['angle','from','lamp','lampShare','glass','glassWidth','frame',
     results();kick();
   })};
 }
+// The calculated scene, with or without what we soften on purpose.
+for(const [id,look] of [['ours',LCD_DATA.look],['measured',{}]])$(id).onclick=()=>{
+  for(const other of ['ours','measured'])$(other).setAttribute('aria-pressed',other===id);
+  panel.light({...LCD_DATA.scene,...look});fill.forEach(read=>read());results();kick();
+};
 function results(){
   const m=panel.measure(),works=m.contrast>1.5;
   $('results').replaceChildren(...[

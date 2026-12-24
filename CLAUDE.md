@@ -99,7 +99,9 @@ after a yes.
 
 - `data.js`: every number with its source, marked measured, derived, assumed or ours.
   Never present an assumed value as measured.
-- `crystal.js`, `Crystal`: voltage to molecules to light. Tested by
+- In `data.js`, `scene` is the calculated picture and `look` is what we soften on purpose.
+  Take measurements for the app from `scene`, then apply `look`.
+- `crystal.js`, `Crystal`: voltage to molecules, with the flow of the liquid, to light. Tested by
   `tests/reference.test.mjs` against formulas and 1979 measurements.
 - `content.js`, `Content`: our shapes, one per electrode. We choose the content, the
   physics chooses how it behaves. Copied from `lcd.js`, so update both.

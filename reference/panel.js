@@ -25,6 +25,14 @@ function shapes(samples){
   }
   return found;
 }
+// How much of the light from one direction the reflector sends straight up to the eye.
+// 1 is what an even reflector would send; over all directions the mean stays 1.
+function aimed(polar,aim){
+  const t=light.scatter,i=Math.max(1,t.findIndex(([d])=>d>=polar)),[a,b]=t[i-1],[c,d]=t[i];
+  return 1+aim*((b+(d-b)*(polar-a)/(c-a))/aimed.mean-1);
+}
+aimed.mean=1;
+aimed.mean=Array.from({length:900},(_,i)=>aimed((i+.5)/10,1)*Math.sin((i+.5)/5*rad)).reduce((a,b)=>a+b)*rad/10;
 const xyz=[light.X,light.Y,light.Z];
 const toScreen=[[3.2406,-1.5372,-.4986],[-.9689,1.8758,.0415],[.0557,-.2040,1.0570]];
 // A white sheet under the same light must come out as Y = 1.
@@ -37,7 +45,7 @@ const vertex=`#version 300 es
 in vec2 at;void main(){gl_Position=vec4(at,0.,1.);}`;
 const fragment=`#version 300 es
 precision highp float;precision highp sampler2D;
-uniform sampler2D map,states;uniform vec4 lamp[${taps[0]}],room[${taps[1]}];uniform float edge,shade,rough;uniform sampler2D grain;uniform float grainSize;
+uniform sampler2D map,states;uniform vec4 lamp[${taps[0]}],room[${taps[1]}];uniform float aims[${taps[0]}];uniform float edge,shade,rough;uniform sampler2D grain;uniform float grainSize;
 uniform mat4 red,green,blue;uniform float lampShare,surface,exposure;uniform ivec2 size;
 out vec4 colour;
 vec4 state(int row,ivec2 p){
@@ -60,7 +68,7 @@ float clears(vec2 q){
 void main(){
   vec2 p=vec2(gl_FragCoord.x,float(size.y)-gl_FragCoord.y);
   vec4 leaving=state(0,ivec2(p)),a=vec4(0.),b=vec4(0.);
-  for(int i=0;i<${taps[0]};i++)a+=between(1,p+lamp[i].xy)*clears(p+lamp[i].zw);
+  for(int i=0;i<${taps[0]};i++)a+=between(1,p+lamp[i].xy)*clears(p+lamp[i].zw)*aims[i];
   for(int i=0;i<${taps[1]};i++)b+=state(2,ivec2(p+room[i].xy))*clears(p+room[i].zw);
   vec4 entering=a*(lampShare/${taps[0]}.)+b*((1.-lampShare)/${taps[1]}.);
   vec3 c=vec3(dot(entering,red*leaving),dot(entering,green*leaving),dot(entering,blue*leaving));
@@ -97,14 +105,17 @@ function create(canvas,content,brightness){
   const crystal={...LCD_DATA.crystal},data={...LCD_DATA,crystal},scene={...LCD_DATA.scene,glass:stack.glass};
   const rest=Crystal.cell(crystal),cells=content.list.map(()=>Crystal.cell(crystal));
   const straight=Crystal.direction(data,0,0);
-  let lampWay,roomWays,basis,states=new Float32Array(256*3*4),dirty=true,{volts,ways}=LCD_DATA.drive,power=Crystal.shared(volts,ways);
+  let lampWay,roomWays,roomAims,lampAim=1,basis,states=new Float32Array(256*3*4),dirty=true,{volts,ways}=LCD_DATA.drive,power=Crystal.shared(volts,ways);
 
   // Entry light from the room comes from everywhere. Eight directions stand for it.
   function aim(){
     lampWay=Crystal.direction(data,scene.angle,scene.from);
     roomWays=[25,50].flatMap(polar=>[45,135,225,315].map(a=>Crystal.direction(data,polar,a)));
+    roomAims=[25,50].flatMap(polar=>Array(4).fill(aimed(polar,scene.aim)));
+    const all=roomAims.reduce((a,b)=>a+b);roomAims=roomAims.map(v=>v/all);
+    const {aims}=lamps();lampAim=aims.reduce((a,b)=>a+b)/aims.length;gl.uniform1fv(spot('aims'),new Float32Array(aims));
   }
-  const mean=s=>{const all=roomWays.map(w=>Crystal.through(s,w));return all[0].map((_,i)=>all.reduce((t,v)=>t+v[i],0)/all.length)};
+  const mean=s=>{const all=roomWays.map(w=>Crystal.through(s,w));return all[0].map((_,i)=>all.reduce((t,v,j)=>t+v[i]*roomAims[j],0))};
   const three=s=>[Crystal.through(s,straight),Crystal.through(s,lampWay),mean(s)];
   const store=(index,spectra)=>spectra.forEach((v,row)=>basis.forEach((f,k)=>
     states[(row*256+index)*4+k]=v.reduce((s,x,i)=>s+x*f[i],0)));
@@ -117,29 +128,37 @@ function create(canvas,content,brightness){
       for(let j=0;j<terms;j++){for(let i=0;i<terms;i++)m[j*4+i]=seen(basis[i],basis[j])[c]}return m});
     ['red','green','blue'].forEach((n,c)=>gl.uniformMatrix4fv(spot(n),false,rows[c]));
     const [out,lamp,room]=three(rest),bright=(a,b)=>a.reduce((t,v,i)=>t+2*light.reflector*v*b[i]*light.Y[i]*share,0);
-    const Y=scene.lampShare*bright(lamp,out)+(1-scene.lampShare)*(bright(room,out)+light.surface);
+    const Y=scene.lampShare*lampAim*bright(lamp,out)+(1-scene.lampShare)*(bright(room,out)+light.surface);
     gl.uniform1f(spot('exposure'),brightness/Y);
     gl.uniform1f(spot('lampShare'),scene.lampShare);gl.uniform1f(spot('surface'),light.surface);
     store(255,three(rest));cells.forEach((s,i)=>store(i,three(s)));
     spread();dirty=true;
   }
+  const golden=Math.PI*(3-Math.sqrt(5));
+  // Points spread evenly over the lamp's disc, and what the reflector makes of each.
+  function lamps(){
+    const c=Math.sin(scene.angle*rad),x=c*Math.sin(scene.from*rad),y=c*Math.cos(scene.from*rad),r=Math.sin(scene.lamp/2*rad);
+    const points=Array.from({length:taps[0]},(_,i)=>{const q=Math.sqrt((i+.5)/taps[0]);return [x+r*q*Math.cos(i*golden),y+r*q*Math.sin(i*golden)]});
+    return {r,points,aims:points.map(p=>aimed(Math.asin(Math.min(1,Math.hypot(...p)))/rad,scene.aim))};
+  }
   // Where the light seen at one spot came in, for each direction of lamp and room.
   function spread(){
     if(!canvas.width)return;
-    const dot=canvas.width/scene.glassWidth,golden=Math.PI*(3-Math.sqrt(5));
+    const dot=canvas.width/scene.glassWidth,{r,points}=lamps();
     const toward=(x,y)=>{const polar=Math.asin(Math.min(1,Math.hypot(x,y)))/rad,l=Math.hypot(x,y)||1,d=reach(polar,scene.glass)*dot;
       // Up through as much glass again in front, then through air to the top of the frame.
       const top=d+reach(polar,stack.glass)*dot+scene.frame*Math.tan(Math.min(polar,85)*rad)*dot;
       return [x/l*d,-y/l*d,x/l*top,-y/l*top]};
-    const c=Math.sin(scene.angle*rad),mid=[c*Math.sin(scene.from*rad),c*Math.cos(scene.from*rad)],r=Math.sin(scene.lamp/2*rad);
-    const disc=(n,make)=>new Float32Array(Array.from({length:n},(_,i)=>make(Math.sqrt((i+.5)/n),i*golden)).flat());
     const fine=LCD_DATA.grain.perMm/(dot*Grain.side*scene.grainSize);
     gl.uniform1f(spot('grainSize'),fine);gl.uniform1f(spot('rough'),scene.grain*Grain.range);
     gl.uniform1f(spot('shade'),scene.frameShade);
     gl.uniform1f(spot('edge'),Math.max(1,scene.frame*r*.5*dot));
-    gl.uniform4fv(spot('lamp'),disc(taps[0],(q,a)=>toward(mid[0]+r*q*Math.cos(a),mid[1]+r*q*Math.sin(a))));
-    // An even sky, seen from a flat sheet, is an even disc.
-    gl.uniform4fv(spot('room'),disc(taps[1],(q,a)=>toward(q*Math.cos(a),q*Math.sin(a))));
+    gl.uniform4fv(spot('lamp'),new Float32Array(points.flatMap(p=>toward(...p))));
+    // An even sky, seen from a flat sheet, is an even disc. More points go where the reflector favours them.
+    const rings=Array.from({length:2000},(_,i)=>aimed(Math.asin((i+.5)/2000)/rad,scene.aim)*(i+.5)),total=rings.reduce((a,b)=>a+b),sky=[];
+    for(let i=0,sum=0,n=0;n<taps[1];i++)for(sum+=rings[i]??total;n<taps[1]&&sum>=(n+.5)/taps[1]*total;n++)
+      sky.push(toward((i+.5)/2000*Math.cos(n*golden),(i+.5)/2000*Math.sin(n*golden)));
+    gl.uniform4fv(spot('room'),new Float32Array(sky.flat()));
   }
   // Which electrode is under each pixel, and how much of the pixel it fills.
   function layout(width){
@@ -189,9 +208,9 @@ function create(canvas,content,brightness){
     measure(){
       const s=Crystal.cell(crystal),room=1-scene.lampShare;
       const y=()=>{const [o,l,r]=three(s),b=(a,c)=>a.reduce((t,v,i)=>t+2*light.reflector*v*c[i]*light.Y[i]*share,0);
-        return scene.lampShare*b(l,o)+room*(b(r,o)+light.surface)};
+        return scene.lampShare*lampAim*b(l,o)+room*(b(r,o)+light.surface)};
       const colour=()=>{const [o,l,r]=three(s),a=seen(l,o),b=seen(r,o);
-        return a.map((v,i)=>scene.lampShare*v+room*(b[i]+light.surface))};
+        return a.map((v,i)=>scene.lampShare*lampAim*v+room*(b[i]+light.surface))};
       const bare=y(),paper=colour();
       for(let i=0;i<3000;i++)Crystal.step(crystal,s,power.off,.001);
       const up=[y()],down=[];

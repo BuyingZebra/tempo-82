@@ -76,3 +76,21 @@ test('the grain is as strong and as fine as in the M159 photo',()=>{
     near(Math.sqrt(cells.reduce((s,v)=>s+(v-mean)**2,0)/cells.length),measured,.15,mm+' mm');
   }
 });
+test('flow speeds up upright molecules exactly as the formula says',()=>{
+  // Upright between flat walls: tan(x)/x = turning viscosity / the share the flow takes up.
+  const c={...data.crystal,pretilt:90,twist:0,parallel:data.crystal.across+1e-6},s=Crystal.cell(c),g=Crystal.viscosity(c);
+  const [,a2,a3,a4,a5]=c.flow.map(v=>v*g/(c.flow[2]-c.flow[1])),taken=a2*a2/((a4+a5-a2)/2);
+  let lo=.01,hi=Math.PI/2-1e-9;
+  for(let i=0;i<90;i++){const m=(lo+hi)/2;if(Math.tan(m)/m<g/taken)lo=m;else hi=m}
+  const rate=c.k33*(2*lo/c.gap)**2/(g-taken),lean=()=>Math.PI/2-middle(s);
+  for(let i=1;i<Crystal.layers;i++)s.tilt[i]-=.01*Math.sin(Math.PI*i/Crystal.layers);
+  s.settled=false;
+  const run=()=>{for(let i=0;i<20;i++)Crystal.step(c,s,0,.0005)};
+  run();const from=lean();run();
+  near(Math.log(from/lean())/.01,rate,.02,'rate');
+});
+test('smaller time steps do not change the fade',()=>{
+  const left=dt=>{const s=Crystal.cell(data.crystal);hold(data.crystal,s,3,600);
+    for(let i=0;i<Math.round(.05/dt);i++)Crystal.step(data.crystal,s,0,dt);return middle(s)};
+  near(left(.001),left(.00025),.05,'tilt after 50 ms');
+});
