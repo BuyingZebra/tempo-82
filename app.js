@@ -30,6 +30,9 @@ $('debugButton').onclick=()=>{
   document.body.append(code);
 };
 
+// The reference screen is not kept offline. Without a connection, stay in the app.
+$('lcdLink').onclick=e=>{if(!navigator.onLine)e.preventDefault()};
+
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', async () => {
     try {

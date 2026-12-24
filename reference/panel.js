@@ -1,0 +1,179 @@
+'use strict';
+// The panel. It gives every electrode its own crystal, then follows room light through
+// the glass: in past the crystal, off the reflector, and out past the crystal again.
+// Light comes in at a slant, so it enters beside the place it leaves. That is the shadow.
+const Panel=(()=>{
+const terms=4, taps=[24,64], rad=Math.PI/180;
+const {light,stack}=LCD_DATA, waves=light.nm.length;
+
+// How far sideways light travels between the crystal and the reflector, in mm.
+const reach=polar=>{const s=Math.sin(polar*rad),t=(mm,n)=>mm*Math.tan(Math.asin(s/n));
+  return t(stack.glass,stack.glassIndex)+t(stack.polarizer,stack.polarizerIndex)};
+
+// A few colour shapes that together rebuild every spectrum the crystal can make.
+function shapes(samples){
+  const m=Array.from({length:waves},(_,i)=>Float64Array.from({length:waves},(_,j)=>samples.reduce((s,v)=>s+v[i]*v[j],0)));
+  const found=[];
+  for(let k=0;k<terms;k++){
+    let v=Float64Array.from({length:waves},(_,i)=>1+.3*Math.sin(i*(k+1)+k));
+    for(let turn=0;turn<400;turn++){
+      for(const f of found){const d=v.reduce((s,x,i)=>s+x*f[i],0);v=v.map((x,i)=>x-d*f[i])}
+      const w=v.map((_,i)=>m[i].reduce((s,x,j)=>s+x*v[j],0)),l=Math.hypot(...w)||1;
+      v=w.map(x=>x/l);
+    }
+    found.push(v);
+  }
+  return found;
+}
+const xyz=[light.X,light.Y,light.Z];
+const toScreen=[[3.2406,-1.5372,-.4986],[-.9689,1.8758,.0415],[.0557,-.2040,1.0570]];
+// A white sheet under the same light must come out as Y = 1.
+const share=1/light.Y.reduce((a,b)=>a+b);
+function seen(a,b){ // two passes to linear screen colour
+  const XYZ=xyz.map(w=>a.reduce((s,v,i)=>s+2*light.reflector*v*b[i]*w[i]*share,0));
+  return toScreen.map(r=>r[0]*XYZ[0]+r[1]*XYZ[1]+r[2]*XYZ[2]);
+}
+const vertex=`#version 300 es
+in vec2 at;void main(){gl_Position=vec4(at,0.,1.);}`;
+const fragment=`#version 300 es
+precision highp float;precision highp sampler2D;
+uniform sampler2D map,states;uniform vec2 lamp[${taps[0]}],room[${taps[1]}];
+uniform mat4 red,green,blue;uniform float lampShare,surface,exposure;uniform ivec2 size;
+out vec4 colour;
+vec4 state(int row,ivec2 p){
+  vec2 m=texelFetch(map,clamp(p,ivec2(0),size-1),0).rg;
+  vec4 rest=texelFetch(states,ivec2(255,row),0);
+  return mix(rest,texelFetch(states,ivec2(int(m.r*255.+.5),row),0),m.g);
+}
+// Between pixels, so that a small shift moves the shadow smoothly.
+vec4 between(int row,vec2 p){
+  vec2 q=p-.5,f=fract(q);ivec2 i=ivec2(floor(q));
+  return mix(mix(state(row,i),state(row,i+ivec2(1,0)),f.x),mix(state(row,i+ivec2(0,1)),state(row,i+ivec2(1,1)),f.x),f.y);
+}
+void main(){
+  vec2 p=vec2(gl_FragCoord.x,float(size.y)-gl_FragCoord.y);
+  vec4 leaving=state(0,ivec2(p)),a=vec4(0.),b=vec4(0.);
+  for(int i=0;i<${taps[0]};i++)a+=between(1,p+lamp[i]);
+  for(int i=0;i<${taps[1]};i++)b+=state(2,ivec2(p+room[i]));
+  vec4 entering=a*(lampShare/${taps[0]}.)+b*((1.-lampShare)/${taps[1]}.);
+  vec3 c=vec3(dot(entering,red*leaving),dot(entering,green*leaving),dot(entering,blue*leaving));
+  c=max((c+surface*(1.-lampShare))*exposure,0.);
+  colour=vec4(mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)),1.);
+}`;
+
+function create(canvas,content,brightness){
+  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true});
+  if(!gl)throw Error('This page needs WebGL 2.');
+  const part=(type,code)=>{const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};
+  const program=gl.createProgram();
+  gl.attachShader(program,part(gl.VERTEX_SHADER,vertex));gl.attachShader(program,part(gl.FRAGMENT_SHADER,fragment));
+  gl.linkProgram(program);gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.bindAttribLocation(program,0,'at');gl.vertexAttribPointer(gl.getAttribLocation(program,'at'),2,gl.FLOAT,false,0,0);
+  const spot=name=>gl.getUniformLocation(program,name);
+  const texture=unit=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
+    for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
+    for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)};
+  texture(0);texture(1);
+  gl.uniform1i(spot('map'),0);gl.uniform1i(spot('states'),1);
+
+  const crystal={...LCD_DATA.crystal},data={...LCD_DATA,crystal},scene={...LCD_DATA.scene};
+  const rest=Crystal.cell(crystal),cells=content.list.map(()=>Crystal.cell(crystal));
+  const straight=Crystal.direction(data,0,0);
+  let lampWay,roomWays,basis,states=new Float32Array(256*3*4),dirty=true,volts=LCD_DATA.drive.on;
+
+  // Entry light from the room comes from everywhere. Eight directions stand for it.
+  function aim(){
+    lampWay=Crystal.direction(data,scene.angle,scene.from);
+    roomWays=[25,50].flatMap(polar=>[45,135,225,315].map(a=>Crystal.direction(data,polar,a)));
+  }
+  const mean=s=>{const all=roomWays.map(w=>Crystal.through(s,w));return all[0].map((_,i)=>all.reduce((t,v)=>t+v[i],0)/all.length)};
+  const three=s=>[Crystal.through(s,straight),Crystal.through(s,lampWay),mean(s)];
+  const store=(index,spectra)=>spectra.forEach((v,row)=>basis.forEach((f,k)=>
+    states[(row*256+index)*4+k]=v.reduce((s,x,i)=>s+x*f[i],0)));
+  function prepare(){ // learn the colours of one full switch, on and off
+    aim();
+    const s=Crystal.cell(crystal),samples=[...three(s)];
+    for(let i=0;i<500;i++){Crystal.step(crystal,s,i<250?3:0,.001);if(i%8===0)samples.push(...three(s))}
+    basis=shapes(samples);
+    const rows=[0,1,2].map(c=>{const m=new Float32Array(16);
+      for(let j=0;j<terms;j++){for(let i=0;i<terms;i++)m[j*4+i]=seen(basis[i],basis[j])[c]}return m});
+    ['red','green','blue'].forEach((n,c)=>gl.uniformMatrix4fv(spot(n),false,rows[c]));
+    const [out,lamp,room]=three(rest),bright=(a,b)=>a.reduce((t,v,i)=>t+2*light.reflector*v*b[i]*light.Y[i]*share,0);
+    const Y=scene.lampShare*bright(lamp,out)+(1-scene.lampShare)*(bright(room,out)+light.surface);
+    gl.uniform1f(spot('exposure'),brightness/Y);
+    gl.uniform1f(spot('lampShare'),scene.lampShare);gl.uniform1f(spot('surface'),light.surface);
+    store(255,three(rest));cells.forEach((s,i)=>store(i,three(s)));
+    spread();dirty=true;
+    return samples.reduce((worst,v)=>{const back=v.map((_,i)=>basis.reduce((t,f)=>t+f[i]*v.reduce((u,x,j)=>u+x*f[j],0),0));
+      return Math.max(worst,...v.map((x,i)=>Math.abs(x-back[i])))},0);
+  }
+  // Where the light seen at one spot came in, for each direction of lamp and room.
+  function spread(){
+    if(!canvas.width)return;
+    const dot=canvas.width/scene.glassWidth,golden=Math.PI*(3-Math.sqrt(5));
+    const toward=(x,y)=>{const polar=Math.asin(Math.min(1,Math.hypot(x,y)))/rad,l=Math.hypot(x,y)||1,d=reach(polar)*dot;return [x/l*d,-y/l*d]};
+    const c=Math.sin(scene.angle*rad),mid=[c*Math.sin(scene.from*rad),c*Math.cos(scene.from*rad)],r=Math.sin(scene.lamp/2*rad);
+    const disc=(n,make)=>new Float32Array(Array.from({length:n},(_,i)=>make(Math.sqrt((i+.5)/n),i*golden)).flat());
+    gl.uniform2fv(spot('lamp'),disc(taps[0],(q,a)=>toward(mid[0]+r*q*Math.cos(a),mid[1]+r*q*Math.sin(a))));
+    // An even sky, seen from a flat sheet, is an even disc.
+    gl.uniform2fv(spot('room'),disc(taps[1],(q,a)=>toward(q*Math.cos(a),q*Math.sin(a))));
+  }
+  // Which electrode is under each pixel, and how much of the pixel it fills.
+  function layout(width){
+    const k=width/content.width,height=Math.round(content.height*k);
+    canvas.width=width;canvas.height=height;gl.viewport(0,0,width,height);
+    const sheet=new OffscreenCanvas(width,height),pen=sheet.getContext('2d',{willReadFrequently:true}),map=new Uint8Array(width*height*2),most=new Uint8Array(width*height);
+    content.list.forEach((item,index)=>{
+      pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,width,height);pen.setTransform(k,0,0,k,0,0);
+      content.paint(pen,item);
+      const px=pen.getImageData(0,0,width,height).data;
+      for(let i=0,a=3;i<width*height;i++,a+=4)if(px[a]){
+        // Parts that meet inside a pixel fill it together. The larger one speaks for it.
+        if(px[a]>most[i]){most[i]=px[a];map[i*2]=index}
+        map[i*2+1]=Math.min(255,map[i*2+1]+px[a]);
+      }
+    });
+    gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,width,height,0,gl.RG,gl.UNSIGNED_BYTE,map);
+    gl.uniform2i(spot('size'),width,height);
+    spread();dirty=true;
+  }
+  const moved=new Set();
+  // One thousandth of a second, or less.
+  function step(show,seconds){
+    content.list.forEach((item,i)=>{
+      Crystal.step(crystal,cells[i],item.on(show)?volts:LCD_DATA.drive.off,seconds);
+      if(!cells[i].settled)moved.add(i);
+    });
+  }
+  function draw(){
+    if(!moved.size&&!dirty)return false;
+    for(const i of moved)store(i,three(cells[i]));
+    moved.clear();dirty=false;
+    gl.activeTexture(gl.TEXTURE1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,256,3,0,gl.RGBA,gl.FLOAT,states);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    return true;
+  }
+  const error=prepare();
+  return {layout,step,draw,scene,error,cells,
+    volts(v){volts=v;cells.forEach(s=>s.settled=false)},
+    light(changes){Object.assign(scene,changes);prepare()},
+    rest(show){for(let i=0;i<1500;i++)step(show,.001)},
+    // Figures for the page: contrast and switching times of one segment, straight on.
+    measure(){
+      const s=Crystal.cell(crystal),room=1-scene.lampShare;
+      const y=()=>{const [o,l,r]=three(s),b=(a,c)=>a.reduce((t,v,i)=>t+2*light.reflector*v*c[i]*light.Y[i]*share,0);
+        return scene.lampShare*b(l,o)+room*(b(r,o)+light.surface)};
+      const up=[y()],down=[];
+      for(let i=0;i<900;i++){Crystal.step(crystal,s,volts,.001);up.push(y())}
+      const dark=up.at(-1);
+      for(let i=0;i<900;i++){Crystal.step(crystal,s,0,.001);down.push(y())}
+      const span=up[0]-dark;
+      return {contrast:up[0]/dark,on:up.findIndex(v=>v<=dark+.1*span),off:down.findIndex(v=>v>=dark+.9*span)+1,shadow:reach(scene.angle),up,down};
+    }};
+}
+return {create,reach};
+})();

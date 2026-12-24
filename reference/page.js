@@ -1,0 +1,98 @@
+'use strict';
+// The page around the reference screen: its own stopwatch, controls and figures.
+// It never reads or changes anything the app has saved.
+(async()=>{
+const $=id=>document.getElementById(id);
+const canvas=$('screen');
+// A canvas keeps the first kind of drawing it is given, so the app's drawing has its own.
+const flatCanvas=canvas.cloneNode();flatCanvas.id='';flatCanvas.style.cssText='display:none;width:100%;border-radius:4px';
+flatCanvas.setAttribute('aria-label','The same content as the app draws it');canvas.after(flatCanvas);
+const show={time:0,lap:0,laps:0,running:false};
+let panel,flat=false,rate=1,last=0,asked=false,left=0;
+
+await document.fonts.load('700 36px SairaLegends');
+const appBrightness=.52; // the app's glass, as a share of white
+try{panel=Panel.create(canvas,Content,appBrightness)}
+catch(error){$('problem').textContent='The reference screen could not start. '+error.message;$('problem').hidden=false;return}
+window.reference={panel,show}; // for the checks
+
+function drawFlat(){ // the app's colours, unlit strength and shadow, from style.css
+  const w=flatCanvas.width,k=w/Content.width,pen=flatCanvas.getContext('2d');
+  const a=125*Math.PI/180,W=Content.width,H=Content.height,l=(Math.abs(W*Math.sin(a))+Math.abs(H*Math.cos(a)))/2;
+  pen.setTransform(k,0,0,k,0,0);
+  const g=pen.createLinearGradient(W/2-Math.sin(a)*l,H/2+Math.cos(a)*l,W/2+Math.sin(a)*l,H/2-Math.cos(a)*l);
+  g.addColorStop(0,'#b4bf9f');g.addColorStop(.4,'#bdc9ab');g.addColorStop(1,'#aeba9a');
+  pen.fillStyle=g;pen.fillRect(0,0,W,H);
+  const layer=new OffscreenCanvas(w,flatCanvas.height),ink=layer.getContext('2d');
+  const one=new OffscreenCanvas(w,flatCanvas.height),shape=one.getContext('2d');
+  ink.fillStyle=shape.fillStyle=shape.strokeStyle='#1c291f';
+  for(const item of Content.list){
+    shape.setTransform(1,0,0,1,0,0);shape.clearRect(0,0,w,one.height);shape.setTransform(k,0,0,k,0,0);
+    Content.paint(shape,item);
+    ink.globalAlpha=item.on(show)?1:.088;ink.drawImage(one,0,0);
+  }
+  pen.setTransform(1,0,0,1,0,0);
+  pen.shadowColor='#17211535';pen.shadowOffsetX=1.5*k;pen.shadowOffsetY=2.6*k;pen.shadowBlur=2*k;
+  pen.drawImage(layer,0,0);pen.shadowColor='transparent';
+}
+function frame(now){
+  asked=false;
+  const passed=Math.min(now-last,50)*rate;last=now;
+  // The crystal moves in steps of a thousandth of a second, with the clock.
+  left+=passed;
+  const steps=Math.floor(left);left-=steps;
+  for(let i=0;i<steps;i++){if(show.running)show.exact+=.1;show.time=Math.floor(show.exact||0);panel.step(show,.001)}
+  const changed=flat?(drawFlat(),show.running):panel.draw();
+  if(show.running||changed||steps===0)wake();
+}
+function wake(){if(asked||document.hidden)return;asked=true;requestAnimationFrame(frame)}
+function kick(){last=performance.now();wake()}
+
+$('start').onclick=()=>{show.exact??=0;show.running=!show.running;$('start').textContent=show.running?'Stop':'Start';kick()};
+$('lap').onclick=()=>{show.lap=show.time;show.laps=(show.laps+1)%100;kick()};
+$('reset').onclick=()=>{Object.assign(show,{time:0,exact:0,lap:0,laps:0,running:false});$('start').textContent='Start';kick()};
+const toggle=(id,act)=>$(id).onclick=()=>{const on=$(id).getAttribute('aria-pressed')!=='true';$(id).setAttribute('aria-pressed',on);act(on);kick()};
+toggle('flat',on=>{flat=on;canvas.style.display=on?'none':'';flatCanvas.style.display=on?'block':'none'});
+toggle('slow',on=>rate=on?.1:1);
+toggle('close',on=>{$('window').classList.toggle('close',on);flatCanvas.style.width=on?'400%':'100%';size()});
+document.addEventListener('visibilitychange',kick);
+
+for(const id of ['angle','from','lamp','lampShare','volts']){
+  const input=$(id),write=()=>input.previousElementSibling.textContent=input.value+input.dataset.unit;
+  input.value=id==='volts'?LCD_DATA.drive.on:id==='lampShare'?panel.scene[id]*100:panel.scene[id];write();
+  let due=0;
+  input.oninput=()=>{write();cancelAnimationFrame(due);due=requestAnimationFrame(()=>{
+    if(id==='volts')panel.volts(+input.value);
+    else panel.light({[id]:id==='lampShare'?input.value/100:+input.value});
+    results();kick();
+  })};
+}
+function results(){
+  const m=panel.measure(),works=m.contrast>1.5;
+  $('results').replaceChildren(...[
+    ['Darkens in',works?m.on+' ms':'Too little voltage'],['Clears in',works?m.off+' ms':'–'],
+    ['Background against ink',m.contrast.toFixed(1)+' : 1'],['Shadow offset',m.shadow.toFixed(2)+' mm']
+  ].map(([name,value])=>{const d=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.textContent=name;v.textContent=value;d.append(t,v);return d}));
+  // 0 to 300 ms with power, then 300 to 600 ms without it.
+  const top=m.up[0],x=t=>10+t*.5,y=v=>10+(v/top)*90;
+  const line=[...m.up.slice(0,301).map((v,i)=>[x(i),y(top-v)]),...m.down.slice(0,300).map((v,i)=>[x(301+i),y(top-v)])]
+    .map(([a,b])=>a.toFixed(1)+' '+(110-b).toFixed(1)).join('L');
+  $('fade').innerHTML=`<path d="M10 100H310M160 8V100" stroke="#a79f92"/><path d="M${line}" fill="none" stroke="#cf4424" stroke-width="2"/>
+    <text x="12" y="115">Power on</text><text x="162" y="115">Power off</text><text x="310" y="115" text-anchor="end">0.6 s</text><text x="12" y="127">Higher is darker</text>`;
+}
+$('sources').append(...LCD_SOURCES.map(([name,value,kind,from,link])=>{
+  const d=document.createElement('div'),b=document.createElement('b'),v=document.createElement('span'),s=document.createElement('span'),k=document.createElement('i');
+  d.className='source';b.textContent=name;v.textContent=value;k.textContent=kind[0].toUpperCase()+kind.slice(1)+'. ';k.className=kind;
+  let origin=document.createTextNode(from);
+  if(link){origin=document.createElement('a');origin.href=link;origin.textContent=from}
+  s.append(k,origin);d.append(b,v,s);return d;
+}));
+function size(){
+  const wide=Math.min(3200,Math.round((flat?flatCanvas:canvas).clientWidth*(window.devicePixelRatio||1)));
+  if(!wide||wide===canvas.width)return;
+  panel.layout(wide);flatCanvas.width=canvas.width;flatCanvas.height=canvas.height;
+}
+size();new ResizeObserver(()=>{size();kick()}).observe($('window'));
+panel.rest(show);results();kick();
+document.documentElement.dataset.ready='yes';
+})();

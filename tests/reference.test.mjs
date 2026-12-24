@@ -1,0 +1,56 @@
+// The reference screen's crystal against known formulas and period measurements.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const load=(file,name)=>vm.runInThisContext('(()=>{'+readFileSync(new URL('../reference/'+file,import.meta.url),'utf8')+';return '+name+'})()');
+const data=load('data.js','LCD_DATA'),Crystal=load('crystal.js','Crystal');
+const near=(a,b,part,what)=>assert.ok(Math.abs(a/b-1)<part,`${what}: ${a} against ${b}`);
+const hold=(c,s,volts,ms)=>{for(let i=0;i<ms;i++)Crystal.step(c,s,volts,.001)};
+const middle=s=>s.tilt[Crystal.layers/2];
+
+test('starts to turn at the threshold voltage',()=>{
+  const c={...data.crystal,pretilt:.05},limit=Crystal.threshold(c);
+  const below=Crystal.cell(c),above=Crystal.cell(c);
+  hold(c,below,limit*.93,20000);hold(c,above,limit*1.07,20000);
+  assert.ok(middle(below)<.03,'still flat below');
+  assert.ok(middle(above)>.3,'tipped above');
+});
+test('a small tilt relaxes at the rate its stiffness and viscosity give',()=>{
+  const c={...data.crystal,pretilt:0,twist:0},s=Crystal.cell(c);
+  s.tilt.forEach((_,i)=>s.tilt[i]=.02*Math.sin(Math.PI*i/Crystal.layers));
+  s.settled=false;s.volts=0;
+  const from=middle(s);hold(c,s,0,50);
+  near(-.05/Math.log(middle(s)/from),Crystal.viscosity(c)*c.gap**2/(Math.PI**2*c.k11),.02,'time constant');
+});
+test('viscosity follows the measured table',()=>{
+  for(const [celsius,v] of data.crystal.viscosity)near(Crystal.viscosity({...data.crystal,celsius}),v,.05,celsius+' C');
+});
+test('resting light matches the Gooch and Tarry formula',()=>{
+  const light={...data.light,pass:data.light.pass.map(()=>1),block:data.light.block.map(()=>0)};
+  for(const gap of [2.1e-6,4.8e-6,10e-6]){
+    const d={...data,light,crystal:{...data.crystal,gap,pretilt:0}},dir=Crystal.direction(d,0,0);
+    const got=Crystal.through(Crystal.cell(d.crystal),dir);
+    dir.waves.forEach((w,i)=>{
+      const u=2*gap*(w.ne-w.no)/w.m,lost=Math.sin(Math.PI/2*Math.sqrt(1+u*u))**2/(1+u*u);
+      assert.ok(Math.abs(got[i]-.5*(1-lost))<.004,`${gap} ${w.m}: ${got[i]} against ${.5*(1-lost)}`);
+    });
+  }
+});
+test('switching at 3 V falls inside the times measured in 1979',()=>{
+  // Schadt and Muller, table III: 11 um cells, tilted walls, six mixtures.
+  const d={...data,crystal:{...data.crystal,gap:11e-6,pretilt:22}},dir=Crystal.direction(d,0,0),s=Crystal.cell(d.crystal);
+  const shown=()=>{const t=Crystal.through(s,dir);return t.reduce((sum,v,i)=>sum+v*v*data.light.Y[i],0)};
+  const rest=shown();let on=0,off=0;
+  while(shown()>rest*.1){Crystal.step(d.crystal,s,3,.001);on++}
+  hold(d.crystal,s,3,800);
+  while(shown()<rest*.9){Crystal.step(d.crystal,s,0,.001);off++}
+  assert.ok(on>=23&&on<=59,'on '+on);
+  assert.ok(off>=59&&off<=214,'off '+off);
+});
+test('reads best from 6 o\'clock',()=>{
+  const s=Crystal.cell(data.crystal);hold(data.crystal,s,2,800);
+  const dark=from=>Crystal.through(s,Crystal.direction(data,19,from)).reduce((a,b)=>a+b);
+  assert.ok(dark(180)<dark(0));
+});

@@ -88,6 +88,24 @@ Loaded on request:
   those change.
 - `sw.js`: offline copy
 
+## The reference LCD
+
+`reference/` is a separate page, opened by the LCD link beside DEBUG. It calculates how
+a watch-type LCD of about 1980 would show our content. It is for review and measuring,
+and is too heavy for the app: the app never loads its files, and they stay out of
+`assets` in `sw.js`. Bring a result into the app only as something ready-made, and only
+after a yes.
+
+- `data.js`: every number with its source, marked measured, derived, assumed or ours.
+  Never present an assumed value as measured.
+- `crystal.js`, `Crystal`: voltage to molecules to light. Tested by
+  `tests/reference.test.mjs` against formulas and 1979 measurements.
+- `content.js`, `Content`: our shapes, one per electrode. We choose the content, the
+  physics chooses how it behaves. Copied from `lcd.js`, so update both.
+- `panel.js`, `Panel`: light through the glass, off the reflector and back. The shadow
+  comes from this.
+- `page.js`: its own stopwatch and controls. It never touches saved data.
+
 ## Drawing cost
 
 Version 48 used 9% of an iPhone's battery in 10 minutes. Version 49 showed no

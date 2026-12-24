@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#dfdbd3">
+<link rel="icon" type="image/png" href="../tempo-192.png">
+<title>TEMPO 82 · Reference LCD</title>
+<link rel="stylesheet" href="page.css">
+<script defer src="data.js"></script>
+<script defer src="crystal.js"></script>
+<script defer src="content.js"></script>
+<script defer src="panel.js"></script>
+<script defer src="page.js"></script>
+</head>
+<body>
+<header><h1>Reference LCD</h1><a href="../">Back to TEMPO</a></header>
+<main>
+<div id="window"><canvas id="screen" role="img" aria-label="Calculated LCD showing the stopwatch"></canvas></div>
+<p id="problem" role="alert" hidden></p>
+<div class="keys">
+ <button id="start">Start</button><button id="lap">Lap</button><button id="reset">Reset</button>
+</div>
+<div class="keys">
+ <button id="flat" aria-pressed="false">App’s drawing</button><button id="slow" aria-pressed="false">Slow, 1/10</button><button id="close" aria-pressed="false">Close-up</button>
+</div>
+<section>
+ <h2>Light and power</h2>
+ <label>Lamp angle <output></output><input type="range" id="angle" min="0" max="60" step="1" data-unit="°"></label>
+ <label>Lamp direction <output></output><input type="range" id="from" min="0" max="359" step="1" data-unit="°"></label>
+ <label>Lamp width <output></output><input type="range" id="lamp" min="1" max="60" step="1" data-unit="°"></label>
+ <label>Lamp against room light <output></output><input type="range" id="lampShare" min="0" max="100" step="5" data-unit="%"></label>
+ <label>Voltage <output></output><input type="range" id="volts" min="1" max="5" step="0.1" data-unit=" V"></label>
+</section>
+<section>
+ <h2>What comes out</h2>
+ <dl id="results"></dl>
+ <svg id="fade" viewBox="0 0 320 130" role="img" aria-label="Darkness of one segment as it switches on and off"></svg>
+</section>
+<section>
+ <h2>What goes in</h2>
+ <div id="sources"></div>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,33 @@
+@font-face{font-family:PageMono;src:url('../page-mono.woff') format('woff');font-display:swap}
+@font-face{font-family:Saira;src:url('../saira-keys.woff') format('woff');font-weight:740;font-display:swap}
+@font-face{font-family:SairaLegends;src:url('../saira-legends.woff') format('woff');font-weight:700;font-display:swap}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:#dfdbd3;color:#2a2927;font:15px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top,0) 16px calc(32px + env(safe-area-inset-bottom,0px))}
+header,main{max-width:790px;margin:0 auto}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:16px 0 12px}
+h1,h2{font-family:Saira,Arial,sans-serif;font-weight:740;line-height:1.2}
+h1{font-size:22px}h2{font-size:17px;margin-bottom:12px}
+a{color:#9c3018}
+header a{padding:10px 0}
+#window{overflow:auto;background:#363533;padding:10px;border-radius:12px}
+#screen{display:block;width:100%;border-radius:4px}
+#window.close #screen{width:400%}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+button{min-height:46px;padding:4px 6px;border:1px solid #a79f92;border-radius:8px;background:#f2eee6;color:inherit;font:600 15px/1.2 system-ui,sans-serif;touch-action:manipulation}
+button[aria-pressed=true]{background:#363533;color:#f2eee6;border-color:#363533}
+#start{background:#cf4424;color:#fff;border-color:#a93418}
+section{margin-top:28px}
+label{display:block;margin-bottom:10px}
+output{float:right;font-variant-numeric:tabular-nums}
+input{display:block;width:100%;height:32px;margin:0;accent-color:#cf4424}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+dt{font-size:13px;color:#5b5750}
+dd{margin:0;font:740 21px/1.3 Saira,Arial,sans-serif}
+svg{display:block;width:100%;max-width:520px;margin-top:16px}
+svg text{font:10px system-ui,sans-serif;fill:#5b5750}
+.source{padding:10px 0;border-top:1px solid #c3bdb2}
+.source b,.source span{display:block}
+.source i{font-style:normal;font-weight:600;color:#5b5750}
+.source .assumed{color:#9c3018}
+#problem{padding:16px 0}
