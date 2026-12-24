@@ -228,5 +228,5 @@ function create(canvas,content,brightness){
       return {on_volts:power.on,off_volts:power.off,ink,unlit:1-up[0]/bare,contrast:bare/dark,on:up.findIndex(v=>v<=dark+.1*span),off:down.findIndex(v=>v>=dark+.9*span)+1,shadow:reach(scene.angle,scene.glass),up,down};
     }};
 }
-return {create};
+return {create,parts:{reach,seen,aimed}}; // the parts are for bake/scene.mjs
 })();

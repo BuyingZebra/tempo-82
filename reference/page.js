@@ -8,9 +8,11 @@ const canvas=$('screen');
 const flatCanvas=canvas.cloneNode();flatCanvas.id='';flatCanvas.style.cssText='display:none;width:100%;border-radius:4px';
 flatCanvas.setAttribute('aria-label','The same content as the app draws it');canvas.after(flatCanvas);
 const show={time:0,lap:0,laps:0,running:false};
-let panel,flat=false,rate=1,last=0,asked=false,left=0;
+const lightCanvas=flatCanvas.cloneNode();lightCanvas.setAttribute('aria-label','The same content as the light version draws it');flatCanvas.after(lightCanvas);
+const speckle=new Image();speckle.src='grain.png';
+let panel,light,view='full',rate=1,last=0,asked=false,left=0;
 
-await document.fonts.load('700 36px SairaLegends');
+await Promise.all([document.fonts.load('700 36px SairaLegends'),speckle.decode()]);
 const appBrightness=.52; // the app's glass, as a share of white
 try{panel=Panel.create(canvas,Content,appBrightness)}
 catch(error){$('problem').textContent='The reference screen could not start. '+error.message;$('problem').hidden=false;return}
@@ -42,8 +44,10 @@ function frame(now){
   // The crystal moves in steps of a thousandth of a second, with the clock.
   left+=passed;
   const steps=Math.floor(left);left-=steps;
-  for(let i=0;i<steps;i++){if(show.running)show.exact+=.1;show.time=Math.floor(show.exact||0);panel.step(show,.001)}
-  const changed=flat?(drawFlat(),show.running):panel.draw();
+  if(view==='light'){
+    for(let todo=steps;todo>0;todo-=5){const ms=Math.min(5,todo);if(show.running)show.exact+=.1*ms;show.time=Math.floor(show.exact||0);light.step(show,ms)}
+  }else for(let i=0;i<steps;i++){if(show.running)show.exact+=.1;show.time=Math.floor(show.exact||0);panel.step(show,.001)}
+  const changed=view==='flat'?(drawFlat(),show.running):view==='light'?light.draw():panel.draw();
   if(show.running||changed||steps===0)wake();
 }
 function wake(){if(asked||document.hidden)return;asked=true;requestAnimationFrame(frame)}
@@ -53,9 +57,16 @@ $('start').onclick=()=>{show.exact??=0;show.running=!show.running;$('start').tex
 $('lap').onclick=()=>{show.lap=show.time;show.laps=(show.laps+1)%100;kick()};
 $('reset').onclick=()=>{Object.assign(show,{time:0,exact:0,lap:0,laps:0,running:false});$('start').textContent='Start';kick()};
 const toggle=(id,act)=>$(id).onclick=()=>{const on=$(id).getAttribute('aria-pressed')!=='true';$(id).setAttribute('aria-pressed',on);act(on);kick()};
-toggle('flat',on=>{flat=on;canvas.style.display=on?'none':'';flatCanvas.style.display=on?'block':'none'});
+// One screen at a time: the calculated one, the app's own drawing, or the light version.
+const screens={full:canvas,flat:flatCanvas,light:lightCanvas};
+for(const id of ['flat','light'])$(id).onclick=()=>{
+  view=view===id?'full':id;
+  for(const other of ['flat','light'])$(other).setAttribute('aria-pressed',view===other);
+  for(const [name,c] of Object.entries(screens))c.style.display=name===view?'block':'none';
+  size();if(view==='light')light.rest(show);if(view==='full')panel.rest(show);kick();
+};
 toggle('slow',on=>rate=on?.1:1);
-toggle('close',on=>{$('window').classList.toggle('close',on);flatCanvas.style.width=on?'400%':'100%';size()});
+toggle('close',on=>{$('window').classList.toggle('close',on);flatCanvas.style.width=lightCanvas.style.width=on?'400%':'100%';size()});
 document.addEventListener('visibilitychange',kick);
 
 const isShare=id=>['lampShare','frameShade','grain','grainSize','aim'].includes(id);
@@ -111,9 +122,10 @@ $('sources').append(...LCD_SOURCES.map(([name,value,kind,from,link])=>{
   s.append(k,origin);d.append(b,v,s);return d;
 }));
 function size(){
-  const wide=Math.min(3200,Math.round((flat?flatCanvas:canvas).clientWidth*(window.devicePixelRatio||1)));
-  if(!wide||wide===canvas.width)return;
-  panel.layout(wide);flatCanvas.width=canvas.width;flatCanvas.height=canvas.height;
+  const wide=Math.min(3200,Math.round(screens[view].clientWidth*(window.devicePixelRatio||1)));
+  if(!wide||wide===screens[view].width)return;
+  if(view==='light')(light??=Light.create(lightCanvas,Content,speckle)).layout(wide);
+  else{panel.layout(wide);flatCanvas.width=canvas.width;flatCanvas.height=canvas.height}
 }
 size();new ResizeObserver(()=>{size();kick()}).observe($('window'));
 panel.rest(show);results();kick();

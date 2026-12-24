@@ -109,6 +109,10 @@ after a yes.
   comes from this.
 - `grain.js`, `Grain`: the reflector's speckle, fitted to the photo of a real M159.
 - `page.js`: its own stopwatch and controls. It never touches saved data.
+- `light.js`, `Light`: the same look from ready-made pictures, light enough for the app but
+  not in it yet. It knows only `baked.js` and `grain.png`, never the physics.
+- `bake/`: writes those two. After a change to the crystal, `scene` or `look`, run
+  `samples.mjs` (seeds 1 2 3 10 11 12, and some tests), `fade.py`, `scene.mjs`, `grain.py`.
 
 ## Drawing cost
 

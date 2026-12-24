@@ -94,3 +94,17 @@ test('smaller time steps do not change the fade',()=>{
     for(let i=0;i<Math.round(.05/dt);i++)Crystal.step(data.crystal,s,0,dt);return middle(s)};
   near(left(.001),left(.00025),.05,'tilt after 50 ms');
 });
+
+test('the light version fades like the full crystal',()=>{
+  const data=load('reference/data.js','LCD_DATA'),Crystal=load('reference/crystal.js','Crystal');
+  const Fade=load(['reference/baked.js','reference/light.js'],'Light',{atob}).Fade;
+  const c=data.crystal,s=Crystal.cell(c),light=Fade.create(),out=Crystal.direction(data,0,0);
+  const bright=x=>{const t=Crystal.through(x,out);return t.reduce((n,v,i)=>n+v*v*data.light.Y[i],0)**(1/2.4)};
+  const paper=bright(s),full=Crystal.cell(c);for(let i=0;i<600;i++)Crystal.step(c,full,data.drive.volts,.001);
+  const ink=bright(full),half={full:[],light:[]};
+  for(const on of [true,false]){let a,b;
+    for(let ms=1;ms<=400;ms++){Crystal.step(c,s,on?data.drive.volts:0,.001);Fade.step(light,on,1);
+      if(on===(paper-bright(s))/(paper-ink)>.5)a??=ms;if(on===light.colour[1]>.5)b??=ms}
+    half.full.push(a);half.light.push(b)}
+  half.full.forEach((ms,i)=>assert.ok(Math.abs(ms-half.light[i])<=8,`${half.full} against ${half.light}`));
+});

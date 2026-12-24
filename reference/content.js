@@ -7,8 +7,8 @@ const digit=['M9 6L16 0H70L77 6L60 22H26Z','M79 8L86 15V76L75 88L64 77V24Z','M75
 const patterns=['1111110','0110000','1101101','1111001','0110011','1011011','1011111','1110000','1111111','1111011'];
 const letters={S:'0f10100e01011e',T:'1f040404040404',A:'0e11111f111111',R:'1e11111e141211',O:'0e11111111110e',P:'1e11111e101010'};
 const slant=-Math.tan(Math.PI/30);
-const list=[]; // {path, on(state)}
-const add=(path,on)=>list.push({path,on});
+const list=[]; // {path, on(state), fixed: never switched}
+const add=(path,on)=>list.push({path,on,fixed:on===always});
 const moved=(d,m)=>{const p=new Path2D();p.addPath(typeof d==='string'?new Path2D(d):d,m);return p};
 const always=()=>true;
 
@@ -44,10 +44,12 @@ function badge(left,top){
     if(!stop.has(at))onlyStart.rect(...box);
     if(!start.has(at))onlyStop.rect(...box);
   }
+  const first=list.length;
   add(plate,always);
   // A letter is a gap in the plate, so its dots are off while the word shows.
   add(onlyStart,s=>s.running);
   add(onlyStop,s=>!s.running);
+  for(const item of list.slice(first)){item.group='badge';item.fixed=false} // they touch, so they are drawn together
 }
 function words(){ // drawn as text: {text, x, y, cut}
   return [['H',67.4],['MIN',218.2],['SEC',444.7]].map(([text,x])=>({text,x,y:345,size:35}));
