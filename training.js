@@ -291,6 +291,8 @@ alarmToggle.onclick=()=>{
   syncAlarm();
 };
 let remaining=0, deadline=0, wake, configured=0;
+const restToggle=$('restToggle');
+let spokenSecond=-1;
 const timeLeft=()=>deadline?Math.max(0,deadline-Date.now()):remaining;
 // Only the bell electrode flashes. The button and its background stay lit.
 let alarmBlink=null, atZero=false;
@@ -314,12 +316,16 @@ function showRest(){
   }
   const cs=Math.ceil(ms/10);
   restClock.write(cs);
-  restFace.setAttribute('aria-label','Rest '+format(cs));
+  // Spoken labels follow whole seconds while counting, as on the stopwatch.
+  const second=deadline?Math.ceil(cs/100):-1;
+  if(second<0||second!==spokenSecond)restFace.setAttribute('aria-label','Rest '+format(cs));
+  spokenSecond=second;
   if(atZero!==(ms===0)){
     atZero=ms===0;
     syncAlarm();
   }
-  $('restToggle').setAttribute('aria-label',deadline?'Stop rest':'Start rest');
+  const action=deadline?'Stop rest':'Start rest';
+  if(restToggle.getAttribute('aria-label')!==action)restToggle.setAttribute('aria-label',action);
   if(deadline&&(page===1||cardsMoving)&&!document.hidden&&!slip.dialog.open)wake=requestAnimationFrame(showRest);
 }
 function loadRest(){

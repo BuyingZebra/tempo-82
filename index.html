@@ -44,8 +44,11 @@ box-shadow:0 0 0 2px #171612,0 -3px 4px 5px #645e54,
 .legends>span{display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--charcoal)}
 .functions span{font-size:22px;letter-spacing:.06em;line-height:36px;padding:0 14px;color:#fcf8f1;background:#5d5c59;border-radius:5px}
 .runner{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:124px;height:76px;padding:4px 22px;background:var(--charcoal);color:#efba56}
-.glass{outline:2px solid #171913;position:relative;width:790px;height:590px;color:var(--lcd);overflow:hidden;border-radius:10px;background:linear-gradient(125deg,#b4bf9f,#bdc9ab 40%,#aeba9a);box-shadow:inset 6px 10px 14px #20261950,inset 1px 3px 4px #18201777,
- 0 -3px 4px #11110eaa,0 4px 3px #ffffff38}
+.glass{outline:2px solid #171913;position:relative;width:790px;height:590px;color:var(--lcd);overflow:hidden;border-radius:10px;background:linear-gradient(125deg,#b4bf9f,#bdc9ab 40%,#aeba9a);box-shadow:inset 6px 10px 14px #20261950,inset 1px 3px 4px #18201777}
+/* The rim's soft shadows sit on a separate element beneath the glass. On the
+   glass itself they were blurred again with every change of a digit. */
+.rim{position:absolute;top:64px;left:36px;width:790px;height:590px;border-radius:10px;pointer-events:none;
+ box-shadow:0 -3px 4px #11110eaa,0 4px 3px #ffffff38}
 .glass:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,#fafff217 0%,#f9fff310 28%,transparent 42%,#f9fff208 85%)}
 .status{position:absolute;top:45px;left:38px;right:35px;display:flex;align-items:center;justify-content:space-between}
 /* Five cells occupy 145 units. Longer labels grow with the same margins. */
@@ -184,6 +187,7 @@ background:radial-gradient(ellipse at 70% 94%,#fff2,transparent 71%),
   <path stroke-width="8" d="M35 42L53 52L48 73M35 42L22 61L5 53"/>
  </g>
 </svg>
+<div class="rim" aria-hidden="true"></div>
 <div class="glass">
 <div class="status"><span class="badge" id="mode" role="img">START</span></div>
 <svg id="scale" viewBox="0 0 319 35" aria-hidden="true"></svg>
@@ -222,6 +226,7 @@ background:radial-gradient(ellipse at 70% 94%,#fff2,transparent 71%),
  </g>
 </svg>
 
+<div class="rim" aria-hidden="true"></div>
 <div class="glass">
  <div class="status">
   <span id="weekday" role="img"></span>

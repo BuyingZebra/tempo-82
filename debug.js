@@ -183,16 +183,11 @@ const debug=(()=>{
     }
     return count;
   }
-  // Blurred shadows on a panel behind moving digits, with no layer between,
-  // are painted again on every frame although they never change.
-  function sharedBlur(ids){
-    const found=new Set();
-    for(const id of ids)for(let node=$(id);node&&node!==document.body;node=node.parentElement){
-      const css=getComputedStyle(node);
-      if(/transform/.test(css.willChange))break;
-      if(blurred(css.boxShadow))found.add(label(node));
-    }
-    return [...found];
+  // An outer blurred shadow on the glass is blurred again with every digit
+  // change. It belongs on the still rim element beneath the glass.
+  function costlyGlass(){
+    return [...document.querySelectorAll('.glass')].some(node=>
+      getComputedStyle(node).boxShadow.split(/,(?![^(]*\))/).some(part=>!part.includes('inset')&&blurred(part)));
   }
   async function inspect(){
     const issues=[],facts={};
@@ -216,8 +211,7 @@ const debug=(()=>{
     const stuck=document.querySelectorAll('.keycap.held,.keycap.down').length;
     if(stuck)issues.push(plural(stuck,'KEY')+' STUCK DOWN');
     for(const font of document.fonts)if(font.status==='error')issues.push('FONT FAILED '+font.family);
-    const blur=sharedBlur(['total','memory','restReadout']);
-    if(blur.length)issues.push('BLURRED SHADOW SHARES A LAYER WITH DIGITS: '+blur.join(' '));
+    if(costlyGlass())issues.push('GLASS SHADOW IS REDRAWN WITH THE DIGITS');
     facts.version='NOT CACHED';
     facts.offline='NO';
     try{
@@ -352,7 +346,7 @@ const debug=(()=>{
   // For heat and battery. Runs for as long as the owner chooses to use the app.
   const trials={NONE:'',
     'LCD SHADOWS':':root{--projection:none!important}.badge,.time,.matrix,#scale,.targets svg,.labels,#splitNumber,#tag,#weekday,#restCaption,#alarmIcon{filter:none!important}',
-    'GLASS SHADOW':'.glass{box-shadow:none!important}',
+    'GLASS SHADOW':'.glass,.rim{box-shadow:none!important}',
     'SURFACE GRAIN':'.cap:before,.cap:after,.housing:after{display:none!important}'};
   let session=null;
   const battery=async()=>{
