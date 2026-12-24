@@ -3,7 +3,7 @@
 // Produces a plain text report to copy. Anything the browser cannot measure
 // is named as such. It shares nothing with the paper receipts.
 const debug=(()=>{
-  const trigger=$('debugButton');
+  const trigger=$('debugButton'), restToggle=$('restToggle');
   const sheet=document.createElement('style');
   sheet.textContent=`
 #debugPanel{width:min(94vw,560px);max-width:none;max-height:88dvh;margin:auto;padding:16px;box-sizing:border-box;overflow:auto;
@@ -439,10 +439,130 @@ const debug=(()=>{
   }
   const percent=input=>{const n=Number(input.value);return /^\d+$/.test(input.value.trim())&&n>=1&&n<=100?n:null};
 
+  // Two whole-percent readings can hide almost one percent either way.
+  const hourly=(used,wall)=>'BETWEEN '+Math.max(0,(used-1)*3600000/wall).toFixed(0)+' AND '+((used+1)*3600000/wall).toFixed(0)+' PCT';
+
+  // ---- Hands-free battery test --------------------------------------------
+  // Each part runs untouched for ten minutes. The screen is then allowed to
+  // sleep, so the level holds until it is read. Finished parts are kept.
+  const partTime=600000, progressKey='tempo82.debug.battery';
+  const parts=[
+    {name:'STOPWATCH STOPPED',run:false,off:'NONE'},
+    {name:'STOPWATCH RUNNING',run:true,off:'NONE'},
+    {name:'RUNNING, NO LCD SHADOWS',run:true,off:'LCD SHADOWS'}
+  ];
+  const progress=()=>{try{return JSON.parse(localStorage.getItem(progressKey))}catch{return null}};
+  const saveProgress=value=>{
+    try{value?localStorage.setItem(progressKey,JSON.stringify(value)):localStorage.removeItem(progressKey)}catch{}
+  };
+  let stopPart=null;
+  function batteryTest(note=''){
+    let state=progress();
+    if(!state||Date.now()-state.at>86400000)state={kind:'battery',at:Date.now(),done:[],pending:null};
+    if(state.pending)return askLevel(state);
+    const index=state.done.length,part=parts[index],input=level();
+    const start=()=>{
+      const value=percent(input);
+      if(value===null)return message('Enter a battery level from 1 to 100');
+      if(running||restToggle.getAttribute('aria-label')==='Stop rest')return message('Stop both timers first');
+      runPart(state,part,value);
+    };
+    begin('Battery test, part '+(index+1)+' of '+parts.length,
+      ...(note?[el('p','',note)]:[]),
+      el('p','',tidy(part.name)+'. Runs by itself for 10 minutes. Unplug the phone, keep the brightness the same, press Start and set it down. The screen turns off when it is finished.'),
+      field('Battery % now',input),cmd('Start part '+(index+1),start,'main'),
+      ...(index?[cmd('Start over',()=>{saveProgress(null);batteryTest()})]:[]),cmd('Close',close));
+  }
+  async function runPart(state,part,from){
+    close();
+    const before={page,base,splits,held,reviewIndex};
+    const style=el('style','',trials[part.off]);
+    document.head.append(style);
+    trigger.textContent='STOP';
+    // Accidental touches are ignored. Only STOP ends the part early.
+    const guard=event=>{
+      if(!event.isTrusted||event.target===trigger)return;
+      event.stopImmediatePropagation();
+      if(event.cancelable&&event.type!=='pointerdown')event.preventDefault();
+    };
+    const guarded=['pointerdown','pointerup','click','keydown','touchmove'];
+    guarded.forEach(type=>window.addEventListener(type,guard,{capture:true,passive:false}));
+    let finishPart;
+    const ended=new Promise(done=>finishPart=done);
+    function putBack(){
+      endReview();
+      running=false;base=before.base;splits=before.splits;held=before.held;
+      if(before.reviewIndex>=0)reviewIndex=before.reviewIndex;
+    }
+    // Put the owner's time back before the app can save the test's own time.
+    const leave=()=>{if(document.hidden){putBack();finishPart('hidden')}};
+    document.addEventListener('visibilitychange',leave,true);
+    window.addEventListener('pagehide',putBack,true);
+    stopPart=()=>finishPart('stopped');
+    let lock=null,why='stopped',result,at;
+    try{
+      deck.scrollTo({left:0,behavior:'instant'});
+      try{lock=await navigator.wakeLock.request('screen')}catch{}
+      const refreshTime=await refreshGap();
+      install();
+      base=0;splits=[];held=false;endReview();
+      if(part.run&&!document.hidden){started=clock();running=true}
+      refresh();
+      at=Date.now();
+      meter=blankMeter(refreshTime);
+      const timer=native.later(()=>finishPart('finished'),partTime);
+      why=await ended;
+      clearTimeout(timer);
+      result=read(meter);
+    }finally{
+      uninstall();
+      stopPart=null;
+      document.removeEventListener('visibilitychange',leave,true);
+      window.removeEventListener('pagehide',putBack,true);
+      guarded.forEach(type=>window.removeEventListener(type,guard,{capture:true}));
+      style.remove();
+      trigger.textContent='DEBUG';
+      putBack();
+      deck.scrollTo({left:before.page*(deck.scrollWidth-deck.clientWidth),behavior:'instant'});
+      refresh();
+      lock?.release().catch(()=>{});
+    }
+    if(why!=='finished'){
+      return batteryTest((why==='hidden'?'The app was closed or the screen turned off':'Stopped early')+'. This part needs to run again.');
+    }
+    state.pending={name:part.name,from,wall:Date.now()-at,awake:!!lock,frames:result.frames,rate:result.rate,cost:result.cost,slow:result.slow};
+    saveProgress(state);
+    askLevel(state);
+  }
+  function askLevel(state){
+    const input=level(),last=state.done.length===parts.length-1;
+    begin('Part '+(state.done.length+1)+' finished',
+      el('p','','Enter the battery level now. '+(last?'This is the last one.':'The next part starts when you press the button.')),
+      field('Battery % now',input),
+      cmd(last?'Make report':'Save and start part '+(state.done.length+2),()=>{
+        const value=percent(input);
+        if(value===null)return message('Enter a battery level from 1 to 100');
+        const {pending}=state;
+        if(value>pending.from)return message('That is higher than the start, '+pending.from+'%. Check it, or start over if the phone was charged.');
+        state.done.push({...pending,to:value});
+        state.pending=null;
+        if(last)return finishBattery(state);
+        saveProgress(state);
+        if(running||restToggle.getAttribute('aria-label')==='Stop rest')return batteryTest('Stop both timers before the next part.');
+        runPart(state,parts[state.done.length],value);
+      },'main'),cmd('Start over',()=>{saveProgress(null);batteryTest()}),cmd('Close',close));
+  }
+  async function finishBattery(state){
+    const report={kind:'battery',at:state.at,done:state.done,...await inspect()};
+    keep(report);
+    saveProgress(null);
+    print(report);
+  }
+
   // ---- Report ----------------------------------------------------------
   function rowsFor(r){
     const out=[],head=text=>out.push(['h',text]),row=(a,b)=>out.push(['r',a,b]),note=text=>out.push(['n',text]);
-    const screen=1000/r.refresh;
+    const screen=1000/(r.refresh||1);
     if(r.kind==='test'){
       if(r.stopped)note(r.stopped+'. NOT SAVED.');
       if(r.refresh)row('SCREEN',screen.toFixed(0)+' HZ');
@@ -473,6 +593,19 @@ const debug=(()=>{
           row('DIGIT AREA',(c.area/1e6).toFixed(2)+' MPX');
         }else if(c)row('PAGE CHANGES',c.total+(c.total?'':' GOOD'));
       }
+    }else if(r.kind==='battery'){
+      for(const part of r.done){
+        const used=part.from-part.to;
+        head(part.name);
+        row('RAN FOR',span(part.wall));
+        row('START / END',part.from+' / '+part.to+' PCT');
+        row('USED',used+' PCT');
+        row('AN HOUR',hourly(used,part.wall));
+        row('SCREEN KEPT ON',part.awake?'YES':'NO');
+        row('FRAMES A SECOND',(part.frames*1000/part.wall).toFixed(1));
+        if(part.frames)row('SCRIPT + PAGE WORK',ms(part.cost));
+        if(part.frames)row('LATE FRAMES',part.slow+' OF '+part.frames);
+      }
     }else{
       const total=r.blocks.reduce((t,b)=>({frames:t.frames+b.frames,slow:t.slow+b.slow}),{frames:0,slow:0});
       if(r.unfinished)note('APP CLOSED DURING RECORDING');
@@ -486,7 +619,7 @@ const debug=(()=>{
         row('START / END',r.start+' / '+r.end+' PCT');
         row('USED',used+' PCT');
         if(r.charging)note('CHARGED DURING TEST. NOT VALID.');
-        else if(used>0)row('AN HOUR',(used*3600000/r.wall).toFixed(1)+' PCT');
+        else row('AN HOUR',hourly(used,r.wall));
         if(!r.charging&&used<5)note('READS IN WHOLE PERCENT. RUN UNTIL AT LEAST 5 IS USED.');
       }else row('LEVEL','NOT RECORDED');
       head('DRAWING');
@@ -535,7 +668,7 @@ const debug=(()=>{
   const units=text=>text.replace(/ PCT/g,'%').replace(/ (MS|HZ|MPX)\b/g,(all,u)=>' '+{MS:'ms',HZ:'Hz',MPX:'megapixels'}[u]);
   function plain(r){
     const at=new Date(r.at),flag=query=>matchMedia(query).matches?'yes':'no';
-    const out=['TEMPO-82 DEBUG REPORT: '+(r.kind==='test'?'automatic test':'recorded use'),
+    const out=['TEMPO-82 DEBUG REPORT: '+({test:'automatic test',use:'recorded use',battery:'hands-free battery test'})[r.kind],
       'Taken: '+dateKey(at)+' '+pad(at.getHours())+':'+pad(at.getMinutes()),
       'Browser: '+navigator.userAgent,
       'View: '+innerWidth+' x '+innerHeight+' at '+devicePixelRatio+'x, scale '+stage.style.getPropertyValue('--s'),
@@ -562,6 +695,7 @@ const debug=(()=>{
   }
   function open(){
     if(session)return finish();
+    if(stopPart)return stopPart();
     if(dialog.open)return;
     const last=load(),choice=el('select');
     for(const name of Object.keys(trials))choice.append(new Option(name==='NONE'?'Nothing':name==='LCD SHADOWS'?'LCD shadows':tidy(name),name));
@@ -569,7 +703,11 @@ const debug=(()=>{
     begin('Debug',cmd('Run test and make report',bench,'main'),
       el('p','','Takes under a minute and runs by itself. Laps are kept. The rest timer resets. Touch the screen to stop it.'),
       ...(last.test?[cmd('Show last test',()=>print(last.test))]:[]),
-      el('h2','','Battery and heat'),
+      el('h2','','Hands-free battery test'),
+      el('p','','Three parts of 10 minutes. Start one, set the phone down, and enter the battery level when you come back.'),
+      cmd(progress()?'Continue battery test':'Start battery test',()=>batteryTest(),'main'),
+      ...(last.battery?[cmd('Show last battery test',()=>print(last.battery))]:[]),
+      el('h2','','Record normal use'),
       el('p','','Press Start, use the app as normal, then tap STOP at the bottom of the screen.'),
       field('Turn off to compare',choice),...(input?[field('Battery % now',input)]:[]),
       cmd('Start recording',()=>record(choice.value,input?percent(input):null)),
