@@ -58,8 +58,8 @@ toggle('whole',on=>show.scale=on);
 toggle('close',on=>{$('window').classList.toggle('close',on);flatCanvas.style.width=on?'400%':'100%';size()});
 document.addEventListener('visibilitychange',kick);
 
-const isShare=id=>id==='lampShare'||id==='grain';
-for(const id of ['angle','from','lamp','lampShare','glass','glassWidth','frame','grain','volts','ways']){
+const isShare=id=>['lampShare','frameShade','grain','grainSize'].includes(id);
+for(const id of ['angle','from','lamp','lampShare','glass','glassWidth','frame','frameShade','grain','grainSize','volts','ways']){
   const input=$(id),write=()=>input.previousElementSibling.textContent=input.value+input.dataset.unit;
   input.value=LCD_DATA.drive[id]??(isShare(id)?panel.scene[id]*100:panel.scene[id]);write();
   let due=0;

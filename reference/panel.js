@@ -37,7 +37,7 @@ const vertex=`#version 300 es
 in vec2 at;void main(){gl_Position=vec4(at,0.,1.);}`;
 const fragment=`#version 300 es
 precision highp float;precision highp sampler2D;
-uniform sampler2D map,states;uniform vec4 lamp[${taps[0]}],room[${taps[1]}];uniform float edge,rough;uniform sampler2D grain;uniform float grainSize;
+uniform sampler2D map,states;uniform vec4 lamp[${taps[0]}],room[${taps[1]}];uniform float edge,shade,rough;uniform sampler2D grain;uniform float grainSize;
 uniform mat4 red,green,blue;uniform float lampShare,surface,exposure;uniform ivec2 size;
 out vec4 colour;
 vec4 state(int row,ivec2 p){
@@ -53,7 +53,7 @@ vec4 between(int row,vec2 p){
 // Light must first clear the frame that stands around the glass.
 float clears(vec2 q){
   vec2 d=min(q,vec2(size)-q);
-  return clamp(d.x/edge+.5,0.,1.)*clamp(d.y/edge+.5,0.,1.);
+  return mix(1.,clamp(d.x/edge+.5,0.,1.)*clamp(d.y/edge+.5,0.,1.),shade);
 }
 void main(){
   vec2 p=vec2(gl_FragCoord.x,float(size.y)-gl_FragCoord.y);
@@ -131,8 +131,9 @@ function create(canvas,content,brightness){
       return [x/l*d,-y/l*d,x/l*top,-y/l*top]};
     const c=Math.sin(scene.angle*rad),mid=[c*Math.sin(scene.from*rad),c*Math.cos(scene.from*rad)],r=Math.sin(scene.lamp/2*rad);
     const disc=(n,make)=>new Float32Array(Array.from({length:n},(_,i)=>make(Math.sqrt((i+.5)/n),i*golden)).flat());
-    const fine=LCD_DATA.grain.perMm/(dot*Grain.side);
+    const fine=LCD_DATA.grain.perMm/(dot*Grain.side*scene.grainSize);
     gl.uniform1f(spot('grainSize'),fine);gl.uniform1f(spot('rough'),scene.grain*Grain.range);
+    gl.uniform1f(spot('shade'),scene.frameShade);
     gl.uniform1f(spot('edge'),Math.max(1,scene.frame*r*.5*dot));
     gl.uniform4fv(spot('lamp'),disc(taps[0],(q,a)=>toward(mid[0]+r*q*Math.cos(a),mid[1]+r*q*Math.sin(a))));
     // An even sky, seen from a flat sheet, is an even disc.
