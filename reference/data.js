@@ -42,4 +42,3 @@ const LCD_SOURCES=[
   ['Shapes, layout and size','TEMPO-82, 52 mm wide','ours','What the screen shows is our choice',''],
   ['Light and exposure','lamp, room and overall brightness','ours','Brightness is set to match the app, as a camera would. Contrast is not touched','']
 ];
-if(typeof module!=='undefined')module.exports=LCD_DATA;

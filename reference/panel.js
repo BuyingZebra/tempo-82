@@ -107,8 +107,6 @@ function create(canvas,content,brightness){
     gl.uniform1f(spot('lampShare'),scene.lampShare);gl.uniform1f(spot('surface'),light.surface);
     store(255,three(rest));cells.forEach((s,i)=>store(i,three(s)));
     spread();dirty=true;
-    return samples.reduce((worst,v)=>{const back=v.map((_,i)=>basis.reduce((t,f)=>t+f[i]*v.reduce((u,x,j)=>u+x*f[j],0),0));
-      return Math.max(worst,...v.map((x,i)=>Math.abs(x-back[i])))},0);
   }
   // Where the light seen at one spot came in, for each direction of lamp and room.
   function spread(){
@@ -157,8 +155,8 @@ function create(canvas,content,brightness){
     gl.drawArrays(gl.TRIANGLES,0,3);
     return true;
   }
-  const error=prepare();
-  return {layout,step,draw,scene,error,cells,
+  prepare();
+  return {layout,step,draw,scene,
     volts(v){volts=v;cells.forEach(s=>s.settled=false)},
     light(changes){Object.assign(scene,changes);prepare()},
     rest(show){for(let i=0;i<1500;i++)step(show,.001)},
@@ -175,5 +173,5 @@ function create(canvas,content,brightness){
       return {contrast:up[0]/dark,on:up.findIndex(v=>v<=dark+.1*span),off:down.findIndex(v=>v>=dark+.9*span)+1,shadow:reach(scene.angle),up,down};
     }};
 }
-return {create,reach};
+return {create};
 })();

@@ -36,20 +36,18 @@ const glyphs={
 };
 // Every part of the LCD has a stable identity. A label owns its character
 // cells, each cell owns 35 dots. Only changes in drive state reach the DOM.
-function electrode(node,instant=false){
+function electrode(node){
   let on;
-  if(!instant)node.classList.add('part');
   return {node, get on(){return on}, drive(value){
     if(on===value)return;
     on=value;
-    node.classList.toggle('out',!value);
     node.style.opacity=value?'1':'var(--off)';
   }};
 }
 // A printed word is one shape. It clears, then the next word comes on.
 function legendWord(node){
   let word,timer;
-  node.classList.add('part','word');
+  node.classList.add('word');
   return text=>{
     if(text===word)return;
     const first=word===undefined;
@@ -162,9 +160,9 @@ function splitBadge(node,counter){
     previous=number;
   }};
 }
-function digitCell(group,x,width,height,instant){
+function digitCell(group,x,width,height){
     const g=svg('g',group);
-    const segments=parts.map(d=>electrode(svg('path',g,{d}),instant));
+    const segments=parts.map(d=>electrode(svg('path',g,{d})));
     let last;
     const place=(x,w)=>g.setAttribute('transform','translate('+x+' '+(180-height)+') scale('+w/86+' '+height/180+')');
     place(x,width);

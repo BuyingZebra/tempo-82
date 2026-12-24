@@ -1,11 +1,8 @@
 // The reference screen's crystal against known formulas and period measurements.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRequire} from 'node:module';
-import {readFileSync} from 'node:fs';
-import vm from 'node:vm';
-const load=(file,name)=>vm.runInThisContext('(()=>{'+readFileSync(new URL('../reference/'+file,import.meta.url),'utf8')+';return '+name+'})()');
-const data=load('data.js','LCD_DATA'),Crystal=load('crystal.js','Crystal');
+import {load} from './load.mjs';
+const data=load('reference/data.js','LCD_DATA'),Crystal=load('reference/crystal.js','Crystal');
 const near=(a,b,part,what)=>assert.ok(Math.abs(a/b-1)<part,`${what}: ${a} against ${b}`);
 const hold=(c,s,volts,ms)=>{for(let i=0;i<ms;i++)Crystal.step(c,s,volts,.001)};
 const middle=s=>s.tilt[Crystal.layers/2];

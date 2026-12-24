@@ -1,5 +1,5 @@
-"""Stability checks for TEMPO-82. Numbered checks come from AUDIT.md, the rest from
-the owner's rules in CLAUDE.md.
+"""Stability checks for TEMPO-82. The numbered ones were real faults found in
+version 49, the rest are the owner's rules in CLAUDE.md.
 
   pip install playwright && playwright install chromium
   python3 tests/stability.py            (run from the repository root)

@@ -69,7 +69,6 @@ button:focus-visible{outline:5px solid #b63517}
 .keycap{background:none;text-indent:0;-webkit-touch-callout:none}
 .cap{pointer-events:none}
 #reset:disabled{--ink:var(--muted);cursor:default}
-:root{--cream:#f2eee6;}
 .keycap{position:relative;--base:#e3ded3;--ink:#302e2c;--depth:13px;--radius:26px;--spec:.68;--travel:0.0px;color:var(--ink);border-radius:var(--radius);isolation:isolate}
 .big{--base:#383735;--ink:#faf5e9;--radius:36px;--depth:18px;--spec:.28}
 .hot{--base:#d3441e;--spec:.42}
@@ -104,4 +103,4 @@ background:radial-gradient(ellipse at 70% 94%,#fff2,transparent 71%),
 /* Opens the reference screen, a separate page. */
 #lcdLink{position:absolute;right:calc(72px + env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) - 4px);display:grid;place-items:center;min-width:52px;height:44px;color:var(--muted);font:700 12px/1 var(--mono);text-decoration:none;outline-offset:-3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(prefers-reduced-motion:reduce){button,.part,.part.out,.shape,.blank,.off .shape,.off .blank{transition:none}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}

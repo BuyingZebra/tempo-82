@@ -118,6 +118,5 @@ function through(s,dir,out=new Float64Array(dir.waves.length)){
   });
   return out;
 }
-return {cell,step,direction,through,threshold,viscosity,stiffness,layers};
+return {cell,step,direction,through,threshold,viscosity,layers};
 })();
-if(typeof module!=='undefined')module.exports=Crystal;
