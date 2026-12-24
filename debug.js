@@ -202,7 +202,7 @@ const debug=(()=>{
       let data;
       try{data=JSON.parse(value)}catch{issues.push('UNREADABLE '+name);continue}
       const rows=name==='tempo82.plans.v1'?Object.values(data||{}).flat():[data?.exercises||[]].flat();
-      const lost=new Set(rows.flatMap(t=>[...String(t?.title||'').toUpperCase()].filter(c=>c!==' '&&!glyphs[c])));
+      const lost=new Set(rows.flatMap(t=>[...String(t?.title||'').toUpperCase()].filter(c=>c!==' '&&!LCD.canDraw(c))));
       if(lost.size)issues.push('LCD CANNOT DRAW '+[...lost].join(' '));
     }
     facts.storage=(bytes/1024).toFixed(1)+' KB';
@@ -240,7 +240,7 @@ const debug=(()=>{
     if(Timer.running||$('restToggle').getAttribute('aria-label')==='Stop rest')return message('Stop both timers first');
     close();
     const report={kind:'test',at:Date.now(),scenes:[]};
-    const before={page,ms:Timer.base,laps:Laps.save()};
+    const before={page:Swipe.page(),ms:Timer.base,laps:Laps.save()};
     let stopped='',stop=()=>{};
     const wait=time=>new Promise((done,fail)=>{
       if(stopped)return fail(new Stopped(stopped));
@@ -284,12 +284,13 @@ const debug=(()=>{
       install();
       await show(0,wait);
       await scene('STOPWATCH IDLE',3000,{writes:true});
-      clearStopwatch(clock());
-      Timer.start(clock());refresh();
+      Stopwatch.clear(clock());
+      Timer.start(clock());Stopwatch.refresh();
       await wait(1700);
       await scene('STOPWATCH RUNNING',5000,{writes:true});
-      putBack();refresh();
+      putBack();Stopwatch.refresh();
       await scene('KEY PRESSES',0,{drive:async()=>{
+        const buttons=document.querySelectorAll('#face .keys button');
         for(let i=0;i<12;i++){
           const key=buttons[i%4];
           key.classList.add('held');
@@ -327,7 +328,7 @@ const debug=(()=>{
         $('restReset').click();
       }
       deck.scrollTo({left:before.page*(deck.scrollWidth-deck.clientWidth),behavior:'instant'});
-      refresh();
+      Stopwatch.refresh();
     }
     if(document.hidden)return;
     native.later(async()=>{
@@ -457,7 +458,7 @@ const debug=(()=>{
   };
   let stopPart=null;
   // Clock pictures hold their own shadow, so a trial has to redraw them.
-  const redraw=()=>clocks.forEach(clock=>clock.layout());
+  const redraw=()=>LCD.relayout();
   function batteryTest(note=''){
     let state=progress();
     if(!state||Date.now()-state.at>86400000)state={kind:'battery',at:Date.now(),done:[],pending:null};
@@ -477,14 +478,14 @@ const debug=(()=>{
   }
   async function runPart(state,part,from){
     close();
-    const before={page,ms:Timer.base,laps:Laps.save()};
+    const before={page:Swipe.page(),ms:Timer.base,laps:Laps.save()};
     const style=el('style','',trials[part.off]);
     document.head.append(style);
     redraw();
     // The half-rate part skips every second repaint. Timing is not affected.
-    const fullPaint=paint;
+    const fullPaint=Stopwatch.paint;
     let odd=false;
-    if(part.half)paint=now=>{if(odd=!odd)fullPaint(now)};
+    if(part.half)Stopwatch.paint=now=>{if(odd=!odd)fullPaint(now)};
     trigger.textContent='STOP';
     // Accidental touches are ignored. Only STOP ends the part early.
     const guard=event=>{
@@ -511,9 +512,9 @@ const debug=(()=>{
       try{lock=await navigator.wakeLock.request('screen')}catch{}
       const refreshTime=await refreshGap();
       install();
-      clearStopwatch(clock());
+      Stopwatch.clear(clock());
       if(!document.hidden)Timer.start(clock());
-      refresh();
+      Stopwatch.refresh();
       at=Date.now();
       meter=blankMeter(refreshTime);
       const timer=native.later(()=>finishPart('finished'),partTime);
@@ -527,12 +528,12 @@ const debug=(()=>{
       window.removeEventListener('pagehide',putBack,true);
       guarded.forEach(type=>window.removeEventListener(type,guard,{capture:true}));
       style.remove();
-      paint=fullPaint;
+      Stopwatch.paint=fullPaint;
       redraw();
       trigger.textContent='DEBUG';
       putBack();
       deck.scrollTo({left:before.page*(deck.scrollWidth-deck.clientWidth),behavior:'instant'});
-      refresh();
+      Stopwatch.refresh();
       lock?.release().catch(()=>{});
     }
     if(why!=='finished'){
@@ -679,7 +680,7 @@ const debug=(()=>{
     const out=['TEMPO-82 DEBUG REPORT: '+({test:'automatic test',use:'recorded use',battery:'hands-free battery test'})[r.kind],
       'Taken: '+dateKey(at)+' '+pad(at.getHours())+':'+pad(at.getMinutes()),
       'Browser: '+navigator.userAgent,
-      'View: '+innerWidth+' x '+innerHeight+' at '+devicePixelRatio+'x, scale '+stage.style.getPropertyValue('--s'),
+      'View: '+innerWidth+' x '+innerHeight+' at '+devicePixelRatio+'x, scale '+$('stage').style.getPropertyValue('--s'),
       'CPU cores: '+(navigator.hardwareConcurrency||'not offered')+', installed: '+flag('(display-mode: standalone)')+', reduced motion: '+flag('(prefers-reduced-motion: reduce)')];
     for(const [type,a,b] of rowsFor(r))out.push(type==='h'?'\n['+tidy(a)+']':type==='r'?tidy(a)+': '+units(b):'  '+units(a));
     return out.join('\n')+'\n';

@@ -36,9 +36,9 @@ will be redesigned.
 
 ## Structure
 
-The code is being separated into parts, one at a time, so that a problem with the
-timer means reading the timer's file and nothing else. The native apps will use the
-same parts and names.
+The code is separated into parts, so that a problem with the timer
+means reading the timer's file and nothing else. The native apps will use the same
+parts and names.
 
 - One job per file, named after its part. A part is an object with a few main
   functions, such as `Timer.start`. Supporting functions stay in the same file.
@@ -46,21 +46,41 @@ same parts and names.
 - Parts use each other's main functions only and never change each other's values.
   Laps are handed the time. The timer does not know that laps exist.
 - Moved code leaves nothing behind. The old copy goes in the same change.
-- Each part has a test that runs without a page.
-
-Done: `Timer`, `Laps`. Next: storage, LCD, rest, plan, controls. Receipts last, with
-their redesign.
+- Supporting functions outside the object carry its name, such as `days_load`.
+- Parts that need no screen have tests that run without a page.
 
 ## Files
 
-- `timer.js`: how much time has passed
-- `laps.js`: what was marked along the way, holding and recalling laps
-- `index.html`: styles, LCD drawing, the stopwatch's keys, saving the stopwatch
-- `training.js`: swiping between screens (set up first, so it always works), weekly
-  plan, rest timer, receipts
-- `receipt.js`, `receipt.css`: the paper slips (lap record, workout log)
-- `debug.js`: the DEBUG panel, loaded only when opened. It uses `Timer` and
-  `Laps` and replaces `paint` during a battery test, so update it when
+Every part has its own file. `index.html` holds the styles and the page, and loads
+them in this order. A new file also goes into `assets` in `sw.js`.
+
+Known without a screen, tested by `tests/*.test.mjs`:
+
+- `shared.js`: tiny helpers (`$`, `pad`, `format`, `mmss`)
+- `store.js`, `Store`: saving, loading, damaged records. Only `debug.js` also reads
+  storage itself
+- `timer.js`, `Timer`: how much time has passed
+- `laps.js`, `Laps`: what was marked along the way, holding and recalling laps
+- `rest.js`, `Rest`: the rest countdown
+- `plan.js`, `Plan`: exercises, sets, weights, the owner's edited routine
+- `days.js`, `Days`: the shown day, the selected exercise, what has been logged
+
+On the screen:
+
+- `lcd.js`, `LCD`: how digits, words and marks are drawn
+- `screen.js`: fits the instrument to the screen
+- `controls.js`, `Controls`: how keys move and when a press counts
+- `swipe.js`, `Swipe`: moving between the two screens. Starts before they do
+- `stopwatch.js`, `Stopwatch`: the stopwatch screen and its four keys
+- `app.js`: opening, leaving, returning, the offline copy, the DEBUG key
+- `receipt.js`, `slip`: the paper and the lap record
+- `training.js`, `Training`: the training screen
+- `receipt-workout.js`: the workout receipt and routine editor, until the redesign
+
+Loaded on request:
+
+- `debug.js`: the DEBUG panel, loaded only when opened. It uses the parts'
+  main functions and replaces `Stopwatch.paint` during a battery test, so update it when
   those change.
 - `sw.js`: offline copy
 
@@ -73,7 +93,7 @@ drop in 20. What made the difference, and must stay true:
   change the page or repaint the glass.
 - No filter or outer blurred shadow on anything that contains moving digits.
 - Nothing runs when nothing is moving: no idle frames, timers or animations.
-- `clock.layout()` briefly hides its canvas on purpose. Without that, Chrome can
+- `LCD.relayout()` briefly hides its canvas on purpose. Without that, Chrome can
   merge it into the glass and repaint everything on each tick.
 
 ## Checks

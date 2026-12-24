@@ -117,11 +117,11 @@ def shapes(ctx):
 
 def swiping(ctx):
     g = page_of(ctx); g.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})"); g.goto(URL); g.wait_for_timeout(500)
-    g.evaluate("$('goTraining').click()"); g.wait_for_timeout(900); first = g.evaluate('page')
+    g.evaluate("$('goTraining').click()"); g.wait_for_timeout(900); first = g.evaluate('Swipe.page()')
     h = page_of(ctx); h.add_init_script("String.prototype.match=()=>{throw new Error('broken')}")  # only the plan uses match at launch
-    h.goto(URL); h.wait_for_timeout(500); h.evaluate("$('goTraining').click()"); h.wait_for_timeout(900); second = h.evaluate('page')
+    h.goto(URL); h.wait_for_timeout(500); h.evaluate("$('goTraining').click()"); h.wait_for_timeout(900); second = h.evaluate('Swipe.page()')
     h.evaluate("$('goChrono').click()"); h.wait_for_timeout(900)
-    return (first, second, h.evaluate('page'), len(h.faults)) == (1, 1, 0, 1), f'storage blocked: page {first}, training broken: page {second} and back, {h.faults}'
+    return (first, second, h.evaluate('Swipe.page()'), len(h.faults)) == (1, 1, 0, 1), f'storage blocked: page {first}, training broken: page {second} and back, {h.faults}'
 
 def version49(ctx):
     row = lambda title, **k: {'title': title, 'sets': 4, 'amount': 5, 'unit': '', 'side': '', 'load': 140, 'rest': 150, 'routineVersion': 41, 'done': False, **k}
@@ -146,7 +146,7 @@ def damaged(value):
           localStorage.setItem('tempo82.log.'+[d.getFullYear(),p(d.getMonth()+1),p(d.getDate())].join('-'),v)}""", value)
         g.faults.clear(); g.reload(); g.wait_for_timeout(500)
         g.evaluate("$('goTraining').click()"); g.wait_for_timeout(900)
-        return not g.faults and g.evaluate('page') == 1, f"training opens: {g.evaluate('page') == 1}, errors: {g.faults[:1]}"
+        return not g.faults and g.evaluate('Swipe.page()') == 1, f"training opens: {g.evaluate('Swipe.page()') == 1}, errors: {g.faults[:1]}"
     return run
 
 def unreadable(ctx):

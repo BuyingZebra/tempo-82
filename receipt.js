@@ -1,4 +1,5 @@
 'use strict';
+// The paper every receipt is printed on, and the lap record.
 // A single, unscaled paper layer lives outside the swipe deck.
 const slip=(()=>{
   const dialog=$('receipt'), paper=$('paper');
@@ -34,8 +35,6 @@ const slip=(()=>{
     const box=dialog.getBoundingClientRect();
     if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)requestClose();
   };
-  // Elapsed time keeps advancing without repainting the blurred LCD at 60 Hz.
-  dialog.addEventListener("close",()=>{if(page===0)refresh()});
   dialog.onclose=()=>{beforeClose=()=>true;if(!dialog.open)paper.replaceChildren()};
   function dateLabel(d){
     return pad(d.getDate())+' '+('JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ')[d.getMonth()])+' '+String(d.getFullYear()).slice(-2);

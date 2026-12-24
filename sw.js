@@ -4,7 +4,8 @@ const root = self.registration.scope;
 const prefix = 'tempo82:' + root + ':';
 const cacheName = prefix + '51';
 const assets = [
-  './', 'timer.js', 'laps.js', 'training.css', 'training.js', 'receipt.css', 'receipt.js', 'debug.js', 'tempo-print.woff', 'page-mono.woff', 'saira-keys.woff', 'saira-legends.woff',
+  './', 'shared.js', 'store.js', 'timer.js', 'laps.js', 'rest.js', 'plan.js', 'days.js', 'lcd.js', 'screen.js', 'controls.js', 'swipe.js', 'stopwatch.js', 'app.js', 'receipt.js', 'training.js', 'receipt-workout.js',
+  'debug.js', 'training.css', 'receipt.css', 'tempo-print.woff', 'page-mono.woff', 'saira-keys.woff', 'saira-legends.woff',
   'manifest.webmanifest', 'tempo-180.png', 'tempo-192.png', 'tempo-512.png'
 ].map(path => new URL(path, root).href);
 
