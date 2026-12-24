@@ -7,8 +7,8 @@ const terms=4, taps=[24,64], rad=Math.PI/180;
 const {light,stack}=LCD_DATA, waves=light.nm.length;
 
 // How far sideways light travels between the crystal and the reflector, in mm.
-const reach=polar=>{const s=Math.sin(polar*rad),t=(mm,n)=>mm*Math.tan(Math.asin(s/n));
-  return t(stack.glass,stack.glassIndex)+t(stack.polarizer,stack.polarizerIndex)};
+const reach=(polar,glass)=>{const s=Math.sin(polar*rad),t=(mm,n)=>mm*Math.tan(Math.asin(s/n));
+  return t(glass,stack.glassIndex)+t(stack.polarizer,stack.polarizerIndex)};
 
 // A few colour shapes that together rebuild every spectrum the crystal can make.
 function shapes(samples){
@@ -37,7 +37,7 @@ const vertex=`#version 300 es
 in vec2 at;void main(){gl_Position=vec4(at,0.,1.);}`;
 const fragment=`#version 300 es
 precision highp float;precision highp sampler2D;
-uniform sampler2D map,states;uniform vec2 lamp[${taps[0]}],room[${taps[1]}];
+uniform sampler2D map,states;uniform vec4 lamp[${taps[0]}],room[${taps[1]}];uniform float edge,rough;uniform sampler2D grain;uniform float grainSize;
 uniform mat4 red,green,blue;uniform float lampShare,surface,exposure;uniform ivec2 size;
 out vec4 colour;
 vec4 state(int row,ivec2 p){
@@ -50,13 +50,20 @@ vec4 between(int row,vec2 p){
   vec2 q=p-.5,f=fract(q);ivec2 i=ivec2(floor(q));
   return mix(mix(state(row,i),state(row,i+ivec2(1,0)),f.x),mix(state(row,i+ivec2(0,1)),state(row,i+ivec2(1,1)),f.x),f.y);
 }
+// Light must first clear the frame that stands around the glass.
+float clears(vec2 q){
+  vec2 d=min(q,vec2(size)-q);
+  return clamp(d.x/edge+.5,0.,1.)*clamp(d.y/edge+.5,0.,1.);
+}
 void main(){
   vec2 p=vec2(gl_FragCoord.x,float(size.y)-gl_FragCoord.y);
   vec4 leaving=state(0,ivec2(p)),a=vec4(0.),b=vec4(0.);
-  for(int i=0;i<${taps[0]};i++)a+=between(1,p+lamp[i]);
-  for(int i=0;i<${taps[1]};i++)b+=state(2,ivec2(p+room[i]));
+  for(int i=0;i<${taps[0]};i++)a+=between(1,p+lamp[i].xy)*clears(p+lamp[i].zw);
+  for(int i=0;i<${taps[1]};i++)b+=state(2,ivec2(p+room[i].xy))*clears(p+room[i].zw);
   vec4 entering=a*(lampShare/${taps[0]}.)+b*((1.-lampShare)/${taps[1]}.);
   vec3 c=vec3(dot(entering,red*leaving),dot(entering,green*leaving),dot(entering,blue*leaving));
+  // The reflector lies straight below the eye. Its unevenness is in the light it returns.
+  c*=1.+rough*(texture(grain,p*grainSize).r*2.-1.);
   c=max((c+surface*(1.-lampShare))*exposure,0.);
   colour=vec4(mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)),1.);
 }`;
@@ -76,10 +83,16 @@ function create(canvas,content,brightness){
   const texture=unit=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
     for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
     for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)};
-  texture(0);texture(1);
+  texture(0);texture(1);texture(2);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,Grain.side,Grain.side,0,gl.RED,gl.UNSIGNED_BYTE,Grain.tile(LCD_DATA.grain));
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+  gl.uniform1i(spot('grain'),2);
   gl.uniform1i(spot('map'),0);gl.uniform1i(spot('states'),1);
 
-  const crystal={...LCD_DATA.crystal},data={...LCD_DATA,crystal},scene={...LCD_DATA.scene};
+  const crystal={...LCD_DATA.crystal},data={...LCD_DATA,crystal},scene={...LCD_DATA.scene,glass:stack.glass};
   const rest=Crystal.cell(crystal),cells=content.list.map(()=>Crystal.cell(crystal));
   const straight=Crystal.direction(data,0,0);
   let lampWay,roomWays,basis,states=new Float32Array(256*3*4),dirty=true,{volts,ways}=LCD_DATA.drive,power=Crystal.shared(volts,ways);
@@ -112,12 +125,18 @@ function create(canvas,content,brightness){
   function spread(){
     if(!canvas.width)return;
     const dot=canvas.width/scene.glassWidth,golden=Math.PI*(3-Math.sqrt(5));
-    const toward=(x,y)=>{const polar=Math.asin(Math.min(1,Math.hypot(x,y)))/rad,l=Math.hypot(x,y)||1,d=reach(polar)*dot;return [x/l*d,-y/l*d]};
+    const toward=(x,y)=>{const polar=Math.asin(Math.min(1,Math.hypot(x,y)))/rad,l=Math.hypot(x,y)||1,d=reach(polar,scene.glass)*dot;
+      // Up through as much glass again in front, then through air to the top of the frame.
+      const top=d+reach(polar,stack.glass)*dot+scene.frame*Math.tan(Math.min(polar,85)*rad)*dot;
+      return [x/l*d,-y/l*d,x/l*top,-y/l*top]};
     const c=Math.sin(scene.angle*rad),mid=[c*Math.sin(scene.from*rad),c*Math.cos(scene.from*rad)],r=Math.sin(scene.lamp/2*rad);
     const disc=(n,make)=>new Float32Array(Array.from({length:n},(_,i)=>make(Math.sqrt((i+.5)/n),i*golden)).flat());
-    gl.uniform2fv(spot('lamp'),disc(taps[0],(q,a)=>toward(mid[0]+r*q*Math.cos(a),mid[1]+r*q*Math.sin(a))));
+    const fine=LCD_DATA.grain.perMm/(dot*Grain.side);
+    gl.uniform1f(spot('grainSize'),fine);gl.uniform1f(spot('rough'),scene.grain*Grain.range);
+    gl.uniform1f(spot('edge'),Math.max(1,scene.frame*r*.5*dot));
+    gl.uniform4fv(spot('lamp'),disc(taps[0],(q,a)=>toward(mid[0]+r*q*Math.cos(a),mid[1]+r*q*Math.sin(a))));
     // An even sky, seen from a flat sheet, is an even disc.
-    gl.uniform2fv(spot('room'),disc(taps[1],(q,a)=>toward(q*Math.cos(a),q*Math.sin(a))));
+    gl.uniform4fv(spot('room'),disc(taps[1],(q,a)=>toward(q*Math.cos(a),q*Math.sin(a))));
   }
   // Which electrode is under each pixel, and how much of the pixel it fills.
   function layout(width){
@@ -174,7 +193,7 @@ function create(canvas,content,brightness){
       const dark=up.at(-1),ink=colour().map((v,i)=>v/paper[i]);
       for(let i=0;i<900;i++){Crystal.step(crystal,s,power.off,.001);down.push(y())}
       const span=up[0]-dark;
-      return {on_volts:power.on,off_volts:power.off,ink,unlit:1-up[0]/bare,contrast:bare/dark,on:up.findIndex(v=>v<=dark+.1*span),off:down.findIndex(v=>v>=dark+.9*span)+1,shadow:reach(scene.angle),up,down};
+      return {on_volts:power.on,off_volts:power.off,ink,unlit:1-up[0]/bare,contrast:bare/dark,on:up.findIndex(v=>v<=dark+.1*span),off:down.findIndex(v=>v>=dark+.9*span)+1,shadow:reach(scene.angle,scene.glass),up,down};
     }};
 }
 return {create};

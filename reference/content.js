@@ -56,8 +56,11 @@ function build(){
   badge(38,45);
   for(let i=0;i<60;i++){
     const major=i%5===0,k=505/319,p=new Path2D();
-    p.rect(247+i*5.34*k,47.3+(major?0:13)*k,3.4*k,(major?35:22)*k);
-    add(p,s=>i<=Math.floor(s.time/100)%60);
+    const x=247+i*5.34*k,foot=new Path2D(),lit=s=>i<=Math.floor(s.time/100)%60;
+    // Each mark has a short foot of its own, so the scale can stay whole.
+    p.rect(x,47.3+(major?0:13)*k,3.4*k,(major?28.2:15.2)*k);
+    foot.rect(x,47.3+29*k,3.4*k,6*k);
+    add(p,lit);add(foot,s=>s.scale||lit(s));
   }
   clock(31,146,728,175,s=>s.time);
   clock(338,440,418,100,s=>s.lap);

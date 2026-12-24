@@ -105,6 +105,7 @@ after a yes.
   physics chooses how it behaves. Copied from `lcd.js`, so update both.
 - `panel.js`, `Panel`: light through the glass, off the reflector and back. The shadow
   comes from this.
+- `grain.js`, `Grain`: the reflector's speckle, fitted to the photo of a real M159.
 - `page.js`: its own stopwatch and controls. It never touches saved data.
 
 ## Drawing cost

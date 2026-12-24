@@ -63,3 +63,16 @@ test('the ink, before any glare, is at least as dark as in the M159 photo',()=>{
   const paper=bright();hold(data.crystal,s,3,1000);
   assert.ok(bright()/paper<1/17.8);
 });
+test('the grain is as strong and as fine as in the M159 photo',()=>{
+  const Grain=load('reference/grain.js','Grain'),{side,range}=Grain,tile=Grain.tile(data.grain);
+  // Unevenness left after averaging over squares of this many mm, as measured.
+  for(const [mm,measured] of [[.04,.0759],[.08,.0588],[.15,.0424]]){
+    const n=Math.round(mm*data.grain.perMm),cells=[];
+    for(let y=0;y+n<=side;y+=n)for(let x=0;x+n<=side;x+=n){
+      let v=0;for(let j=0;j<n;j++)for(let i=0;i<n;i++)v+=tile[(y+j)*side+x+i];
+      cells.push((v/n/n/127.5-1)*range);
+    }
+    const mean=cells.reduce((a,b)=>a+b)/cells.length;
+    near(Math.sqrt(cells.reduce((s,v)=>s+(v-mean)**2,0)/cells.length),measured,.15,mm+' mm');
+  }
+});

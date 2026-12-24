@@ -20,8 +20,10 @@ const LCD_DATA={
     Z:[.016723,.126356,.324783,.350461,.184379,.061535,.018461,.0047,.000937,.000295,.000133,.000033,.000004,0,0,0],
     reflector:.955,surface:.04
   },
-  // Our choices, not data: where the lamp is and how big the screen is (as on an iPhone).
-  scene:{angle:19,from:330,lamp:15,lampShare:.65,glassWidth:52}
+  // Speckle of the reflector: [size in mm, share] of its fine and coarse patches.
+  grain:{perMm:64,layers:[[.013,.745],[.042,.255]],stretch:1.6,strength:.089,flecks:.085},
+  // Our choices, not data: where the lamp is and the size of the watch.
+  scene:{angle:24,from:300,lamp:15,lampShare:.75,glassWidth:22,frame:1,grain:1}
 };
 // Read off an auction photo of a real M159-5039. Its light, camera and editing are
 // unknown, so this is a check on the result and nothing is adjusted to it.
@@ -47,7 +49,11 @@ const LCD_SOURCES=[
   ['Polarizer colour and strength','Orient Display TP018','assumed','A modern neutral film. No 1980 spectrum was found, but the ink comes out close to the M159 photo','https://www.orientdisplay.com/wp-content/uploads/2022/10/TP.pdf'],
   ['See-through electrodes','not visible','measured','In the M159-5039 photo, unlit segments cannot be told from the background','https://www.ebth.com/items/11711461-1977-seiko-digital-lcd-stainless-steel-chronograph-quartz-wristwatch'],
   ['Reflector','95.5%, evenly scattering','assumed','From the same modern film, and even scattering',''],
+  ['Reflector grain','9% uneven, mostly finer than 0.1 mm','measured','Size and strength from the M159-5039 photo, dust and uneven light left out, so it includes some camera noise. The pattern is our own','https://www.ebth.com/items/11711461-1977-seiko-digital-lcd-stainless-steel-chronograph-quartz-wristwatch'],
   ['Front reflection','4% of the room, lamp glare avoided','derived','Refraction of an untreated film',''],
-  ['Shapes, layout and size','TEMPO-82, 52 mm wide','ours','What the screen shows is our choice',''],
+  ['Size','22 mm wide','assumed','The M159 module is 27 mm wide and the frame covers its edge. On a small screen the same gap makes a larger shadow','https://www.theseikoguy.com/movements/m159'],
+  ['Front glass','as thick as the rear','assumed','The Hitachi patent does not separate them',''],
+  ['Frame','1 mm above the glass','assumed','No figure was found. It shades the edges of the screen',''],
+  ['Shapes and layout','TEMPO-82','ours','What the screen shows is our choice',''],
   ['Light and exposure','lamp, room and overall brightness','ours','Brightness is set to match the app, as a camera would. Contrast is not touched','']
 ];
