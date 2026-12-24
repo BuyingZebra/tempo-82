@@ -23,7 +23,7 @@ const LCD_DATA={
   // Speckle of the reflector: [size in mm, share] of its fine and coarse patches.
   grain:{perMm:64,layers:[[.013,.745],[.042,.255]],stretch:1.6,strength:.089,flecks:.085},
   // Our choices, not data: where the lamp is and the size of the watch.
-  scene:{angle:24,from:300,lamp:15,lampShare:.75,glassWidth:22,frame:.3,frameShade:.4,grain:1,grainSize:.5}
+  scene:{angle:24,from:300,lamp:15,lampShare:.75,glassWidth:22,frame:.3,frameShade:.4,grain:.5,grainSize:.5}
 };
 // Read off an auction photo of a real M159-5039. Its light, camera and editing are
 // unknown, so this is a check on the result and nothing is adjusted to it.
@@ -50,7 +50,7 @@ const LCD_SOURCES=[
   ['See-through electrodes','not visible','measured','In the M159-5039 photo, unlit segments cannot be told from the background','https://www.ebth.com/items/11711461-1977-seiko-digital-lcd-stainless-steel-chronograph-quartz-wristwatch'],
   ['Reflector','95.5%, evenly scattering','assumed','From the same modern film, and even scattering',''],
   ['Reflector grain','9% uneven, mostly finer than 0.1 mm','measured','Size and strength from the M159-5039 photo, dust and uneven light left out, so it includes some camera noise. The pattern is our own','https://www.ebth.com/items/11711461-1977-seiko-digital-lcd-stainless-steel-chronograph-quartz-wristwatch'],
-  ['Grain size','half of what was measured','ours','A phone shows the screen more than twice as large as the watch, which makes true-size grain look coarse',''],
+  ['Grain strength and size','half of what was measured','ours','A phone shows the screen more than twice as large as the watch, which makes true grain look coarse and strong',''],
   ['Front reflection','4% of the room, lamp glare avoided','derived','Refraction of an untreated film',''],
   ['Size','22 mm wide','assumed','The M159 module is 27 mm wide and the frame covers its edge. On a small screen the same gap makes a larger shadow','https://www.theseikoguy.com/movements/m159'],
   ['Front glass','as thick as the rear','assumed','The Hitachi patent does not separate them',''],

@@ -41,9 +41,11 @@ uniform sampler2D map,states;uniform vec4 lamp[${taps[0]}],room[${taps[1]}];unif
 uniform mat4 red,green,blue;uniform float lampShare,surface,exposure;uniform ivec2 size;
 out vec4 colour;
 vec4 state(int row,ivec2 p){
-  vec2 m=texelFetch(map,clamp(p,ivec2(0),size-1),0).rg;
-  vec4 rest=texelFetch(states,ivec2(255,row),0);
-  return mix(rest,texelFetch(states,ivec2(int(m.r*255.+.5),row),0),m.g);
+  // Up to two parts can meet inside a pixel, each filling its own share.
+  vec4 m=texelFetch(map,clamp(p,ivec2(0),size-1),0);
+  vec4 v=texelFetch(states,ivec2(255,row),0)*(1.-m.g-m.a);
+  v+=texelFetch(states,ivec2(int(m.r*255.+.5),row),0)*m.g;
+  return m.a>0.?v+texelFetch(states,ivec2(int(m.b*255.+.5),row),0)*m.a:v;
 }
 // Between pixels, so that a small shift moves the shadow smoothly.
 vec4 between(int row,vec2 p){
@@ -143,19 +145,22 @@ function create(canvas,content,brightness){
   function layout(width){
     const k=width/content.width,height=Math.round(content.height*k);
     canvas.width=width;canvas.height=height;gl.viewport(0,0,width,height);
-    const sheet=new OffscreenCanvas(width,height),pen=sheet.getContext('2d',{willReadFrequently:true}),map=new Uint8Array(width*height*2),most=new Uint8Array(width*height);
+    const sheet=new OffscreenCanvas(width,height),pen=sheet.getContext('2d',{willReadFrequently:true}),map=new Uint8Array(width*height*4);
     content.list.forEach((item,index)=>{
       pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,width,height);pen.setTransform(k,0,0,k,0,0);
       content.paint(pen,item);
       const px=pen.getImageData(0,0,width,height).data;
-      for(let i=0,a=3;i<width*height;i++,a+=4)if(px[a]){
-        // Parts that meet inside a pixel fill it together. The larger one speaks for it.
-        if(px[a]>most[i]){most[i]=px[a];map[i*2]=index}
-        map[i*2+1]=Math.min(255,map[i*2+1]+px[a]);
+      for(let i=0;i<px.length;i+=4){
+        let part=index,share=px[i+3];
+        if(!share)continue;
+        // Keep the two largest shares, the larger one first.
+        if(share>map[i+1]){[part,map[i],share,map[i+1]]=[map[i],part,map[i+1],share]}
+        if(share>map[i+3]){map[i+2]=part;map[i+3]=share}
+        map[i+3]=Math.min(map[i+3],255-map[i+1]);
       }
     });
     gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,width,height,0,gl.RG,gl.UNSIGNED_BYTE,map);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,map);
     gl.uniform2i(spot('size'),width,height);
     spread();dirty=true;
   }

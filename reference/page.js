@@ -7,7 +7,7 @@ const canvas=$('screen');
 // A canvas keeps the first kind of drawing it is given, so the app's drawing has its own.
 const flatCanvas=canvas.cloneNode();flatCanvas.id='';flatCanvas.style.cssText='display:none;width:100%;border-radius:4px';
 flatCanvas.setAttribute('aria-label','The same content as the app draws it');canvas.after(flatCanvas);
-const show={time:0,lap:0,laps:0,running:false,scale:true};
+const show={time:0,lap:0,laps:0,running:false};
 let panel,flat=false,rate=1,last=0,asked=false,left=0;
 
 await document.fonts.load('700 36px SairaLegends');
@@ -54,7 +54,6 @@ $('reset').onclick=()=>{Object.assign(show,{time:0,exact:0,lap:0,laps:0,running:
 const toggle=(id,act)=>$(id).onclick=()=>{const on=$(id).getAttribute('aria-pressed')!=='true';$(id).setAttribute('aria-pressed',on);act(on);kick()};
 toggle('flat',on=>{flat=on;canvas.style.display=on?'none':'';flatCanvas.style.display=on?'block':'none'});
 toggle('slow',on=>rate=on?.1:1);
-toggle('whole',on=>show.scale=on);
 toggle('close',on=>{$('window').classList.toggle('close',on);flatCanvas.style.width=on?'400%':'100%';size()});
 document.addEventListener('visibilitychange',kick);
 
