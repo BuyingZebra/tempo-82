@@ -152,13 +152,17 @@ function create(canvas,content,brightness){
     const fine=LCD_DATA.grain.perMm/(dot*Grain.side*scene.grainSize);
     gl.uniform1f(spot('grainSize'),fine);gl.uniform1f(spot('rough'),scene.grain*Grain.range);
     gl.uniform1f(spot('shade'),scene.frameShade);
-    gl.uniform1f(spot('edge'),Math.max(1,scene.frame*r*.5*dot));
-    gl.uniform4fv(spot('lamp'),new Float32Array(points.flatMap(p=>toward(...p))));
+    // Each point stands for its share of the lamp or the sky, so its edge is that wide.
+    // Otherwise the frame's shadow falls apart into steps.
+    const rays=points.map(p=>toward(...p)),middle=n=>rays.reduce((s,v)=>s+v[n],0)/rays.length,mx=middle(2),my=middle(3);
+    const patch=Math.max(...rays.map(v=>Math.hypot(v[2]-mx,v[3]-my)))*.4;
+    gl.uniform4fv(spot('lamp'),new Float32Array(rays.flat()));
     // An even sky, seen from a flat sheet, is an even disc. More points go where the reflector favours them.
     const rings=Array.from({length:2000},(_,i)=>aimed(Math.asin((i+.5)/2000)/rad,scene.aim)*(i+.5)),total=rings.reduce((a,b)=>a+b),sky=[];
     for(let i=0,sum=0,n=0;n<taps[1];i++)for(sum+=rings[i]??total;n<taps[1]&&sum>=(n+.5)/taps[1]*total;n++)
       sky.push(toward((i+.5)/2000*Math.cos(n*golden),(i+.5)/2000*Math.sin(n*golden)));
     gl.uniform4fv(spot('room'),new Float32Array(sky.flat()));
+    gl.uniform1f(spot('edge'),Math.max(1,patch));
   }
   // Which electrode is under each pixel, and how much of the pixel it fills.
   function layout(width){
