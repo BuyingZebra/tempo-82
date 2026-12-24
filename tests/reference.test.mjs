@@ -35,16 +35,68 @@ test('resting light matches the Gooch and Tarry formula',()=>{
     });
   }
 });
-test('switching at 3 V falls inside the times measured in 1979',()=>{
-  // Schadt and Muller, table III: 11 um cells, tilted walls, six mixtures.
-  const d={...data,crystal:{...data.crystal,gap:11e-6,pretilt:22}},dir=Crystal.direction(d,0,0),s=Crystal.cell(d.crystal);
-  const shown=()=>{const t=Crystal.through(s,dir);return t.reduce((sum,v,i)=>sum+v*v*data.light.Y[i],0)};
-  const rest=shown();let on=0,off=0;
-  while(shown()>rest*.1){Crystal.step(d.crystal,s,3,.001);on++}
-  hold(d.crystal,s,3,800);
-  while(shown()<rest*.9){Crystal.step(d.crystal,s,0,.001);off++}
-  assert.ok(on>=23&&on<=59,'on '+on);
-  assert.ok(off>=59&&off<=214,'off '+off);
+// Schadt and Muller, Revue de Physique Appliquee 14 (1979) 265, tables I to III: six mixtures
+// in 11 um cells, 20 C below the temperature where each turns clear, in red laser light.
+// k11, k33, k (pN), response to voltage: extra and across, no, ne-no, volts for 10% and 90%,
+// ms to darken and to clear, lean of the molecules.
+const lab={
+  a:[8.9,9.1,8.05,22.6,7.7,1.5141,.18,1.047,1.427,23.8,162,22.2],b:[7.9,14.8,8.12,13.9,6.9,1.5255,.22,1.382,1.890,27.5,96,23.2],
+  c:[7.6,15.5,8.30,21.7,7.9,1.5031,.16,1.080,1.609,42.6,214,21.6],d:[8.8,17.1,8.45,13,5.5,1.5240,.19,1.463,2.054,59,176,24],
+  e:[6.5,12.4,6.22,11,6.4,1.5185,.19,1.217,1.784,27,102,23.4],f:[7.2,16,7.72,7.3,5.8,1.47,.09,1.576,2.248,33.9,59,21.6]
+};
+const red={...data.light,nm:[632.8],pass:[1],block:[0]};
+function sample([k11,k33,k,extra,across,no,more],pretilt,thickness){
+  const c={...data.crystal,k11:k11*1e-12,k33:k33*1e-12,k22:(k33-4*(k-k11))/2*1e-12,parallel:across+extra,across,
+    no:[no,0,0],ne:[no+more,0,0],viscosity:[[20,thickness],[30,thickness]],gap:11e-6,pretilt};
+  const dir=Crystal.direction({...data,light:red,crystal:c},0,0),s=Crystal.cell(c),rest=Crystal.through(s,dir)[0];
+  return {c,s,dark:()=>1-Crystal.through(s,dir)[0]/rest};
+}
+for(const [name,m] of Object.entries(lab)){
+  const [v10,v90,darkens,clears,lean]=m.slice(7);
+  test(`mixture ${name} of 1979 switches at the voltages measured`,()=>{
+    const {c,s,dark}=sample(m,.3,.05),found=[];
+    let last=0;
+    for(let v=.8;found.length<2&&v<3.2;v+=.02){
+      hold(c,s,v,3000);const now=dark();
+      if(last<[.1,.9][found.length]&&now>=[.1,.9][found.length])found.push(v);
+      last=now;
+    }
+    near(found[0],v10,.12,'10%');near(found[1],v90,.12,'90%');
+  });
+  test(`mixture ${name} of 1979 darkens about as fast as measured`,()=>{
+    // The paper has no turning viscosity. It is fitted to the clearing time alone, and
+    // the darkening time then follows from it.
+    const time=thickness=>{
+      const {c,s,dark}=sample(m,lean,thickness);let on=0,off=0;
+      while(dark()<.9&&on<2000){Crystal.step(c,s,3,.0005);on++}
+      hold(c,s,3,1000);
+      while(dark()>.1&&off<4000){Crystal.step(c,s,0,.0005);off++}
+      return [on/2,off/2];
+    };
+    let low=.01,high=.6;
+    for(let i=0;i<9;i++){const g=Math.sqrt(low*high);if(time(g)[1]<clears)low=g;else high=g}
+    const [on,off]=time(Math.sqrt(low*high));
+    near(off,clears,.02,'fit');assert.ok(on>darkens*.9&&on<darkens*1.4,`${on} ms against ${darkens}`);
+  });
+}
+test('the tilt satisfies the textbook balance, solved another way',()=>{
+  // For molecules that do not twist, the voltage follows from the middle tilt alone, as an integral.
+  const c={...data.crystal,twist:0},wall=c.pretilt*Math.PI/180;
+  const e=t=>c.across+(c.parallel-c.across)*Math.sin(t)**2,k=t=>c.k11*Math.cos(t)**2+c.k33*Math.sin(t)**2;
+  for(const volts of [1,1.2,1.5,2]){
+    const s=Crystal.cell(c);hold(c,s,volts,20000);
+    const top=middle(s),n=4000;let sum=0;
+    for(let i=0;i<n;i++){
+      const u=(i+.5)/n*Math.PI/2,t=wall+(top-wall)*Math.sin(u);
+      sum+=Math.sqrt(k(t)/(1/e(t)-1/e(top)))/e(t)*(top-wall)*Math.cos(u)*Math.PI/2/n;
+    }
+    near(2*sum/Math.sqrt(8.8541878128e-12),volts,.005,volts+' V');
+  }
+});
+test('the flow values give the figures published for 5CB',()=>{
+  const [a1,a2,a3,a4,a5,a6]=data.crystal.flow; // arXiv 2508.14826, from Stewart's book
+  near((a3+a4+a6)/2,.0204,.005,'along');near((a4+a5-a2)/2,.1052,.005,'across');
+  near(Math.atan(Math.sqrt(a3/a2))*180/Math.PI,11.9,.01,'angle');
 });
 test('reads best from 6 o\'clock',()=>{
   const s=Crystal.cell(data.crystal);hold(data.crystal,s,2,800);

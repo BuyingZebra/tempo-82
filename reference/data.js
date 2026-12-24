@@ -1,5 +1,6 @@
 'use strict';
-// Every number the reference screen uses. LCD_SOURCES below says where each came from.
+// Every number the reference screen uses. LCD_SOURCES below says where each came from,
+// and RESEARCH.md what was found, checked and not found.
 const LCD_DATA={
   crystal:{ // E7, the 1974 watch mixture, at 25 C
     k11:11.7e-12,k22:6.8e-12,k33:17.8e-12, // stiffness, N
@@ -7,7 +8,7 @@ const LCD_DATA={
     ne:[1.6933,.0078,.0028],no:[1.4994,.0070,.0004], // refraction, Cauchy
     viscosity:[[10,.422],[20,.224],[30,.126],[40,.074]], // C, Pa s
     flow:[-.0060,-.0812,-.0036,.0652,.0640,-.0208], // of 5CB, its main part; only the proportions are used
-    gap:9e-6,twist:90,pretilt:2,celsius:25
+    gap:10e-6,twist:90,pretilt:2,celsius:25
   },
   thicknesses:[8,9,10,11,12], // the choices on the page, in µm
   drive:{volts:3,ways:1}, // one wire for each segment
@@ -35,18 +36,19 @@ const LCD_PHOTO={
   link:'https://www.ebth.com/items/11711461-1977-seiko-digital-lcd-stainless-steel-chronograph-quartz-wristwatch',
   contrast:17.8,ink:[.037,.056,.105],unlit:'about 1%, lost in the grain'
 };
-// kind: measured (read from a source), derived (calculated from one), assumed, or ours.
+// kind: measured (read from a source), derived (worked out from one), assumed, or ours.
+// A value known for the period but not for this watch is assumed, and says what it rests on.
 const LCD_SOURCES=[
   ['Layers','polarizer, glass, crystal, glass, polarizer, matte reflector','measured','Kahaku museum survey of Japanese LCDs, fig. 2.58','https://sts.kahaku.go.jp/albums/abm.php?d=3277&f=abm00011055.pdf&n=092.pdf'],
-  ['Crystal','E7, made for watch displays in 1974','measured','Hilsum, history of the mixtures','https://pmc.ncbi.nlm.nih.gov/articles/PMC3263809/'],
-  ['Crystal stiffness and response to voltage','11.7, 6.8, 17.8 pN; 19.5 and 5.2','measured','Merck data, quoted in arXiv 2003.09706','https://arxiv.org/abs/2003.09706'],
+  ['Crystal','E7','derived','Seiko used only cyanobiphenyls, E7’s family, for volume production of digital watches (Kawamoto, Proc. IEEE 2002). The history follows Suwa Seikosha, one of Seiko’s two makers, and which one made the M159 was not found. The exact mixture is unpublished, so E7, the best known, stands in','https://home.physics.leidenuniv.nl/~eliel/teaching/fmt/kawamoto-history_of_lcds-procieee-2002.pdf'],
+  ['Crystal stiffness and response to voltage','11.7, 6.8, 17.8 pN; 19.5 and 5.2','measured','Quoted for E7 in arXiv 2003.09706. The response to voltage is at 20 °C, and the screen is at 25 °C','https://arxiv.org/abs/2003.09706'],
   ['Crystal refraction','Cauchy table at 25 °C','measured','Li and others, J. Appl. Phys. 97, 073501 (2005)',''],
   ['Crystal viscosity','0.168 Pa·s at 25 °C','derived','Fitted through Merck values at 10, 20, 30 and 40 °C',''],
-  ['Flow of the liquid','the proportions of 5CB','derived','5CB is about half of E7. Its six flow values (Stewart, 2004) are scaled to E7’s own viscosity, because E7’s were not found. The 5CB values are still to be checked against the book',''],
-  ['Crystal thickness','9 µm','assumed','Our choice. Period cells were about 10 to 11 µm, and the page offers 8 to 12. From 8 to 12 µm the darkening time more than doubles',''],
-  ['Lean of the molecules at the walls','2°','assumed','Typical for rubbed walls. Not published for watches',''],
+  ['Flow of the liquid','the proportions of 5CB','derived','5CB is about half of E7. Its six flow values (Stewart, 2004) are scaled to E7’s own viscosity, because E7’s were not found. They give the same three figures as a 2025 paper that uses the same book','https://arxiv.org/abs/2508.14826'],
+  ['Crystal thickness','10 µm','assumed','Seiko’s was not published. Sharp gives about 10 for this type of display (US 4,083,099, first filed 1975), and laboratory cells of 1979 were about 11. From 8 to 12 µm the darkening time more than doubles','https://patents.google.com/patent/US4083099A/en'],
+  ['Lean of the molecules at the walls','2°','assumed','Seiko’s was not published. About 2° is what Raynes got by rubbing the glass, and he found about 25° unsuitable (Kawamoto, Proc. IEEE 2002)','https://home.physics.leidenuniv.nl/~eliel/teaching/fmt/kawamoto-history_of_lcds-procieee-2002.pdf'],
   ['Modelled on','Seiko M159 Quartz LC Chronograph, 1977','ours','A stopwatch of the right kind, with its technical guide','https://www.theseikoguy.com/movements/m159'],
-  ['Voltage','3 V, one wire for each segment','derived','Separate wires: Seiko M159 guide, 1977. Watches doubled 1.5 V to 3 V','https://www.theseikoguy.com/movements/m159'],
+  ['Voltage','3 V on, 0 V off, one wire for each segment','derived','Separate wires: Seiko M159 guide, 1977. The voltages are those given for watch displays wired this way (Kawamoto, Proc. IEEE 2002)','https://home.physics.leidenuniv.nl/~eliel/teaching/fmt/kawamoto-history_of_lcds-procieee-2002.pdf'],
   ['Shared wires','on and off voltage for 2 or 3 groups','measured','Formula as in the PCF8562 driver data sheet. Seiko made panels with 3 groups for calculators from 1975 (Kahaku survey, section 3)',''],
   ['Rear glass','0.55 mm','derived','Hitachi patent US 4,540,242, if its sheets are equal','https://patents.google.com/patent/US4540242A'],
   ['Rear polarizer','0.20 mm','derived','Same patent. Citizen gives about 0.15 mm','https://patents.google.com/patent/US4540242A'],

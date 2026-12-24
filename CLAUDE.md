@@ -99,6 +99,8 @@ after a yes.
 
 - `data.js`: every number with its source, marked measured, derived, assumed or ours.
   Never present an assumed value as measured.
+- `RESEARCH.md`: how good the evidence for each value is, what was checked and what was not
+  found. Update it with `data.js`.
 - `figures.js`: works out the page's figures in a worker, so that the clock never waits.
 - `panel.js` repaints only the areas that changing segments can reach, and segments with
   the same history share one crystal. The picture must stay the same as a full repaint.
