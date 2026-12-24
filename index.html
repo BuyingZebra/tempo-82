@@ -36,6 +36,7 @@ for(const type of ['error','unhandledrejection'])window.addEventListener(type,ev
 <script defer blocking="render" src="rest.js"></script>
 <script defer blocking="render" src="plan.js"></script>
 <script defer blocking="render" src="days.js"></script>
+<script defer blocking="render" src="fade.js"></script>
 <script defer blocking="render" src="lcd.js"></script>
 <script defer blocking="render" src="screen.js"></script>
 <script defer blocking="render" src="controls.js"></script>
@@ -119,7 +120,7 @@ for(const type of ['error','unhandledrejection'])window.addEventListener(type,ev
 <svg class="time" id="total" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
 <div class="labels" aria-hidden="true"><span id="hoursUnit">H</span><span id="minutesUnit">MIN</span><span id="secondsUnit">SEC</span></div>
 <button class="lower" type="button" id="record" aria-label="View lap record" aria-haspopup="dialog" title="View lap record"><span id="tag" role="img" aria-label="LAP 00">
-  <span id="splitWord">LAP</span><span id="lapWindow"><svg id="splitNumber" aria-hidden="true"></svg></span>
+  <span id="lapWindow"><svg id="splitNumber" aria-hidden="true"></svg></span>
 </span>
 <svg class="time" id="memory" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></button>
 <svg id="divider" viewBox="0 0 790 590" aria-hidden="true">
@@ -165,7 +166,7 @@ for(const type of ['error','unhandledrejection'])window.addEventListener(type,ev
   <div id="weightTarget"></div>
  </div>
  <div class="lower">
-  <span id="restCaption">REST</span>
+  <span id="restCaption" role="img" aria-label="REST"></span>
   <svg class="time" id="restReadout" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" role="timer" aria-live="off"></svg>
  </div>
  <svg class="trainingRules" viewBox="0 0 790 590" aria-hidden="true">

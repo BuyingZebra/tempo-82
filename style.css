@@ -5,7 +5,9 @@
 @font-face{font-family:Saira;src:url('saira-keys.woff') format('woff');font-weight:740;font-display:swap}
 @font-face{font-family:SairaLegends;src:url("saira-legends.woff") format("woff");font-weight:700;font-display:swap}
 .instrument{--legends:SairaLegends,Saira,"Helvetica Neue",Arial,sans-serif}
-:root{--key-font:Saira,"Helvetica Neue",Arial,sans-serif;--gap:32px;--radius:20px;--key-height:408px;--key-width:calc((100% - var(--gap))/2);--paper:#f2eee6;--ink:#2a2927;--charcoal:#363533;--rule:#c3bdb2;--muted:#615d56;--red:#cf4424;--lcd:#1c291f;--off:.088;--projection:drop-shadow(1.5px 2.6px 1px #17211535);--mono:PageMono,ui-monospace,monospace;color-scheme:light}
+:root{--key-font:Saira,"Helvetica Neue",Arial,sans-serif;--gap:32px;--radius:20px;--key-height:408px;--key-width:calc((100% - var(--gap))/2);--paper:#f2eee6;--ink:#2a2927;--charcoal:#363533;--rule:#c3bdb2;--muted:#615d56;--red:#cf4424;--lcd:#1f3140;--off:0;--projection:drop-shadow(2.81px 6.69px 1.42px rgb(0 64 101/.144)) drop-shadow(0 0 7.25px rgb(0 64 101/.032));
+ /* The crystal darkening and clearing, as in fade.js. */
+ --darken:linear(0,0,0,.001,.002,.005,.013,.037,.134,.438,.705,.862,.937,.971,.985,.992,.996,.998,.999,.999,1);--clear:linear(0,.096,.179,.346,.589,.78,.892,.949,.977,.991,.998,1,1);--mono:PageMono,ui-monospace,monospace;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:#dfdbd3;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 main{position:fixed;inset:0;overflow:hidden;overflow:clip;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -31,25 +33,33 @@ box-shadow:0 0 0 2px #171612,0 -3px 4px 5px #645e54,
 .legends>span{display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--charcoal)}
 .functions span{font-size:22px;letter-spacing:.06em;line-height:36px;padding:0 14px;color:#fcf8f1;background:#5d5c59;border-radius:5px}
 .runner{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:124px;height:76px;padding:4px 22px;background:var(--charcoal);color:#efba56}
-.glass{outline:2px solid #171913;position:relative;width:790px;height:590px;color:var(--lcd);overflow:hidden;border-radius:10px;background:linear-gradient(125deg,#b4bf9f,#bdc9ab 40%,#aeba9a);box-shadow:inset 6px 10px 14px #20261950,inset 1px 3px 4px #18201777}
+/* The reflector: grain, the frame's shadow from each side, and paper. All measured from the reference LCD. */
+.glass{outline:2px solid #171913;position:relative;z-index:1;width:790px;height:590px;color:var(--lcd);overflow:hidden;border-radius:10px;
+ background:linear-gradient(#000000a5 .4px,#000000a1 3.8px,#0000009d 7.1px,#0000009a 10.4px,#0000008d 12.1px,#00000071 13.8px,#00000057 15.5px,#00000042 17.1px,#0000002f 18.8px,#0000001d 20.5px,#00000011 22.2px,#00000007 23.8px,#00000003 25.5px,#0000 50px),
+ linear-gradient(90deg,#000000a4 .4px,#00000098 2.1px,#0000007d 3.8px,#00000060 5.4px,#00000045 7.1px,#0000002e 8.8px,#0000001d 10.4px,#00000010 12.1px,#00000007 13.8px,#00000004 17.1px,#0000 50px),
+ linear-gradient(0deg,#0000000a .4px,#00000006 9px,#0000 45px),
+ linear-gradient(270deg,#0000000a .4px,#00000006 9px,#0000 45px),
+ url(lcd-grain.png) 0 0/287.27px #b9c1b2}
 /* The rim's soft shadows sit on a separate element beneath the glass. On the
    glass itself they were blurred again with every change of a digit. */
 .rim{position:absolute;top:64px;left:36px;width:790px;height:590px;border-radius:10px;pointer-events:none;
  box-shadow:0 -3px 4px #11110eaa,0 4px 3px #ffffff38}
-.glass:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,#fafff217 0%,#f9fff310 28%,transparent 42%,#f9fff208 85%)}
 .status{position:absolute;top:45px;left:38px;right:35px;display:flex;align-items:center;justify-content:space-between}
 /* Five cells occupy 145 units. Longer labels grow with the same margins. */
 .badge{display:block;flex:none;height:60px;filter:var(--projection)}
 .badge svg{display:block;fill:currentColor}
-/* Inactive electrodes remain visible through the glass. */
+/* Inactive electrodes cannot be seen, as on a real one. Switching takes the crystal's time. */
+.lit,.shape,.word{opacity:1;transition:opacity 200ms var(--darken)}
+.unlit,.off .shape,.word.out{opacity:0;transition:opacity 120ms var(--clear)}
 .off .blank{opacity:var(--off)}
-#weekday,#tag,#restCaption,#alarmIcon,#splitNumber,.labels:not(.targets),.targets .word{filter:var(--projection)}
-.word.out,.blank,.off .shape{opacity:0}
-#tag{display:flex;align-items:center;flex:none;position:relative;left:-18px;top:8px;width:280px;height:140px;background:var(--lcd);border-radius:0 0 12px 12px}
-#splitWord{width:155px;font:700 36px/1 var(--legends);letter-spacing:.05em;color:#bdc9ab}
-#lapWindow{display:grid;place-items:center;width:108px;height:108px;border-radius:12px;background:#bdc9ab}
+.plate,#alarmIcon,#splitNumber,.labels:not(.targets),.targets .word{filter:var(--projection)}
+.blank{opacity:0}
+.plate{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;fill:var(--lcd);pointer-events:none}
+.plate text{font-family:var(--legends);font-weight:700;fill:#000}
+#tag,#restCaption{display:flex;align-items:center;flex:none;position:relative;left:-18px;top:8px;width:280px;height:140px}
+#lapWindow{display:grid;place-items:center;width:108px;height:108px;margin-left:155px;position:relative}
 .ghost{opacity:var(--off)}
-#scale{position:absolute;left:247px;top:47.3px;width:505px;height:55.4px;fill:currentColor;filter:var(--projection)}
+#scale{position:absolute;left:247px;top:47.3px;width:505px;height:55.4px}
 .time{position:absolute;display:block}
 /* Clock digits are painted from ready-made pictures, shadow included. */
 .digits{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;will-change:transform}
@@ -59,6 +69,7 @@ box-shadow:0 0 0 2px #171612,0 -3px 4px 5px #645e54,
 .labels{position:absolute;top:345px;left:31px;width:728px}
 .labels span{position:absolute;transform:translateX(-50%)}
 .lower{position:absolute;top:420px;left:38px;right:38px;height:140px;display:flex;gap:20px;align-items:center;justify-content:space-between}
+#divider,.trainingRules{filter:var(--projection)}
 #divider{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #memory,#restReadout{position:static;width:418px;height:100px;min-width:0;flex-shrink:0}
 /* Four keys share the same column tracks, spacing, typeface and corner radius. */
@@ -103,4 +114,4 @@ background:radial-gradient(ellipse at 70% 94%,#fff2,transparent 71%),
 /* Opens the reference screen, a separate page. */
 #lcdLink{position:absolute;right:calc(72px + env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) - 4px);display:grid;place-items:center;min-width:52px;height:44px;color:var(--muted);font:700 12px/1 var(--mono);text-decoration:none;outline-offset:-3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(prefers-reduced-motion:reduce){button{transition:none}}
+@media(prefers-reduced-motion:reduce){button,.lit,.unlit,.shape,.word,.off .shape{transition:none}}

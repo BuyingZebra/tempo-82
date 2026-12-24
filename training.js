@@ -8,9 +8,10 @@ const notice=text=>{$('trainingNotice').textContent=text};
 // The rest display shares the lap display's exact cells, marks and viewBox.
 const restFace=$('restReadout');
 const restClock=LCD.clock(restFace);
+LCD.corner($('restCaption')).write('REST');
 const titleCapacity=19;
 const panel={
-  day:$('weekday'),
+  day:LCD.tab($('weekday')),
   title:LCD.label($('nameWindow'),titleCapacity),
   sets:LCD.target($('setsTarget'),2),
   amount:LCD.target($('amountTarget'),2),
@@ -94,7 +95,7 @@ function showRest(){
   if(Rest.finish(wall))notice('Rest complete');
   storeRest();
   const ms=Rest.left(wall),cs=Math.ceil(ms/10),counting=Rest.running();
-  restClock.write(cs);
+  restClock.write(cs,counting?-1:0);
   // Spoken labels follow whole seconds while counting, as on the stopwatch.
   const second=counting?Math.ceil(cs/100):-1;
   if(second<0||second!==spokenSecond)restFace.setAttribute('aria-label','Rest '+format(cs));
@@ -138,8 +139,8 @@ function adjustRest(change){
 // ---- Day and exercise
 function showDay(fresh){
   const workout=Days.current(),ex=Days.exercise();
-  panel.day.textContent=workout.day.slice(0,3);
-  panel.day.setAttribute('aria-label',workout.day);
+  panel.day.write(workout.day.slice(0,3));
+  $('weekday').setAttribute('aria-label',workout.day);
   showTitle();
   panel.sets(ex.checkOnly?'':pad(ex.sets),'SETS');
   panel.amount(Plan.amountDigits(ex),Plan.unitLabel(ex));

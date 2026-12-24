@@ -292,5 +292,7 @@ function create(canvas,content,brightness){
     rest(show){for(let i=0;i<1500;i++)step(show,.001)},
     setting:()=>[{...crystal},{...scene},{volts,ways}]};
 }
-return {create,measure};
+// How bright one segment looks. For bake/samples.mjs.
+const brightness=(crystal,scene)=>{const {three,bright}=sight(crystal,scene);return s=>bright(three(s))};
+return {create,measure,brightness};
 })();

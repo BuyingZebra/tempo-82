@@ -12,6 +12,7 @@ const face={
     .map(id=>[id,LCD.part($(id))]))
 };
 Object.values(face.fixed).forEach(part=>part.drive(true));
+LCD.corner($('tag')).write('LAP');
 // The frame rate controls repaint frequency only. Laps come from the input time.
 const recallMs=5000;
 let frame=0, lastRead=-1;
@@ -59,12 +60,14 @@ const refusals={
 return {
   paint(now=performance.now()){
     const cs=Timer.hundredths(now);
-    face.total.write(cs);
+    const counting=Timer.running?1:0;
+    face.total.write(cs,counting);
     // Positions 0–59 include the current second. Every minute starts on mark 0.
     const seconds=Math.floor(cs/100);
     face.scale.write(seconds%60);
     const selected=Laps.shown();
-    face.interval.write(selected>=0?Laps.lengthOf(selected):Laps.current(cs));
+    if(selected>=0)face.interval.write(Laps.lengthOf(selected));
+    else face.interval.write(Laps.current(cs),counting);
     if(!Timer.running||seconds!==lastRead){
       $('timeText').textContent=format(cs);
       lastRead=seconds;

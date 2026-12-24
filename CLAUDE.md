@@ -72,6 +72,7 @@ Known without a screen, tested by `tests/*.test.mjs`:
 On the screen:
 
 - `lcd.js`, `LCD`: how digits, words and marks are drawn
+- `fade.js`, `Fade`: how a segment darkens and clears, recorded from the reference LCD
 - `screen.js`: fits the instrument to the screen
 - `controls.js`, `Controls`: how keys move and when a press counts
 - `swipe.js`, `Swipe`: moving between the two screens. Starts before they do
@@ -88,6 +89,18 @@ Loaded on request:
   those change.
 - `sw.js`: offline copy
 
+## The app's LCD is a replica
+
+The reference LCD is the workbench where the look is made. The app plays it back and
+calculates no light or crystal. Change the look there first, then measure it again:
+
+- Colours, shadows and the frame's edge are fixed values in `style.css` (`--lcd`,
+  `--projection`, `.glass`) and `lcd.js` (`shadows`), fitted to the reference picture.
+- `lcd-grain.png` is a tile of its grain.
+- `fade.js` holds its fades. While a clock counts, the darkness of every segment follows
+  from the reading alone, so a late picture loses nothing. Fast digits repeat, so their
+  blurred pictures are drawn once and reused.
+
 ## The reference LCD
 
 `reference/` is a separate page, opened by the LCD link beside DEBUG. It calculates how
@@ -101,6 +114,7 @@ after a yes.
   Never present an assumed value as measured.
 - `RESEARCH.md`: how good the evidence for each value is, what was checked and what was not
   found. Update it with `data.js`.
+- `bake/fade.mjs`: records the crystal into `fade.js`. Run it after a change to the crystal.
 - `figures.js`: works out the page's figures in a worker, so that the clock never waits.
 - `panel.js` repaints only the areas that changing segments can reach, and segments with
   the same history share one crystal. The picture must stay the same as a full repaint.
