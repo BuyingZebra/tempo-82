@@ -128,34 +128,31 @@ function direction(data,polar,azimuth){
     path:c.gap/layers/Math.cos(inside),
     waves:light.nm.map((nm,i)=>({m:nm*1e-9,ne:index(c.ne,nm/1000),no:index(c.no,nm/1000),pass:light.pass[i],block:light.block[i]}))};
 }
+const turnC=new Float64Array(layers),turnS=new Float64Array(layers),across=new Float64Array(layers);
 // Share of the light that gets through once: film, crystal, film.
 function through(s,dir,out=new Float64Array(dir.waves.length)){
   const {k,p,q,front,first,last,path,waves}=dir;
-  const turnC=[],turnS=[],across=[];
   for(let i=0;i<layers;i++){
     const t=(s.tilt[i]+s.tilt[i+1])/2,f=front+(s.turn[i]+s.turn[i+1])/2,ct=Math.cos(t);
     const nx=ct*Math.cos(f),ny=ct*Math.sin(f),nz=Math.sin(t);
-    const along=nx*k[0]+ny*k[1]+nz*k[2],u=nx*p[0]+ny*p[1]+nz*p[2],v=nx*q[0]+ny*q[1]+nz*q[2],l=Math.hypot(u,v)||1;
-    turnC.push(u/l);turnS.push(v/l);across.push(1-along*along);
+    const along=nx*k[0]+ny*k[1]+nz*k[2],u=nx*p[0]+ny*p[1]+nz*p[2],v=nx*q[0]+ny*q[1]+nz*q[2],l=Math.sqrt(u*u+v*v)||1;
+    turnC[i]=u/l;turnS[i]=v/l;across[i]=1-along*along;
   }
-  waves.forEach((w,j)=>{
-    let sum=0;
-    for(let mode=0;mode<2;mode++){
-      // The film's passed and blocked shares are independent light.
-      let ar=mode?-first[1]:first[0],br=mode?first[0]:first[1],ai=0,bi=0;
-      for(let i=0;i<layers;i++){
-        const c=turnC[i],n=turnS[i];
-        const er=c*ar+n*br,ei=c*ai+n*bi,or=c*br-n*ar,oi=c*bi-n*ai;
-        const ne=w.ne*w.no/Math.sqrt(w.no*w.no*across[i]+w.ne*w.ne*(1-across[i]));
-        const d=Math.PI*2*(ne-w.no)*path/w.m,x=Math.cos(d),y=Math.sin(d);
-        const fr=er*x-ei*y,fi=er*y+ei*x;
-        ar=c*fr-n*or;ai=c*fi-n*oi;br=n*fr+c*or;bi=n*fi+c*oi;
-      }
-      const pr=ar*last[0]+br*last[1],pi=ai*last[0]+bi*last[1],qr=br*last[0]-ar*last[1],qi=bi*last[0]-ai*last[1];
-      sum+=(mode?w.block:w.pass)*(w.pass*(pr*pr+pi*pi)+w.block*(qr*qr+qi*qi));
+  for(let j=0;j<waves.length;j++){
+    const w=waves[j],scale=Math.PI*2*path/w.m,no2=w.no*w.no,ne2=w.ne*w.ne,both=w.ne*w.no;
+    // The film's passed (a, b) and blocked (c, d) shares are independent light.
+    let ar=first[0],br=first[1],ai=0,bi=0,cr=-first[1],dr=first[0],ci=0,di=0;
+    for(let i=0;i<layers;i++){
+      const c=turnC[i],n=turnS[i],turn=scale*(both/Math.sqrt(no2*across[i]+ne2*(1-across[i]))-w.no),x=Math.cos(turn),y=Math.sin(turn);
+      let er=c*ar+n*br,ei=c*ai+n*bi,or=c*br-n*ar,oi=c*bi-n*ai,fr=er*x-ei*y,fi=er*y+ei*x;
+      ar=c*fr-n*or;ai=c*fi-n*oi;br=n*fr+c*or;bi=n*fi+c*oi;
+      er=c*cr+n*dr;ei=c*ci+n*di;or=c*dr-n*cr;oi=c*di-n*ci;fr=er*x-ei*y;fi=er*y+ei*x;
+      cr=c*fr-n*or;ci=c*fi-n*oi;dr=n*fr+c*or;di=n*fi+c*oi;
     }
-    out[j]=sum/2*dir.enter;
-  });
+    const beyond=(ar,ai,br,bi)=>{const pr=ar*last[0]+br*last[1],pi=ai*last[0]+bi*last[1],qr=br*last[0]-ar*last[1],qi=bi*last[0]-ai*last[1];
+      return w.pass*(pr*pr+pi*pi)+w.block*(qr*qr+qi*qi)};
+    out[j]=(w.pass*beyond(ar,ai,br,bi)+w.block*beyond(cr,ci,dr,di))/2*dir.enter;
+  }
   return out;
 }
 return {cell,step,shared,direction,through,threshold,viscosity,layers};

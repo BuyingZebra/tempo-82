@@ -99,8 +99,9 @@ after a yes.
 
 - `data.js`: every number with its source, marked measured, derived, assumed or ours.
   Never present an assumed value as measured.
-- In `data.js`, `scene` is the calculated picture and `look` is what we soften on purpose.
-  Take measurements for the app from `scene`, then apply `look`.
+- `figures.js`: works out the page's figures in a worker, so that the clock never waits.
+- `panel.js` repaints only the areas that changing segments can reach, and segments with
+  the same history share one crystal. The picture must stay the same as a full repaint.
 - `crystal.js`, `Crystal`: voltage to molecules, with the flow of the liquid, to light. Tested by
   `tests/reference.test.mjs` against formulas and 1979 measurements.
 - `content.js`, `Content`: our shapes, one per electrode. We choose the content, the
@@ -109,10 +110,6 @@ after a yes.
   comes from this.
 - `grain.js`, `Grain`: the reflector's speckle, fitted to the photo of a real M159.
 - `page.js`: its own stopwatch and controls. It never touches saved data.
-- `light.js`, `Light`: the same look from ready-made pictures, light enough for the app but
-  not in it yet. It knows only `baked.js` and `grain.png`, never the physics.
-- `bake/`: writes those two. After a change to the crystal, `scene` or `look`, run
-  `samples.mjs` (seeds 1 2 3 10 11 12, and some tests), `fade.py`, `scene.mjs`, `grain.py`.
 
 ## Drawing cost
 

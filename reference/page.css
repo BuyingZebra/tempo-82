@@ -15,9 +15,8 @@ table+p{margin-top:8px;font-size:13px;color:#5b5750}
 h1{font-size:22px}h2{font-size:17px;margin-bottom:12px}
 a{color:#9c3018}
 header a{padding:10px 0}
-#window{overflow:auto;background:#363533;padding:10px;border-radius:12px}
+#window{background:#363533;padding:10px;border-radius:12px}
 #screen{display:block;width:100%;border-radius:4px}
-#window.close #screen{width:400%}
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .five{grid-template-columns:repeat(5,1fr)}
 #gapName{margin:14px 0 0}
@@ -38,4 +37,3 @@ svg text{font:10px system-ui,sans-serif;fill:#5b5750}
 .source i{font-style:normal;font-weight:600;color:#5b5750}
 .source .assumed{color:#9c3018}
 #problem{padding:16px 0}
-.note{margin-top:12px}

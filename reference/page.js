@@ -4,77 +4,44 @@
 (async()=>{
 const $=id=>document.getElementById(id);
 const canvas=$('screen');
-// A canvas keeps the first kind of drawing it is given, so the app's drawing has its own.
-const flatCanvas=canvas.cloneNode();flatCanvas.id='';flatCanvas.style.cssText='display:none;width:100%;border-radius:4px';
-flatCanvas.setAttribute('aria-label','The same content as the app draws it');canvas.after(flatCanvas);
 const show={time:0,lap:0,laps:0,running:false};
-const lightCanvas=flatCanvas.cloneNode();lightCanvas.setAttribute('aria-label','The same content as the light version draws it');flatCanvas.after(lightCanvas);
-const speckle=new Image();speckle.src='grain.png';
-let panel,light,view='full',rate=1,last=0,asked=false,left=0;
+let panel,last=0,asked=false,left=0;
 
-await Promise.all([document.fonts.load('700 36px SairaLegends'),speckle.decode()]);
+await document.fonts.load('700 36px SairaLegends');
 const appBrightness=.52; // the app's glass, as a share of white
 try{panel=Panel.create(canvas,Content,appBrightness)}
 catch(error){$('problem').textContent='The reference screen could not start. '+error.message;$('problem').hidden=false;return}
 window.reference={panel,show}; // for the checks
-panel.light(LCD_DATA.look);
 
-function drawFlat(){ // the app's colours, unlit strength and shadow, from style.css
-  const w=flatCanvas.width,k=w/Content.width,pen=flatCanvas.getContext('2d');
-  const a=125*Math.PI/180,W=Content.width,H=Content.height,l=(Math.abs(W*Math.sin(a))+Math.abs(H*Math.cos(a)))/2;
-  pen.setTransform(k,0,0,k,0,0);
-  const g=pen.createLinearGradient(W/2-Math.sin(a)*l,H/2+Math.cos(a)*l,W/2+Math.sin(a)*l,H/2-Math.cos(a)*l);
-  g.addColorStop(0,'#b4bf9f');g.addColorStop(.4,'#bdc9ab');g.addColorStop(1,'#aeba9a');
-  pen.fillStyle=g;pen.fillRect(0,0,W,H);
-  const layer=new OffscreenCanvas(w,flatCanvas.height),ink=layer.getContext('2d');
-  const one=new OffscreenCanvas(w,flatCanvas.height),shape=one.getContext('2d');
-  ink.fillStyle=shape.fillStyle=shape.strokeStyle='#1c291f';
-  for(const item of Content.list){
-    shape.setTransform(1,0,0,1,0,0);shape.clearRect(0,0,w,one.height);shape.setTransform(k,0,0,k,0,0);
-    Content.paint(shape,item);
-    ink.globalAlpha=item.on(show)?1:.088;ink.drawImage(one,0,0);
-  }
-  pen.setTransform(1,0,0,1,0,0);
-  pen.shadowColor='#17211535';pen.shadowOffsetX=1.5*k;pen.shadowOffsetY=2.6*k;pen.shadowBlur=2*k;
-  pen.drawImage(layer,0,0);pen.shadowColor='transparent';
-}
+// The clock is the time since Start was pressed, whatever the drawing is doing.
+let began=0,banked=0; // ms
+const clock=now=>banked+(show.running?Math.max(0,now-began):0);
 function frame(now){
   asked=false;
-  const passed=Math.min(now-last,50)*rate;last=now;
-  // The crystal moves in steps of a thousandth of a second, with the clock.
-  left+=passed;
+  // The crystal follows in steps of a thousandth of a second. After a long wait it only
+  // needs the last part. What was older has all but faded.
+  left+=Math.max(0,now-last);last=Math.max(last,now);
   const steps=Math.floor(left);left-=steps;
-  if(view==='light'){
-    for(let todo=steps;todo>0;todo-=5){const ms=Math.min(5,todo);if(show.running)show.exact+=.1*ms;show.time=Math.floor(show.exact||0);light.step(show,ms)}
-  }else for(let i=0;i<steps;i++){if(show.running)show.exact+=.1;show.time=Math.floor(show.exact||0);panel.step(show,.001)}
-  const changed=view==='flat'?(drawFlat(),show.running):view==='light'?light.draw():panel.draw();
-  if(show.running||changed||steps===0)wake();
+  for(let to=Math.min(steps,120);to>0;to--){show.time=Math.floor(clock(now-to+1)/10);panel.step(show,.001)}
+  if(panel.draw()||show.running||steps===0)wake();
 }
 function wake(){if(asked||document.hidden)return;asked=true;requestAnimationFrame(frame)}
-function kick(){last=performance.now();wake()}
+function kick(){if(!asked)last=performance.now();wake()}
 
-$('start').onclick=()=>{show.exact??=0;show.running=!show.running;$('start').textContent=show.running?'Stop':'Start';kick()};
-$('lap').onclick=()=>{show.lap=show.time;show.laps=(show.laps+1)%100;kick()};
-$('reset').onclick=()=>{Object.assign(show,{time:0,exact:0,lap:0,laps:0,running:false});$('start').textContent='Start';kick()};
-const toggle=(id,act)=>$(id).onclick=()=>{const on=$(id).getAttribute('aria-pressed')!=='true';$(id).setAttribute('aria-pressed',on);act(on);kick()};
-// One screen at a time: the calculated one, the app's own drawing, or the light version.
-const screens={full:canvas,flat:flatCanvas,light:lightCanvas};
-for(const id of ['flat','light'])$(id).onclick=()=>{
-  view=view===id?'full':id;
-  for(const other of ['flat','light'])$(other).setAttribute('aria-pressed',view===other);
-  for(const [name,c] of Object.entries(screens))c.style.display=name===view?'block':'none';
-  size();if(view==='light')light.rest(show);if(view==='full')panel.rest(show);kick();
+$('start').onclick=()=>{
+  const now=performance.now();
+  if(show.running){banked=clock(now);show.running=false;show.time=Math.floor(banked/10)}else{began=now;show.running=true}
+  $('start').textContent=show.running?'Stop':'Start';kick();
 };
-toggle('slow',on=>rate=on?.1:1);
-toggle('close',on=>{$('window').classList.toggle('close',on);flatCanvas.style.width=lightCanvas.style.width=on?'400%':'100%';size()});
+$('lap').onclick=()=>{show.lap=show.time=Math.floor(clock(performance.now())/10);show.laps=(show.laps+1)%100;kick()};
+$('reset').onclick=()=>{banked=0;Object.assign(show,{time:0,lap:0,laps:0,running:false});$('start').textContent='Start';kick()};
 document.addEventListener('visibilitychange',kick);
 
 const isShare=id=>['lampShare','frameShade','grain','grainSize','aim'].includes(id);
-const fill=[];
 for(const id of ['angle','from','lamp','lampShare','glass','glassWidth','frame','frameShade','grain','grainSize','aim','volts','ways']){
   const input=$(id),write=()=>input.previousElementSibling.textContent=input.value+input.dataset.unit;
   const read=()=>{if(!(id in LCD_DATA.drive))input.value=isShare(id)?panel.scene[id]*100:panel.scene[id];write()};
-  input.value=LCD_DATA.drive[id];read();fill.push(read);
+  input.value=LCD_DATA.drive[id];read();
   let due=0;
   input.oninput=()=>{write();cancelAnimationFrame(due);due=requestAnimationFrame(()=>{
     if(id in LCD_DATA.drive)panel.drive({[id]:+input.value});
@@ -82,19 +49,18 @@ for(const id of ['angle','from','lamp','lampShare','glass','glassWidth','frame',
     results();kick();
   })};
 }
-// The calculated scene, with or without what we soften on purpose.
-for(const [id,look] of [['ours',LCD_DATA.look],['measured',{}]])$(id).onclick=()=>{
-  for(const other of ['ours','measured'])$(other).setAttribute('aria-pressed',other===id);
-  panel.light({...LCD_DATA.scene,...look});fill.forEach(read=>read());results();kick();
-};
 for(const um of LCD_DATA.thicknesses){
   const key=document.createElement('button');key.textContent=um;
   key.setAttribute('aria-pressed',um===Math.round(LCD_DATA.crystal.gap*1e6));
   key.onclick=()=>{for(const k of $('gaps').children)k.setAttribute('aria-pressed',k===key);panel.thickness(um);results();kick()};
   $('gaps').append(key);
 }
-function results(){
-  const m=panel.measure(),works=m.contrast>1.5;
+// Worked out beside the page, one at a time. Only the newest setting matters.
+const worker=new Worker('figures.js');let busy=false,again=false;
+function results(){if(busy){again=true;return}busy=true;worker.postMessage(panel.setting())}
+worker.onmessage=({data})=>{busy=false;if(again){again=false;results()}else figures(data)};
+function figures(m){
+  const works=m.contrast>1.5;
   $('results').replaceChildren(...[
     ['Darkens in',works?m.on+' ms':'Too little voltage'],['Clears in',works?m.off+' ms':'–'],
     ['Background against ink',m.contrast.toFixed(1)+' : 1'],['Shadow offset',m.shadow.toFixed(2)+' mm'],
@@ -122,10 +88,9 @@ $('sources').append(...LCD_SOURCES.map(([name,value,kind,from,link])=>{
   s.append(k,origin);d.append(b,v,s);return d;
 }));
 function size(){
-  const wide=Math.min(3200,Math.round(screens[view].clientWidth*(window.devicePixelRatio||1)));
-  if(!wide||wide===screens[view].width)return;
-  if(view==='light')(light??=Light.create(lightCanvas,Content,speckle)).layout(wide);
-  else{panel.layout(wide);flatCanvas.width=canvas.width;flatCanvas.height=canvas.height}
+  const wide=Math.round(canvas.clientWidth*(window.devicePixelRatio||1));
+  if(!wide||wide===canvas.width)return;
+  panel.layout(wide);
 }
 size();new ResizeObserver(()=>{size();kick()}).observe($('window'));
 panel.rest(show);results();kick();
