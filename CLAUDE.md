@@ -29,6 +29,7 @@ will be redesigned.
   over. Current receipts and the owner's edited routine live there, with no other
   copy. Replaced receipts are purged at launch. Unreadable data is copied to
   `tempo82.damaged.*` before anything may replace it.
+- Work directly on `main`. No branches for ordinary changes, the app is small.
 - Do not push to `main` or `gh-pages` without a yes. Both are live and are kept on
   the same commit.
 - Raise the number in `cacheName` in `sw.js` with every release, and list any new
@@ -51,8 +52,11 @@ parts and names.
 
 ## Files
 
-Every part has its own file. `index.html` holds the styles and the page, and loads
-them in this order. A new file also goes into `assets` in `sw.js`.
+Every part has its own file. `index.html` holds only the page, and loads them in
+this order. A new file also goes into `assets` in `sw.js`.
+
+The look: `style.css` (case, glass, keys), `texture.css` (their grain),
+`training.css` and `receipt.css`.
 
 Known without a screen, tested by `tests/*.test.mjs`:
 

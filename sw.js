@@ -2,10 +2,10 @@
 // Bump the version when shipping a change to the app shell.
 const root = self.registration.scope;
 const prefix = 'tempo82:' + root + ':';
-const cacheName = prefix + '51';
+const cacheName = prefix + '52';
 const assets = [
   './', 'shared.js', 'store.js', 'timer.js', 'laps.js', 'rest.js', 'plan.js', 'days.js', 'lcd.js', 'screen.js', 'controls.js', 'swipe.js', 'stopwatch.js', 'app.js', 'receipt.js', 'training.js', 'receipt-workout.js',
-  'debug.js', 'training.css', 'receipt.css', 'tempo-print.woff', 'page-mono.woff', 'saira-keys.woff', 'saira-legends.woff',
+  'debug.js', 'texture.css', 'style.css', 'training.css', 'receipt.css', 'tempo-print.woff', 'page-mono.woff', 'saira-keys.woff', 'saira-legends.woff',
   'manifest.webmanifest', 'tempo-180.png', 'tempo-192.png', 'tempo-512.png'
 ].map(path => new URL(path, root).href);
 

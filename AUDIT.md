@@ -14,6 +14,7 @@ Fix those first. The app is already fast enough that speed work is secondary.
 - Receipts are now one for each day of the week, without history, so S8 matters
   less. C4 is done: early versions' records are purged and their code is gone.
 
+- E2 is done in version 52: the styles and the grain have their own files.
 - C1 to C3 are done in version 51: every part has its own file. `CLAUDE.md` lists them.
 
 The findings below describe version 49.
