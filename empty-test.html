@@ -166,8 +166,20 @@ main{overscroll-behavior-x:none}
 #deck{gap:24px}
 #deck.dragging{scroll-snap-type:none;cursor:grabbing}
 .tray{scroll-snap-align:start;scroll-snap-stop:always}
+</style><style>
+body.hide-card .instrument::before,body.hide-card .instrument::after{visibility:hidden}
+body.hide-header .instrument>header{visibility:hidden}
+body.hide-screen .mount{background:transparent!important;box-shadow:none!important}
+body.hide-screen .mount::before,body.hide-screen .mount::after,body.hide-screen .rim,body.hide-screen .legends,body.hide-screen .runner{visibility:hidden}
+body.hide-screen .glass{background:transparent!important;outline:none!important;box-shadow:none!important}
+body.hide-content .glass>*{visibility:hidden!important}
+body.hide-buttons .keys,body.hide-buttons .adjust{visibility:hidden}
+#testDebug{position:absolute;right:8px;bottom:4px;z-index:100;font:12px monospace;padding:6px}
+#isolation{position:fixed;inset:auto 12px 45px;margin:auto;max-width:340px;border:1px solid #888;border-radius:12px;background:#f4f1e9;color:#222;padding:18px;z-index:200;font:16px system-ui}
+#isolation label{display:flex;align-items:center;gap:12px;padding:9px 0}
+#isolation input{appearance:auto;width:20px;height:20px}
 </style></head>
-<body><main><div id="stage"><div id="deck"><div id="cardTrack"><div class="tray"><section id="face" class="instrument" aria-label="Empty card one"><header aria-label="TEMPO-82 · Quartz Chronograph">
+<body class="hide-header hide-screen hide-content hide-buttons"><main><div id="stage"><div id="deck"><div id="cardTrack"><div class="tray"><section id="face" class="instrument" aria-label="Empty card one"><header aria-label="TEMPO-82 · Quartz Chronograph">
 <svg viewBox="83 265 2032 188" aria-hidden="true" focusable="false">
   <!-- Three identical bars. The nameplate follows the same 88-unit pitch. -->
   <g transform="translate(83 453) skewX(-25.085)">
@@ -240,6 +252,14 @@ main{overscroll-behavior-x:none}
  <path stroke="currentColor" stroke-width="3" fill="none" d="M20 412H770V556A12 12 0 0 1 758 568H328A12 12 0 0 1 316 556V412"/>
 </svg>
 </div></div>
+<div class="keys">
+<button id="reset" class="keycap small" aria-label="Reset" title="Reset to zero"><span class="cap"><span>RESET</span></span></button>
+<button id="recall" class="keycap small" aria-label="Recall" title="Review saved intervals, newest first"><span class="cap"><span>RECALL</span></span></button>
+<button id="split" class="keycap big" aria-label="Lap"><span class="cap"><span>LAP<br>RELEASE</span><span class="grip" aria-hidden="true"><i></i><i></i><i></i></span></span></button>
+<button id="start" class="keycap hot big" aria-label="Start"><span class="cap"><span>START<br>STOP</span><span class="grip" aria-hidden="true"><i></i><i></i><i></i></span></span></button>
+</div>
+<output id="timeText" class="sr" role="timer" aria-live="off"></output>
+<div id="live" class="sr" role="status"></div>
 </section></div><div class="tray"><section id="trainer" class="instrument" aria-label="Empty card two" inert><header aria-label="TEMPO-82 · Quartz Chronograph">
 <svg viewBox="83 265 2032 188" aria-hidden="true" focusable="false">
   <!-- Three identical bars. The nameplate follows the same 88-unit pitch. -->
@@ -326,7 +346,25 @@ main{overscroll-behavior-x:none}
   </button>
 </div>
 </div>
-</section></div></div></div></div><nav id="pages" aria-label="Card navigation"><button id="goChrono" aria-label="Card one" aria-current="page"></button><button id="goTraining" aria-label="Card two"></button></nav><span id="buildVersion">SWIPE TEST · 6</span></main>
+<div class="adjust">
+ <div class="adjustGroup" role="group" aria-label="Day">
+  <div class="keyLabel">DAY</div>
+  <button class="keycap small" id="dayMinus" aria-label="Previous day"><span class="cap"><span>−</span></span></button>
+  <button class="keycap small" id="dayPlus" aria-label="Next day"><span class="cap"><span>+</span></span></button>
+ </div>
+ <div class="adjustGroup" role="group" aria-label="Rest">
+  <div class="keyLabel">REST</div>
+  <button class="keycap small" id="restMinus" aria-label="Decrease rest by 15 seconds"><span class="cap"><span>−</span></span></button>
+  <button class="keycap small" id="restPlus" aria-label="Increase rest by 15 seconds"><span class="cap"><span>+</span></span></button>
+ </div>
+ <button class="keycap small" id="openLog" aria-haspopup="dialog"><span class="cap"><span>LOG</span></span></button>
+ <button class="keycap small" id="nextExercise"><span class="cap"><span>NEXT</span></span></button>
+ <button class="keycap big" id="restReset" aria-label="Reset rest timer"><span class="cap"><span>RESET</span><span class="grip" aria-hidden="true"><i></i><i></i><i></i></span></span></button>
+ <button class="keycap hot big" id="restToggle" aria-label="Start rest"><span class="cap"><span>START<br>STOP</span><span class="grip" aria-hidden="true"><i></i><i></i><i></i></span></span></button>
+</div>
+
+<div id="trainingNotice" class="sr" role="status"></div>
+</section></div></div></div></div><nav id="pages" aria-label="Card navigation"><button id="goChrono" aria-label="Card one" aria-current="page"></button><button id="goTraining" aria-label="Card two"></button></nav><span id="buildVersion">SWIPE TEST · 7</span><button id="testDebug">DEBUG</button></main><dialog id="isolation"><strong>Rendering isolation</strong><label><input type="checkbox" data-layer="card" checked>Card</label><label><input type="checkbox" data-layer="header" >Header</label><label><input type="checkbox" data-layer="screen" >Screen and reflector</label><label><input type="checkbox" data-layer="content" >Screen content</label><label><input type="checkbox" data-layer="buttons" >Buttons</label><button id="closeIsolation">Close</button></dialog>
 <script>
 const $=id=>document.getElementById(id);
 const stage=$('stage'),deck=$('deck'),track=$('cardTrack');
@@ -345,8 +383,6 @@ deck.addEventListener('pointerup',release);deck.addEventListener('pointercancel'
 dots.forEach((d,i)=>d.onclick=()=>selectPage(i));
 window.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();selectPage(e.key==='ArrowRight'?1:0)}});
 </script><script>'use strict';
-// Small helpers that every part may use.
-const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 // Hundredths as h:mm:ss.cc, and whole seconds as mm:ss.
 function format(cs){
@@ -936,4 +972,10 @@ LCD.clock($('restReadout')).write(9000);
 let checking=false;
 async function checkVersion(){if(checking||document.hidden)return;checking=true;try{const u=new URL(location.href);u.searchParams.set('_fresh',Date.now());const r=await fetch(u,{cache:'no-store'});if(!r.ok)return;const html=await r.text();const next=new DOMParser().parseFromString(html,'text/html').getElementById('buildVersion')?.textContent;if(next&&next!==document.getElementById('buildVersion').textContent)location.replace(u.href)}catch{}finally{checking=false}}
 window.addEventListener('pageshow',checkVersion);document.addEventListener('visibilitychange',checkVersion);checkVersion();
+</script><script>
+const panel=document.getElementById('isolation');
+document.getElementById('testDebug').onclick=()=>panel.showModal();
+document.getElementById('closeIsolation').onclick=()=>panel.close();
+for(const input of panel.querySelectorAll('input'))input.onchange=()=>{document.body.classList.toggle('hide-'+input.dataset.layer,!input.checked);if(input.dataset.layer==='content'&&input.checked)LCD.relayout()};
+window.addEventListener('resize',()=>LCD.relayout());
 </script></body></html>
