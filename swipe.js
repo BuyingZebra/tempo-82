@@ -16,9 +16,9 @@ const screens=[];
 const tell=(index,step)=>screens[index]?.[step]?.();
 // Opening a receipt can also put the clocks back into the glass's layer, so the
 // same is done after one closes. Without it, every tick repaints the glass.
-function redrawSoon(){
+function redrawSoon(forceLayer=false){
   clearTimeout(regain);
-  regain=setTimeout(()=>{if(!moving&&!$('receipt').open)LCD.relayout()},150);
+  regain=setTimeout(()=>{if(!moving&&!$('receipt').open)LCD.relayout(forceLayer)},150);
 }
 
 function followScroll(){
@@ -54,7 +54,7 @@ function followScroll(){
 }
 deck.addEventListener('scroll',followScroll,{passive:true});
 window.addEventListener('pageshow',followScroll);
-$('receipt').addEventListener('close',()=>{if(!$('receipt').open)redrawSoon()});
+$('receipt').addEventListener('close',()=>{if(!$('receipt').open)redrawSoon(true)});
 
 function selectPage(next){
   deck.scrollTo({left:next*extent(),behavior:reduceMotion.matches?'instant':'smooth'});
