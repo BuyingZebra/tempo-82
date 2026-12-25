@@ -227,7 +227,20 @@ main{overscroll-behavior-x:none}
  </g>
 </svg>
 <div class="rim" aria-hidden="true"></div>
-<div class="glass"></div></div></section></div><div class="tray"><section id="trainer" class="instrument" aria-label="Empty card two" inert><header aria-label="TEMPO-82 · Quartz Chronograph">
+<div class="glass">
+<div class="status"><span class="badge" id="mode" role="img">START</span></div>
+<svg id="scale" viewBox="0 0 319 35" aria-hidden="true"></svg>
+<svg class="time" id="total" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+<div class="labels" aria-hidden="true"><span id="hoursUnit">H</span><span id="minutesUnit">MIN</span><span id="secondsUnit">SEC</span></div>
+<button class="lower" type="button" id="record" aria-label="View lap record" aria-haspopup="dialog" title="View lap record"><span id="tag" role="img" aria-label="LAP 00">
+  <span id="lapWindow"><svg id="splitNumber" aria-hidden="true"></svg></span>
+</span>
+<svg class="time" id="memory" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></button>
+<svg id="divider" viewBox="0 0 790 590" aria-hidden="true">
+ <path stroke="currentColor" stroke-width="3" fill="none" d="M20 412H770V556A12 12 0 0 1 758 568H328A12 12 0 0 1 316 556V412"/>
+</svg>
+</div></div>
+</section></div><div class="tray"><section id="trainer" class="instrument" aria-label="Empty card two" inert><header aria-label="TEMPO-82 · Quartz Chronograph">
 <svg viewBox="83 265 2032 188" aria-hidden="true" focusable="false">
   <!-- Three identical bars. The nameplate follows the same 88-unit pitch. -->
   <g transform="translate(83 453) skewX(-25.085)">
@@ -288,7 +301,32 @@ main{overscroll-behavior-x:none}
 </svg>
 
 <div class="rim" aria-hidden="true"></div>
-<div class="glass"></div></div></section></div></div></div></div><nav id="pages" aria-label="Card navigation"><button id="goChrono" aria-label="Card one" aria-current="page"></button><button id="goTraining" aria-label="Card two"></button></nav><span id="buildVersion">SWIPE TEST · 5</span></main>
+<div class="glass">
+ <div class="status">
+  <span id="weekday" role="img"></span>
+ </div>
+ <button id="workoutName" type="button" class="matrix">
+  <span id="nameWindow" aria-hidden="true"></span>
+ </button>
+ <div class="targets labels">
+  <div id="setsTarget"></div>
+  <div id="amountTarget"></div>
+  <div id="weightTarget"></div>
+ </div>
+ <div class="lower">
+  <span id="restCaption" role="img" aria-label="REST"></span>
+  <svg class="time" id="restReadout" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" role="timer" aria-live="off"></svg>
+ </div>
+ <svg class="trainingRules" viewBox="0 0 790 590" aria-hidden="true">
+  <path stroke-width="3" d="M270 201V385M520 201V385"/>
+  <path stroke-width="3" d="M20 165H307M483 165H770M20 412H770V556A12 12 0 0 1 758 568H328A12 12 0 0 1 316 556V412"/>
+ </svg>
+  <button id="alarmToggle" type="button" aria-label="Visual rest alarm" aria-pressed="true">
+   <svg width="58" height="52" viewBox="0 0 58 52" fill="currentColor" aria-hidden="true" id="alarmIcon"><path d="M26 6a3 3 0 0 1 6 0v3q12 3 12 17v5l5 6v3H9v-3l5-6v-5Q14 12 26 9zM23 43h12a6 6 0 0 1-12 0"/><path stroke="currentColor" stroke-width="4" fill="none" d="M13 7Q4 13 4 25M45 7q9 6 9 18"/></svg>
+  </button>
+</div>
+</div>
+</section></div></div></div></div><nav id="pages" aria-label="Card navigation"><button id="goChrono" aria-label="Card one" aria-current="page"></button><button id="goTraining" aria-label="Card two"></button></nav><span id="buildVersion">SWIPE TEST · 6</span></main>
 <script>
 const $=id=>document.getElementById(id);
 const stage=$('stage'),deck=$('deck'),track=$('cardTrack');
@@ -306,4 +344,596 @@ function release(e){if(!drag||e.pointerId!==drag.id)return;drag=null;const next=
 deck.addEventListener('pointerup',release);deck.addEventListener('pointercancel',release);deck.addEventListener('lostpointercapture',release);
 dots.forEach((d,i)=>d.onclick=()=>selectPage(i));
 window.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();selectPage(e.key==='ArrowRight'?1:0)}});
+</script><script>'use strict';
+// Small helpers that every part may use.
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+// Hundredths as h:mm:ss.cc, and whole seconds as mm:ss.
+function format(cs){
+  return Math.floor(cs/360000)+':'+pad(Math.floor(cs/6000)%60)+':'+pad(Math.floor(cs/100)%60)+'.'+pad(cs%100);
+}
+const mmss=n=>pad(Math.floor(n/60))+':'+pad(n%60);
+
+;
+'use strict';
+// How segments darken and clear, recorded from the reference LCD by reference/bake. Nothing
+// is calculated here. 0 is clear, 1 is fully dark. `way` is 1 counting up, -1 counting down.
+// `k` is the segment, 0 to 6.
+const Fade=(()=>{
+const recorded='AAAAAAAAAAAAAQEDAwYJDSJHcJW0y9zn7/T3+vv8/f7+/v7///////////////////////////////////fn3NHBp4hpTjgnGxMNCQYEAgEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/O3+51rj//n3//+J/+f8+/j2cebL6f383p+4sP/+6v+Tk9Dz+PHuXIXo29342Dyz9Orj/P9O/P31w/3rQN36+tr+1WrM5PP36utAk+D/7fz/Trj76dr42Dzm+PzD/+5c//H54/7/k+Ph/N3+3p/Myfr4/fZx3dr1/vz/ifz66v3451qzv9v78dVqhd7/////A//3/////wf/3P////8V/8H/////V/+I/////6H/Tv/////S/yf/////6/8T//////b/Cf/////6/wT//////f8B9///9/n3ANz//9zd3ADB///BwMEAiP//iIWIAE7//05MTgAn//8nJicAE///ExITAAn//wkICQAE//8EBAQAAf//AQEBAAP/9wMDAAAI/9wIBwABFf/BFRUAA1j/iFhXAAmi/06ioQAo0v8n0tIAduv/E+vrALj2/wn29gDe+v8E+voA8P3/Af39APj+/wP++QD7/v8I/t0A/f//Ff/AAP7//1j/hQD+//+i/0wA////0v8mAP///+v/EgD////2/wgA////+v8EAP////3/AQD/9//+9wAA/9z//twAAP/B///BAAH/iP//iAAD/07//04ACf8n//8nAB//E///EwBr/wn//wkAsP8E//8EANr/Af//AQDu/wP3/wMA9/8I3P8IAPv/FcH/FQD9/1iI/1gA/v+iTv+iAP7/0if/0gD//+sT/+sA///2Cf/2AP//+gT/+gD///0B//0A///+AP/+AP///gD//gD///8A//8B////AP//A////wD//wn///8A//8e////AP//a////wD//7D///8A///a////AP//7v///wD/9//39/8B/9zj3Nz/A//BvMHB/wn/iHyIiP8o/05FTk7/dv8nIicn/7j/ExATE//e/wkICQn/8P8EAwQE//j/AQEBAf/7/wMDAwP//f8IBwgI//7/FRMVFf/+/1hVWFj///+in6Ki////0tHS0v///+vq6+v////29fb2////+vr6+v////39/f3////++f7+/////t7+/v/////A////////hf///////0z///////8m////////Ev///////wj///////8E////////Af///f///f3uAPr///r62gD2///29bAA6///6+prANL//9LRHwCi//+inwkAWP//WFUDABX//xUTAQAI//4IBwAAA//+AwMAAAH//QEBAAEE//oEAwAECf/2CQgACRP/6xMQABMn/9InIgAnTv+iTkUAToj/WIh8AIjB/xXBvADB3P8I3OMA3Pf/A/f/APf//wH/7gD///8E/9oA////Cf+wAP///xP/awD///8n/x4A////Tv8JAP///4j/AwD////B/wEA//7/3P4AAP/+//f+AAD//f///QAB//r///oABP/2///2AAn/6///6wAT/9L//9IAJ/+i//+iAE7/WP7/WACI/xX+/xUAwf8I/f8IANz/A/v/AwD3/wH4/wEA//8E8P8EAP//Cd7/CQD//xO4/xMA//8ndv8nAP//Tij/TgD//4gJ/4gA///BA//BAP//3AH/3AD///cA//cA////AP//Af///wD//wT///8A//8I////AP//Ev///wD//yb///8A//9M////AP//hf///wD//8D///8A//7d/v7/AP/++f7+/wH//f39/f8E//r6+vr/Cf/29vb2/xP/6+vr6/8n/9LS0tL/Tv+ioaKi/4j/WFdYWP/B/xUVFRX/3P8IBwgI//f/AwMDA////wEBAQH///8EBAQE////CQgJCf///xMSExP///8nJicn////TkxOTv///4iFiIj////BwMHB////3N3c3P////f59/f//////f////////r////////2////////6////////9L///////+h////////V//+/////xX//v////8H//3/////A//7/////wH/+P////8E//D/////CP/e/////xL/uP////8m/3b/////TP4o/////4X+Cf/////A/QP+///+3vsB/v///vn3APf///f39wD9//f9/dwA6v/96v7BAP//6v/hqwDz9/HzqJYA3Nz43IC9Aerk/P+M/wH1xP3tbeMC+tr+15bPBPzt/uh65An59///pv8O/Pv49ofmDOn9/N+yuRP//ur/opRN8/jx7maGmNvd+NhEtM3q4/z/Vfz/9cP960be7Pra/tVvzNb87f7nXuP/+ff//43/5/z7+PZ05sPp/fzeoriq//7q/5WTzPP48e5dhefb3fjYPbP06uP8/0/8/fXD/etB3fr62v7Vaszk/O3+51rj//n3//+J/+f8+/j2cubL6f383p+4sP/+6v+Uk8/z+PHuXIXo29342D2z9Orj/P9O/P31w/3rQd36+tr+1WrM5Pzt/uda4/8A//cAAAAAAP/9AAAAAAD/6gAAAAAA9/EAAAAAANz4AAAAAQHk/AAAAAECxP0AAAACBdr+AgABBAvt/gQAAgk99/8IAAMOP/v4DAACDGX9/B0AAhPF/upqAANNqPjxYgAHmKzd+IAAEM3S4/zcAVL/6sP9ugJQ7PXa/rcDc9b67f7YBLD/+vf//wf85/z7+PAJ5sPn/fzZFaeq//7q/xt6zPL48ewSdOfb3fjWDaj06uP8/xX4/fXD/eoV1/r62v7VL8jk/O3+5y3h//n3//9X/+f8+/j2TebL6f383ny4sP/+6v93ks/z+PHuSoTo29342DCz9Orj/P9B/P31w/3rN936+tr+1V/M5Pzt/udS4//59///gf/n//8A//cA//f/APfcAP/99wD9wQD/6twA6qsA//HkAf+xAPf4xAPziQD9/NoG3K4B6v3tDeqMAv/590f/tQPm/Pus95MCz+n9leC7ArL//qL/qQPR8/jN72sH6dzd6NhHEPXq4/T/WVL99cP660hQ+vra/NVyc+T87f7nYLD/+ff+/4/85/z7+PZ25szp/fzeo6ew//7q/5Z60PP48e5edOjb3fjYPqj06uP7/0/4/fXD/etC1/r62v7Va8jk/O3+51vh//n3//+J/+f8+/j2cubL6f383qC4sP/+6v+UktDz+PHuXITo29342D2z9Orj/P9O/P31w/3rQd36+tr+1WrM5Pzt/uda4//59///if/n/Pv49nLmy/f///cAAP/99//9AAD/6tz/6gAA//Hk//8AAPf4xP/zAAD9/Nr/3AAB6v3t/+oAAv/59///AAPm/Pv39wACz+n9/eAAArL//ur/AAPR8/jx7wAH6dzd+NgAEPXq4/z/AFL99cP96wFQ+vra/tUBc+T87f7nArD/+ff//wP85/z7+PYE5szp/fzeCKew//7q/wt60PP48e4IdOjb3fjYB6j06uP8/wv4/fXD/esN1/r62v7VHsjk/O3+5x7h//n3//9C/+f8+/j2PObL6f383mq4sP/+6v9oktDz+PHuQYTo29342Cqz9Orj/P86/P31w/3rMt36+tr+1VnM5Pzt/udN4//59///fP/n/Pv49mjmy+n9/N6XuLAA9/8AAP//ANz/AAD//wDk/wAA9/cAxP8AAP39Adr/AADq6gPt/wEA8f8D9/8BAP7mBfv3AQDjzwr9/QQAvbIv/uoIAJ3RMvjxCwCM6Vnd+BoAt/We4/xmAP39z8P9XgHg+una/n4BzeT17f63AuP//ff//gP/5/r7+OEE5szl/fzOCLmw//7q/wuU0PH48ecIheja3fjSB7P06eP8/wv8/fXD/ekN3fr62v7THszk/O3+5h7j//n3//9C/+f8+/j1PObL6f383mq4sP/+6v9ok9Dz+PHuQYXo29341yqz9Orj/P86/P31w/3rMt36+tr+1VnM5Pzt/udN4//59///fP/n/Pv49mjmy+n9/N6XuLD//ur/jZPQ/wD//wD///8A//cA9/f/AP/9AP39/wD/6gDq6v8A//EA8f/3Af/+AP7m/QP3+QDjz+oG/eMAvbL/Der/AJ3R80fx8ACM6dxV+NkAt/XqN/z/AP399Un97AHg+vqN/tYBzeT8xf7nAuP/+eT//wP/5/zz+PYE5szp+fzfCLmw//zq/wuU0PP58e4Ihejb3vjYB7P06uH8/wv8/fXC/esN3fr62f7VHszk/O3+5x7j//n2//9C/+f8+/j2PObL6f383mq4sP/+6v9ok9Dz+PHuQYXo29342Cqz9Orj/P86/P31w/3rMt36+tr+1VnM5Pzt/udN4//59///fP/n/Pv49mjmy+n9/N6XuLD//ur/jZPQ8/jx7liF6P8A//f39/f/AP/9/f39/wD/6v7q6v8A//Ho8f/3Af/+9P7m/QP3+c3jz+oG/ePkvbL/Der/yZ3R80fx8IWM6dxV+Nlct/XqN/z/bP399Un97Fbg+vqN/taAzeT8xf7nauP/+eT//5j/5/zz+PZ95szp+fzfqbmw//zq/5uU0PP58e5hhejb3vjYQLP06uH8/1L8/fXC/etD3fr62f7Vbczk/O3+51zj//n2//+L/+f8+/j2c+bL6f383qC4sP/+6v+Uk9Dz+PHuXYXo29342D2z9Orj/P9O/P31w/3rQd36+tr+1WrM5Pzt/uda4//59///if/n/Pv49nLmy+n9/N6fuLD//ur/k5PQ8/jx7lyF6Nvd+Ng9s/T///8AAAAA////AAAAAP///wAAAAD3//8AAAAA/f/3AAAAAOr//QEAAAD//+oBAAAB8/fxAQAAAtzc+AQAAgTq5PwHAAIJ9cT9CwAEDfra/hkACSD87f5eARpw+ff/wwFrefz7+KcCdU7p/fysA0tc//7q9gMwnPP48dUCO87b3fjHA3zo6uP8/wXd//XD/eMGvPf62v7PDrjf/O3+5BDZ//n3//8n/+f8+/j1JufJ6f383U+1rv/+6v9Rjs7z+PHuMoHo29341yGx9Orj/P8w+/31w/3rKtz6+tr+1U/L5Pzt/udG4v/59///dP/n/Pv49mLmy+n9/N6SuLD//ur/iJPQ8/jx7lWF6Nvd+Ng3s/Tq4/z/Sfz9//////f////////9//f3///3/vfc/f/3/ejc5Or//er0wcT//+r/1qva8/fx85OW7dzc+Nxpvffq5Pz/d//89cT97V7j+/ra/teIz+X87f7ocOT/+ff//53/5vz7+PaB5szp/fzfrLmw//7q/56U0PP48e5jhujb3fjYQrT06uP8/1P8/fXD/etE3vr62v7Vbszk/O3+513j//n3//+L/+f8+/j2dObM6f383qG4sP/+6v+Vk9Dz+PHuXYXo29342D2z9Orj/P9O/P31w/3rQd36+tr+1WrM5Pzt/uda4//59///if/n/Pv49nLmy+n9/N6fuLD//ur/k5PQ8/jx7lyF6Nvd+Ng9s/Tq4/z/Tvz99cP960Hd+v////8A//f3///3APfc/f/3/QDc5Or//eoAwcT//+r/AKva8/fx8wCW7dzc+NwAvffq5Pz/AP/89cT97QDj+/ra/tcAz+X87f7oAOT/+ff//wD/5vz7+PYB5szp/fzfAbmw//7q/wGU0PP48e4Ahujb3fjYAbT06uP8/wL8/fXD/esE3vr62v7VBczk/O3+5wjj//n3//8R/+f8+/j2FObM6f383i+4sP/+6v81k9Dz+PHuIYXo29342Baz9Orj/P8j/P31w/3rIN36+tr+1UHM5Pzt/uc74//59///aP/n/Pv49lnmy+n9/N6JuLD//ur/gpPQ8/jx7lCF6Nvd+Ng0s/Tq4/z/Rvz99cP96zrd+vra/tVjzOT/////9/8A//////3/AP////f+9wD/9//96P0A/9z/6vTqAPfk///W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';
+const read=Uint8Array.from(atob(recorded),c=>c.charCodeAt(0));
+const step=5,samples=60,last=(samples-1)*step;
+const blur=2*samples,tenths=blur+140,starts=tenths+1400;
+// So many ms after a change.
+function after(ms,on){
+  const at=Math.max(0,Math.min(samples-1.001,ms/step)),i=at|0,from=(on?0:samples)+i;
+  return ms>=last?+on:(read[from]+(read[from+1]-read[from])*(at-i))/255;
+}
+return {
+  after,length:last,
+  // How long after a change a segment is this dark. A fade that is cut short goes on from there.
+  reached(dark,on){
+    let ms=0;
+    while(ms<last&&(on?after(ms,on)<dark:after(ms,on)>dark))ms++;
+    return ms;
+  },
+  // Digits that change too fast to settle. They repeat, so each reading has its own picture.
+  hundredth:(way,n,k)=>read[blur+(way>0?0:70)+n*7+k]/255,
+  tenth:(way,cs,k)=>read[tenths+(way>0?0:700)+cs%100*7+k]/255,
+  // The hundredths digit `i` hundredths after it left `n`, where it had stood still. i is 1 to 40.
+  start:(way,n,i,k)=>read[starts+(way>0?0:2800)+(n*40+i-1)*7+k]/255
+};
+})();
+
+;
+'use strict';
+// The LCD: how digits, words and marks are drawn on the glass, as a copy of the reference LCD.
+// `Fade` says how they switch. It is told what to show and knows nothing about time, laps or exercises.
+const LCD=(()=>{
+// The shadow on the reflector, in glass units, measured from the reference LCD: the lamp's,
+// then the room's. style.css has the same two in --projection.
+const shadows=[{x:2.81,y:6.69,blur:1.42,color:'rgb(0 64 101/.144)'},{x:0,y:0,blur:7.25,color:'rgb(0 64 101/.032)'}];
+// How far a shadow can be seen from its shape.
+const reach={left:10,up:10,right:14,down:16}, margins=22;
+// Each cell keeps all seven electrodes in place, including the inactive ones.
+const parts = [
+  'M9 6L16 0H70L77 6L60 22H26Z',
+  'M79 8L86 15V76L75 88L64 77V24Z',
+  'M75 92L86 104V165L79 172L64 156V103Z',
+  'M9 174L26 158H60L77 174L70 180H16Z',
+  'M11 92L22 103V156L7 172L0 165V104Z',
+  'M7 8L22 24V77L11 88L0 76V15Z',
+  'M13 90L25 79H61L73 90L61 101H25Z'
+];
+const patterns=['1111110','0110000','1101101','1111001','0110011','1011011','1011111','1110000','1111111','1111011'];
+function svg(tag,parent,attributes={}){
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [name,value] of Object.entries(attributes))node.setAttribute(name,value);
+  parent?.append(node);
+  return node;
+}
+// Fixed LCD annunciators. Render the same dot matrix on every operating system.
+const glyphs={
+  '.':'00000000000606',
+  J:'0702020212120c',K:'11121418141211',M:'111b1515111111',Q:'0e11111115120d',
+  V:'11111111110a04',W:'1111111515150a',X:'11110a040a1111',Z:'1f01020408101f',
+  '/':'01010204081010','-':'0000001f000000','&':'0c12140815120d',
+  A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',D:'1e11111111111e',
+  E:'1f10101e10101f',F:'1f10101e101010',G:'0f10101311110f',H:'1111111f111111',
+  I:'0e04040404040e',L:'1010101010101f',N:'11191915131311',O:'0e11111111110e',
+  P:'1e11111e101010',R:'1e11111e141211',S:'0f10100e01011e',T:'1f040404040404',
+  U:'1111111111110e',Y:'11110a04040404',
+  0:'0e11131519110e',1:'040c040404040e',2:'0e11010204081f',3:'1e01010e01011e',
+  4:'02060a121f0202',5:'1f10101e01011e',6:'0e10101e11110e',7:'1f010204080808',
+  8:'0e11110e11110e',9:'0e11110f01010e'
+};
+// Every part of the LCD has a stable identity. A label owns its character
+// cells, each cell owns 35 dots. Only changes in drive state reach the DOM.
+function electrode(node){
+  let on;
+  return {node, get on(){return on}, drive(value){
+    if(on===value)return;
+    on=value;
+    node.setAttribute('class',value?'lit':'unlit');
+  }};
+}
+// A printed word is one shape. It clears, then the next word comes on.
+function legendWord(node){
+  let word,timer;
+  node.classList.add('word');
+  return text=>{
+    if(text===word)return;
+    const first=word===undefined;
+    word=text;
+    clearTimeout(timer);
+    const show=()=>{node.textContent=word;node.classList.remove('out')};
+    if(first||stillLCD.matches)return show();
+    node.classList.add('out');
+    timer=setTimeout(show,offMs);
+  };
+}
+// One continuous grid. The unlit grid stays fixed beneath both lines.
+const dotPath=(x,y)=>'M'+x+' '+y+'h.94v.94h-.94z';
+const stillLCD=matchMedia('(prefers-reduced-motion: reduce)');
+function matrixLabel(node,capacity){
+  const columns=capacity*6-1,rows=19;
+  const plate=svg('svg',node,{viewBox:'0 0 '+columns+' '+rows,'aria-hidden':'true'});
+  svg('path',plate,{class:'ghost',d:Array.from({length:columns*rows},
+    (_,i)=>dotPath(i%columns,Math.floor(i/columns))).join('')});
+  const pixels=svg('path',plate);
+  let previous;
+  return {write(lines){
+    const key=lines.join('\n');
+    if(previous===key)return;
+    const next=new Set();
+    lines.forEach((line,index)=>{
+      const left=(capacity-line.length)*3;
+      const top=lines.length===1?6:1+index*10;
+      [...line].forEach((letter,cell)=>{
+        const mask=glyphs[letter];
+        if(!mask)return;
+        for(let y=0;y<7;y++){
+          const bits=parseInt(mask.slice(y*2,y*2+2),16);
+          for(let x=0;x<5;x++)if(bits&(16>>x))next.add((top+y)*columns+left+cell*6+x);
+        }
+      });
+    });
+    pixels.setAttribute('d',[...next].map(i=>dotPath(i%columns,Math.floor(i/columns))).join(''));
+    previous=key;
+  }};
+}
+
+// A solid container is one shape per word, with the letters cut out of it.
+// Changing the word switches the shape off, then the next word's shape on.
+const offMs=80;
+function solidBadge(node,minChars=5,options={}){
+  const {width:fixedWidth,height=60,radius=5,left=18,textHeight=badgeTextHeight,blink=true}=options;
+  node.replaceChildren();
+  const plate=svg('svg',node,{height,'aria-hidden':'true'});
+  const blank=svg('rect',plate,{class:'blank',height,rx:radius});
+  const shape=svg('path',plate,{class:'shape','fill-rule':'evenodd'});
+  const dot=textHeight/7, pixel=dot*.94;
+  let word,drawn,timer;
+  function draw(){
+    const cells=Math.max(minChars,word.length)*6-1,width=fixedWidth??(cells*dot+2*left);
+    const start=Math.floor((cells-(word.length*6-1))/2);
+    const r=radius,w=width,h=height;
+    let d=`M${r} 0H${w-r}a${r} ${r} 0 0 1 ${r} ${r}V${h-r}a${r} ${r} 0 0 1 -${r} ${r}H${r}a${r} ${r} 0 0 1 -${r} -${r}V${r}a${r} ${r} 0 0 1 ${r} -${r}z`;
+    [...word].forEach((letter,cell)=>{
+      const mask=glyphs[letter]||'';
+      for(let y=0;y<mask.length/2;y++){
+        const bits=parseInt(mask.slice(y*2,y*2+2),16);
+        for(let x=0;x<5;x++)if(bits&(16>>x))
+          d+=`M${left+(start+cell*6+x)*dot} ${(height-textHeight)/2+y*dot}h${pixel}v${pixel}h-${pixel}z`;
+      }
+    });
+    plate.setAttribute('viewBox','0 0 '+width+' '+height);
+    plate.setAttribute('width',width);
+    blank.setAttribute('width',width);
+    shape.setAttribute('d',d);
+    drawn=word;
+  }
+  function update(){
+    const on=!timer;
+    if(on&&drawn!==word)draw();
+    node.classList.toggle('off',!on);
+  }
+  return {node,write(next,spoken=next){
+    if(next===word)return;
+    const first=word===undefined;
+    word=next;
+    clearTimeout(timer);
+    timer=first||!blink||stillLCD.matches?0:setTimeout(()=>{timer=0;update()},offMs);
+    update();
+    node.setAttribute('aria-label',spoken);
+  }};
+}
+
+const badgeTextHeight=35;
+function splitBadge(node,counter){
+  const group=svg('g',counter,{transform:'translate(20 0) skewX(-6)'});
+  const cells=[];
+  let previous,animation;
+  function blink(){
+    animation?.cancel();
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    animation=counter.animate([{opacity:1,easing:'step-end'},{offset:.5,opacity:0,easing:'step-end'},{opacity:1}],
+      {duration:500,iterations:3});
+  }
+  return {node,counter,blink,write(number){
+    if(previous===number)return;
+    // Keep the lap window fixed even when the count passes 99.
+    if(number.length!==previous?.length){
+      counter.setAttribute('viewBox','0 0 '+(95*number.length+5)+' 180');
+      while(cells.length<number.length)cells.push(digitCell(group,95*cells.length,80,180));
+      cells.forEach((cell,i)=>cell.group.style.display=i<number.length?'':'none');
+    }
+    for(let i=0;i<number.length;i++)cells[i].show(number[i]);
+    node.setAttribute('aria-label','LAP '+number);
+    previous=number;
+  }};
+}
+function digitCell(group,x,width,height){
+    const g=svg('g',group);
+    const segments=parts.map(d=>electrode(svg('path',g,{d})));
+    let last;
+    const place=(x,w)=>g.setAttribute('transform','translate('+x+' '+(180-height)+') scale('+w/86+' '+height/180+')');
+    place(x,width);
+    return {place,group:g,segments,show(n){
+      if(n===last)return;
+      last=n;
+      const pattern=patterns[n]||'0000000';
+      segments.forEach((segment,i)=>segment.drive(pattern[i]==='1'));
+    }};
+  }
+// Parts that switch often: the clocks and the second marks. Pictures with their shadows are
+// made once for their place on the glass and then reused. A tick copies only what changed.
+// Groups are the digits, each of seven cells. A cell's darkness goes from 0 to 1.
+const segmentShapes=parts.map(d=>new Path2D(d));
+const segmentBoxes=[[6,0,71,22],[64,8,22,80],[64,92,22,80],[9,158,68,22],[0,92,22,80],[0,8,22,80],[13,79,60,22]];
+const slant=Math.tan(-Math.PI/30);
+const least=.002; // a smaller change of darkness cannot be seen
+function surface(element,className){
+  const canvas=document.createElement('canvas');
+  canvas.className=className;
+  canvas.setAttribute('aria-hidden','true');
+  element.after(canvas);
+  const pen=canvas.getContext('2d');
+  // form: wide, tall, extra and shift in its own units, slant, groups [[{box,draw}]], marks (always lit).
+  let form=null, groups=[], box=null, values=[], names=[];
+  let fading=null, frame=0, rasterKey=null;
+
+  // Draws shapes on a spare sheet, then lays that down with the lamp's and the room's shadow.
+  function picture(area,shapes){
+    const sheet=document.createElement('canvas'),result=document.createElement('canvas');
+    sheet.width=result.width=area.w;sheet.height=result.height=area.h;
+    const ink=sheet.getContext('2d');
+    ink.fillStyle=box.color;
+    for(const [draw,dark] of shapes){
+      // Glass coordinates, slanted, in whole screen pixels from this area.
+      ink.setTransform(box.unit,0,box.unit*form.slant,box.unit,box.x-area.x+form.shift*box.unit,box.y-area.y);
+      ink.globalAlpha=dark;
+      draw(ink);
+    }
+    const out=result.getContext('2d');
+    if(box.shadow)for(const {x,y,blur,color} of shadows){
+      // The sheet itself lies outside the picture, so only its shadow lands here.
+      out.shadowColor=color;
+      out.shadowOffsetX=x*box.pixel+2*area.w;out.shadowOffsetY=y*box.pixel;out.shadowBlur=2*blur*box.pixel;
+      out.drawImage(sheet,-2*area.w,0);
+    }
+    out.shadowColor='transparent';
+    out.drawImage(sheet,0,0);
+    return result;
+  }
+  function areaOf([left,top,width,height]){
+    const pad=side=>reach[side]*box.pixel, edge=y=>form.shift+y*form.slant;
+    const x=Math.max(0,Math.floor(box.x+(left+edge(top+height))*box.unit-pad('left'))), y=Math.max(0,Math.floor(box.y+top*box.unit-pad('up')));
+    return {x,y,w:Math.min(canvas.width,Math.ceil(box.x+(left+width+edge(top))*box.unit+pad('right')))-x,
+      h:Math.min(canvas.height,Math.ceil(box.y+(top+height)*box.unit+pad('down')))-y};
+  }
+  const join=(a,b)=>{const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);return {x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y}};
+  function layout(forceLayer=false){
+    if(!form)return;
+    const rect=element.getBoundingClientRect(),parent=canvas.offsetParent?.getBoundingClientRect();
+    if(!rect.width||!parent)return;
+    const css=getComputedStyle(element),dpr=window.devicePixelRatio||1;
+    const local=element.clientWidth||parseFloat(css.width);
+    const pixel=rect.width/local*dpr;
+    const {wide,tall,extra}=form;
+    const unit=Math.min(rect.width/wide,rect.height/tall)*dpr;
+    // Line the picture up with whole screen pixels to keep its edges exact.
+    const margin=Math.ceil(margins*pixel);
+    const left=Math.floor(rect.left*dpr)-margin,top=Math.floor(rect.top*dpr)-margin;
+    const nextBox={unit,pixel,color:css.color,shadow:css.getPropertyValue('--projection').trim()!=='none',
+      x:rect.left*dpr+(rect.width*dpr-wide*unit)/2+extra*unit-left,
+      y:rect.top*dpr+(rect.height*dpr-tall*unit)/2-top};
+    const width=Math.ceil(rect.right*dpr)+margin-left,height=Math.ceil(rect.bottom*dpr)+margin-top;
+    const key=JSON.stringify([width,height,nextBox.unit,nextBox.pixel,nextBox.color,nextBox.shadow,nextBox.x,nextBox.y]);
+    const transform=`matrix(${1/pixel},0,0,${1/pixel},${(left-parent.left*dpr)/pixel},${(top-parent.top*dpr)/pixel})`;
+    if(canvas.style.transform!==transform)canvas.style.transform=transform;
+    if(forceLayer){canvas.style.display='none';void element.clientWidth;canvas.style.display='';}
+    if(box&&key===rasterKey)return;
+    box=nextBox;rasterKey=key;
+    canvas.width=width;
+    canvas.height=height;
+    // Placed by transform alone, since browsers round left, top and size.
+    canvas.style.width=canvas.width+'px';
+    canvas.style.height=canvas.height+'px';
+
+    groups=form.groups.map(parts=>{
+      const cells=parts.map(part=>({area:areaOf(part.box),draw:part.draw,shown:-1}));
+      return {cells,area:cells.map(cell=>cell.area).reduce(join),pictures:new Map()};
+    });
+    box.marks=form.marks&&picture({x:0,y:0,w:canvas.width,h:canvas.height},[[form.marks,1]]);
+    paint();
+  }
+  // A finished digit is one picture, and so is a digit that `names` says will come again.
+  function paint(){
+    if(!box||!values.length)return;
+    let changed=null,n=0;
+    const add=area=>{changed=changed?join(changed,area):area};
+    groups.forEach((group,g)=>{
+      for(const cell of group.cells){
+        const dark=values[n++];
+        if(dark===cell.shown||Math.abs(dark-cell.shown)<least&&dark!==0&&dark!==1)continue;
+        cell.shown=dark;
+        add(cell.area);
+      }
+      const whole=names[g]||(group.cells.every(cell=>cell.shown===0||cell.shown===1)&&group.cells.map(cell=>cell.shown).join(''));
+      // One picture and seven overlap a little differently, so change over all at once.
+      if(!whole!==!group.whole)add(group.area);
+      group.whole=whole;
+    });
+    if(!changed)return;
+    const {x,y,w,h}=changed,apart=a=>a.x>=x+w||a.x+a.w<=x||a.y>=y+h||a.y+a.h<=y;
+    // Neighbours and their shadows share the space, so repaint whatever meets it.
+    pen.save();
+    pen.beginPath();pen.rect(x,y,w,h);pen.clip();
+    pen.clearRect(x,y,w,h);
+    if(box.marks)pen.drawImage(box.marks,x,y,w,h,x,y,w,h);
+    for(const {cells,area,pictures,whole} of groups){
+      if(apart(area))continue;
+      if(whole){
+        if(!pictures.has(whole))pictures.set(whole,picture(area,cells.map(cell=>[cell.draw,cell.shown])));
+        pen.drawImage(pictures.get(whole),area.x,area.y);
+      }else for(const cell of cells){
+        if(!cell.shown||apart(cell.area))continue;
+        pen.globalAlpha=cell.shown;
+        pen.drawImage(cell.picture??=picture(cell.area,[[cell.draw,1]]),cell.area.x,cell.area.y);
+        pen.globalAlpha=1;
+      }
+    }
+    pen.restore();
+  }
+  // Fades run by themselves until the last one has finished, then nothing runs.
+  function fade(){
+    frame=0;
+    const passed=performance.now()-fading.began;
+    let busy=false;
+    values=fading.wanted.map((on,i)=>{
+      const ms=fading.from[i]+passed;
+      busy||=ms<Fade.length;
+      return Fade.after(ms,on);
+    });
+    paint();
+    if(busy)frame=requestAnimationFrame(fade);
+  }
+  return {
+    layout,
+    get values(){return values},
+    use(next){form=next;box=null;values=[];names=[]},
+    // Exactly this darkness, now.
+    set(next,known=[]){
+      cancelAnimationFrame(frame);frame=0;
+      values=next;names=known;
+      if(box)paint();else layout();
+    },
+    // From what the glass shows to these parts lit, in the crystal's own time. `ages` tells
+    // how many ms ago a part was switched, if that was before now.
+    settle(wanted,ages=[]){
+      if(stillLCD.matches||values.length!==wanted.length)return this.set(wanted.map(Number));
+      cancelAnimationFrame(frame);
+      names=[];
+      fading={wanted,began:performance.now(),from:wanted.map((on,i)=>values[i]===+on&&!ages[i]?Fade.length:Math.max(ages[i]||0,Fade.reached(values[i],on)))};
+      fade();
+    }
+  };
+}
+// A clock. While it counts, how dark each segment is follows from the reading alone, so
+// nothing is lost when a picture comes late.
+function timeDisplay(element,units){
+  const glass=surface(element,'digits');
+  let hourCount=0, previous=-1, way=0, read=0;
+  let from=null; // where the counting began: its reading, digits, and the glass if it was not at rest
+
+  // The slots of the 752 x 180 master. Hundredths are smaller copies on the
+  // same baseline. Extra hour digits widen the master to the left.
+  function arrange(){
+    const extra=(hourCount-1)*95;
+    const places=Array.from({length:hourCount},(_,i)=>({x:3+i*95-extra,scale:1}));
+    [138,233,370,465,602,674].forEach((x,i)=>places.push({x,scale:i<4?1:.75}));
+    glass.use({wide:752+extra,tall:180,extra,shift:20,slant,
+      groups:places.map(({x,scale})=>segmentShapes.map((shape,i)=>({
+        box:segmentBoxes[i].map((v,k)=>k%2?(k===1?180-180*scale:0)+v*scale:(k?0:x)+v*80/86*scale),
+        draw(ink){ink.translate(x,180-180*scale);ink.scale(80*scale/86,scale);ink.fill(shape)}
+      }))),
+      marks(ink){
+        for(const [cx,cy] of [[110,57],[110,126],[341,57],[341,126],[574,167]]){
+          ink.beginPath();ink.arc(cx,cy,12,0,2*Math.PI);ink.fill();
+        }
+      }});
+    if(!units)return;
+    // Center each legend on its digits, allowing for the display slant.
+    const mid=20-90*Math.tan(Math.PI/30);
+    const centers=[43-extra/2,225.5,457.5];
+    units.forEach((unit,i)=>{
+      unit.style.left=((mid+centers[i]+extra)/(752+extra)*100)+'%';
+    });
+  }
+  const digits=cs=>[...String(Math.floor(cs/360000)).padStart(hourCount,'0').slice(-hourCount)].map(Number)
+    .concat(Math.floor(cs/60000)%6,Math.floor(cs/6000)%10,Math.floor(cs/1000)%6,Math.floor(cs/100)%10,Math.floor(cs/10)%10,cs%10);
+  // How long each digit stays, in hundredths.
+  const stays=()=>[...Array.from({length:hourCount},(_,i)=>360000*10**(hourCount-1-i)),60000,6000,1000,100,10,1];
+  const lit=(n,k)=>patterns[n][k]==='1';
+  const segments=(list,make)=>list.flatMap((n,place)=>Array.from({length:7},(_,k)=>make(n,k,place)));
+  const still=cs=>segments(digits(cs),(n,k)=>lit(n,k));
+
+  // Hundredths since a digit last changed. It may have been there from the beginning.
+  const age=(cs,stay)=>way>0?cs%stay:stay-1-cs%stay;
+  const before=(cs,ago,place)=>digits(Math.max(0,cs-way*(ago+1)))[place];
+  // For each segment, how many ms ago it was switched, or 0 if that is long over.
+  function switched(cs){
+    const stay=stays(),since=way*(cs-from.cs);
+    return segments(digits(cs),(n,k,place)=>{
+      const ago=age(cs,stay[place]);
+      return ago<30&&ago<since&&lit(n,k)!==lit(before(cs,ago,place),k)?ago*10+5:0;
+    });
+  }
+  function counting(cs){
+    const since=way*(cs-from.cs),now=digits(cs),stay=stays(),tenth=now.length-2;
+    // Between changes of the seconds, only the last two digits move.
+    const quiet=age(cs,100)>=30&&since>130&&Math.floor(cs/100)===second;
+    const values=segments(quiet?now.slice(tenth):now,(n,k,at)=>{
+      const place=quiet?at+tenth:at;
+      if(place>tenth)return !since?+lit(n,k):since<=40&&!from.glass?Fade.start(way,from.digits[place],since,k):Fade.hundredth(way,n,k);
+      const ago=age(cs,stay[place]);
+      if(ago>=since)return +lit(n,k);
+      if(place===tenth&&since-ago>10)return Fade.tenth(way,cs,k);
+      const on=lit(n,k);
+      return ago<30&&on!==lit(before(cs,ago,place),k)?Fade.after(ago*10+5,on):+on;
+    });
+    // What was on the glass before gives way as any change does.
+    if(from.glass&&since<30)return values.map((v,i)=>{
+      const was=from.glass[i],ms=since*10+5;
+      return v+(was-v)*(was>v?Fade.after(ms,false):1-Fade.after(ms,true));
+    });
+    if(since>40){
+      names=Array(tenth+2);
+      names[tenth+1]=way+' '+now[tenth+1];
+      if(since>130)names[tenth]=way+' '+cs%100;
+    }
+    if(quiet)return glass.values.slice(0,tenth*7).concat(values);
+    second=age(cs,100)>=30&&since>130?Math.floor(cs/100):-1;
+    return values;
+  }
+  let names=[], second=-1; // the second whose digits have settled
+  // `direction`: 1 while it counts up, -1 while it counts down, 0 while it stands still.
+  const face={node:element,layout:glass.layout,write(cs,direction=0){
+    if(stillLCD.matches)direction=0;
+    if(cs===previous&&direction===way)return;
+    const now=performance.now(),count=String(Math.floor(cs/360000)).length;
+    // Follows on from the last reading, however long ago that was.
+    const follows=way!==0&&Math.abs(way*(cs-previous)-(now-read)/10)<10;
+    names=[];
+    if(count!==hourCount){
+      hourCount=count;second=-1;
+      arrange();
+      if(from)from={cs:from.cs,digits:digits(from.cs)};
+    }
+    if(direction){
+      if(!follows||direction!==way){
+        const start=direction!==way&&cs!==previous&&Math.abs(cs-previous)<10?previous:cs;
+        const rests=glass.values.length&&still(start).every((on,i)=>+on===glass.values[i]);
+        from={cs:start,digits:digits(start),glass:rests||!glass.values.length?null:glass.values};
+        way=direction;second=-1;
+      }
+      glass.set(counting(cs),names);
+    }else{
+      // Stopped: go on from the picture of this very moment.
+      let ages;
+      if(follows&&glass.values.length){glass.set(counting(cs),names);ages=switched(cs)}
+      way=0;from=null;
+      glass.settle(still(cs),ages);
+    }
+    previous=cs;read=now;
+  }};
+  clocks.push(face);
+  return face;
+}
+
+function secondScale(node){
+  const glass=surface(node,'digits marks');
+  glass.use({wide:319,tall:35,extra:0,shift:0,slant:0,groups:Array.from({length:60},(_,i)=>{
+    // Each group begins with one long mark followed by four short marks.
+    const major=i%5===0,at=[i*5.34,major?0:13,3.4,major?35:22];
+    return [{box:at,draw(ink){ink.fillRect(...at)}}];
+  })});
+  let previous=-1;
+  const scale={node,layout:glass.layout,write(second){
+    if(second===previous)return;
+    glass.settle(Array.from({length:60},(_,i)=>i<=second));
+    previous=second;
+  }};
+  clocks.push(scale);
+  return scale;
+}
+// A dark plate with a word cut out of it. The reflector and the plate's own shadow show
+// through, as they do on the glass. The corner plate also has a window.
+const corner={width:280,height:140,size:36,x:77.5,y:82.5,spacing:1.8,
+  path:'M0 0H280V128A12 12 0 0 1 268 140H12A12 12 0 0 1 0 128ZM167 16H251A12 12 0 0 1 263 28V112A12 12 0 0 1 251 124H167A12 12 0 0 1 155 112V28A12 12 0 0 1 167 16Z'};
+const small={width:156,height:48,size:29,x:78,y:34.1,spacing:1.5,
+  path:'M5 0H151A5 5 0 0 1 156 5V43A5 5 0 0 1 151 48H5A5 5 0 0 1 0 43V5A5 5 0 0 1 5 0Z'};
+let plates=0;
+function wordPlate(node,{width,height,path,size,x,y,spacing}){
+  const id='cut'+plates++,sheet=svg('svg'),mask=svg('mask',sheet,{id});
+  sheet.setAttribute('class','plate');sheet.setAttribute('aria-hidden','true');
+  sheet.setAttribute('viewBox','0 0 '+width+' '+height);
+  svg('rect',mask,{width,height,fill:'#fff'});
+  const word=svg('text',mask,{x,y,'font-size':size,'letter-spacing':spacing,'text-anchor':'middle'});
+  svg('path',sheet,{d:path,'fill-rule':'evenodd',mask:`url(#${id})`});
+  node.prepend(sheet);
+  return {write(text){word.textContent=text}};
+}
+// Same 80 x 180 master and 95-unit pitch as the lap clock. Reserve a
+// hundreds cell even for light weights. Wider saved values scale as a group.
+function targetDisplay(node,capacity){
+  const face=svg('svg',node,{'aria-hidden':'true'});
+  const row=svg('g',face,{transform:'translate(19 0) skewX(-6)'});
+  const cells=[];
+  const point=svg('circle',row,{cy:167,r:12});
+  const special=svg('text',face,{x:150,y:118,'text-anchor':'middle','font-size':78});
+  const legend=document.createElement('div');
+  node.append(legend);
+  const word=legendWord(legend);
+  return (value,unit)=>{
+    const custom=value==='MAX';
+    row.style.display=custom?'none':'';
+    special.textContent=custom?value:'';
+    const [whole,fraction='']=value.split('.');
+    const digits=whole.padStart(capacity,' ')+fraction;
+    const width=custom?300:95*digits.length+4+(fraction?42:0);
+    face.setAttribute('viewBox','0 0 '+width+' 180');
+    face.setAttribute('width',Math.min(224,width*113/180));
+    point.style.display=fraction?'':'none';
+    const boundary=digits.length-fraction.length;
+    point.setAttribute('cx',boundary*95+13);
+    while(cells.length<digits.length)cells.push(digitCell(row,0,80,180));
+    cells.forEach((cell,i)=>{
+      cell.group.style.display=i<digits.length?'':'none';
+      if(i>=digits.length)return;
+      cell.place(i*95+(i>=boundary?42:0),80);
+      cell.show(digits[i]);
+    });
+    word(unit);
+    legend.classList.toggle('ghost',!value);
+    node.setAttribute('aria-label',value?value+' '+unit:(node.id==='weightTarget'?'No weight':''));
+    node.setAttribute('role','img');
+  };
+}
+// Clock pictures are made for the exact pixel size on screen.
+const clocks=[];
+return {
+  clock:timeDisplay,        // h:mm:ss.cc
+  target:targetDisplay,     // a number with its unit
+  label:matrixLabel,        // two lines of dots
+  badge:solidBadge,         // a word cut out of a solid shape
+  lapWindow:splitBadge,
+  corner:node=>wordPlate(node,corner),  // a word cut out of a dark plate
+  tab:node=>wordPlate(node,small),
+  scale:secondScale,        // 60 marks
+  part:electrode,           // any single shape, on or off
+  canDraw:letter=>!!glyphs[letter],
+  relayout(forceLayer=false){clocks.forEach(clock=>clock.layout(forceLayer))}
+};
+})();
+
+LCD.badge($('mode')).write('START');
+LCD.lapWindow($('tag'),$('splitNumber')).write('00');
+LCD.corner($('tag')).write('LAP');
+LCD.clock($('total'),[$('hoursUnit'),$('minutesUnit'),$('secondsUnit')]).write(0);
+LCD.clock($('memory')).write(0);
+LCD.scale($('scale')).write(0);
+['hoursUnit','minutesUnit','secondsUnit','divider'].forEach(id=>LCD.part($(id)).drive(true));
+LCD.tab($('weekday')).write('MON');
+LCD.label($('nameWindow'),19).write(['BENCH PRESS']);
+LCD.target($('setsTarget'),2)('04','SETS');
+LCD.target($('amountTarget'),2)('05','REPS');
+LCD.target($('weightTarget'),3)('130','WEIGHT');
+LCD.corner($('restCaption')).write('REST');
+LCD.clock($('restReadout')).write(9000);
+</script><script>
+let checking=false;
+async function checkVersion(){if(checking||document.hidden)return;checking=true;try{const u=new URL(location.href);u.searchParams.set('_fresh',Date.now());const r=await fetch(u,{cache:'no-store'});if(!r.ok)return;const html=await r.text();const next=new DOMParser().parseFromString(html,'text/html').getElementById('buildVersion')?.textContent;if(next&&next!==document.getElementById('buildVersion').textContent)location.replace(u.href)}catch{}finally{checking=false}}
+window.addEventListener('pageshow',checkVersion);document.addEventListener('visibilitychange',checkVersion);checkVersion();
 </script></body></html>
