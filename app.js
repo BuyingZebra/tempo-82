@@ -33,19 +33,38 @@ $('debugButton').onclick=()=>{
 // The reference screen is not kept offline. Without a connection, stay in the app.
 $('lcdLink').onclick=e=>{if(!navigator.onLine)e.preventDefault()};
 
+// Activate a downloaded release when the app is safe to reload.
 if ('serviceWorker' in navigator && window.isSecureContext) {
-  window.addEventListener('load', async () => {
-    try {
-      const registration = await navigator.serviceWorker.register('./sw.js', {
-        scope: './', updateViaCache: 'none'
-      });
-      // Check again when a long-lived Home Screen window returns to the foreground.
-      // Never reload in the middle of a workout.
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && navigator.onLine) registration.update().catch(() => {});
-      });
-    } catch (error) {
-      console.warn('TEMPO offline mode unavailable', error);
-    }
-  }, { once: true });
+  let pendingUpdate=false, reloading=false, registration;
+  const hadController=!!navigator.serviceWorker.controller;
+  const safe=()=>!document.hidden&&!Timer.running&&!Rest.running()&&
+    !$('receipt').open&&!document.querySelector('#debugPanel[open]')&&
+    $('debugButton').textContent.trim()!=='STOP';
+  function applyUpdate(){
+    if(!pendingUpdate||reloading||!safe())return;
+    reloading=true;
+    Stopwatch.save();
+    location.reload();
+  }
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!hadController)return;
+    pendingUpdate=true;applyUpdate();
+  });
+  async function checkUpdate(){
+    if(!registration||!navigator.onLine)return;
+    try{await registration.update()}catch(error){console.warn('TEMPO update check failed',error)}
+    applyUpdate();
+  }
+  window.addEventListener('load',async()=>{
+    try{
+      registration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
+      await checkUpdate();
+    }catch(error){console.warn('TEMPO offline mode unavailable',error)}
+  },{once:true});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+  window.addEventListener('online',checkUpdate);
+  window.addEventListener('pageshow',checkUpdate);
+  // Only poll while an update is pending; never keep an idle rendering loop alive.
+  document.addEventListener('click',()=>{if(pendingUpdate)setTimeout(applyUpdate,500)});
+  document.addEventListener('close',()=>{if(pendingUpdate)setTimeout(applyUpdate,500)},true);
 }
