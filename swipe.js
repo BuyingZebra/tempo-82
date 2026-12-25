@@ -21,7 +21,6 @@ function redrawSoon(forceLayer=false){
   regain=setTimeout(()=>{if(!moving&&!$('receipt').open)LCD.relayout(forceLayer)},150);
 }
 
-const deferInert=()=>['inert','combined'].includes(document.documentElement.dataset.visualTest);
 function syncInert(){panes.forEach((pane,i)=>pane.inert=i!==page)}
 function followScroll(){
   const width=extent();
@@ -36,10 +35,10 @@ function followScroll(){
     tell(1-page,'wake');
   }
   if(next!==page){
-    if(!deferInert())panes[page].inert=true;
+    panes[page].inert=true;
     dots[page].removeAttribute('aria-current');
     page=next;
-    if(!deferInert())panes[page].inert=false;
+    panes[page].inert=false;
     dots[page].setAttribute('aria-current','page');
   }
   if(between)return;
@@ -50,7 +49,7 @@ function followScroll(){
   settled=page;
   // A clock that was off screen may still share the glass's layer, so its ticks
   // would repaint the glass. Drawn afresh once in view, it has its own again.
-  if(document.documentElement.dataset.visualTest!=='relayout')redrawSoon();
+  redrawSoon();
   // Reset the scrolling exercise title only once the outgoing card is hidden.
   tell(1,'settle');
   tell(0,'settle');
@@ -60,6 +59,8 @@ window.addEventListener('pageshow',followScroll);
 $('receipt').addEventListener('close',()=>{if(!$('receipt').open)redrawSoon(true)});
 
 function selectPage(next){
+  tell(next,'prepare');
+  tell(next,'wake');
   deck.scrollTo({left:next*extent(),behavior:reduceMotion.matches?'instant':'smooth'});
   // Also handle an instant jump or a drag that already reached its endpoint.
   followScroll();
@@ -81,6 +82,7 @@ deck.addEventListener('pointerdown',e=>{
   // Prepare an offscreen running clock before the first native scroll frame.
   if(!moving){
     tell(1-page,'prepare');
+    tell(1-page,'wake');
   }
   if(e.pointerType==='mouse'){
     mouse={id:e.pointerId,x:e.clientX,y:e.clientY,origin:deck.scrollLeft,dragging:false};
@@ -127,11 +129,9 @@ deck.addEventListener('click',event=>{
 return {
   join(index,steps){screens[index]=steps},   // wake, prepare and settle
   redrawSoon,
-  syncInert,
-  prepareBoth(){tell(0,'wake');tell(1,'wake')},
   page:()=>page,
   moving:()=>moving,
   // Whether a screen can be seen, even in part.
-  shows:index=>page===index||moving||document.documentElement.dataset.visualTest==='wake'
+  shows:index=>page===index||moving
 };
 })();
