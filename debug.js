@@ -707,17 +707,15 @@ const debug=(()=>{
   // in memory; the user's original state is restored even on interruption.
   let advancedStop=null;
   function advancedSetup(){
-    const input=level(), duration=el('select');
-    for(const n of [5,15,30,60])duration.append(new Option(n+' minutes',String(n)));
-    duration.value='30';
+    const input=level();
     begin('Advanced automated test',
       el('p','','Unplug the phone, keep brightness fixed, disable auto-lock if needed, and leave the app visible. Test data stays in memory. Tap DEBUG / STOP to abort.'),
-      field('Battery % now',input),field('Duration',duration),
+      field('Battery % now',input),el('p','','One comprehensive eight-minute test.'),
       cmd('Start automated test',()=>{
         const start=percent(input);
         if(start===null)return message('Enter battery percentage from 1 to 100');
         if(Timer.running||Rest.running())return message('Stop both timers first');
-        advancedRun(start,Number(duration.value));
+        advancedRun(start,8);
       },'main'),cmd('Close',close));
   }
   async function advancedRun(start,minutes){
@@ -779,6 +777,8 @@ const debug=(()=>{
       try{lock=await navigator.wakeLock.request('screen')}catch{}
       report.wakeLock=!!lock;report.refresh=await refreshGap();install();
       const end=clock()+minutes*60000;
+      const deadline=native.later(()=>cancel('Scheduled duration complete'),minutes*60000);
+      report.deadline=deadline;
       let cycle=0;
       while(clock()<end){
         cycle++;
@@ -812,8 +812,9 @@ const debug=(()=>{
         });
         await scene('Cycle '+cycle+' / repeated swipes',async()=>{for(let i=0;i<4;i++)await go(i%2)});
       }
-    }catch(e){report.stopped=e.message;report.issues.push(e.message)}
+    }catch(e){if(e.message!=='Scheduled duration complete'){report.stopped=e.message;report.issues.push(e.message)}}
     finally{
+      clearTimeout(report.deadline);delete report.deadline;
       uninstall();restore();advancedStop=null;trigger.textContent='DEBUG';
       events.forEach(t=>window.removeEventListener(t,guard,true));
       document.removeEventListener('visibilitychange',hide,true);window.removeEventListener('pagehide',pagehide,true);
@@ -842,24 +843,10 @@ const debug=(()=>{
 
   function open(){
     if(advancedStop)return advancedStop();
-    if(session)return finish();
-    if(stopPart)return stopPart();
     if(dialog.open)return;
-    const last=load(),choice=el('select');
-    for(const name of Object.keys(trials))choice.append(new Option(name==='NONE'?'Nothing':name==='LCD SHADOWS'?'LCD shadows':tidy(name),name));
-    const input=navigator.getBattery?null:level();
-    begin('Debug',cmd('Advanced automated test',advancedSetup,'main'),...(last.advanced?[cmd('Show last advanced test',()=>advancedPrint(last.advanced))]:[]),cmd('Run test and make report',bench,'main'),
-      el('p','','Takes under a minute and runs by itself. Laps are kept. The rest timer resets. Touch the screen to stop it.'),
-      ...(last.test?[cmd('Show last test',()=>print(last.test))]:[]),
-      el('h2','','Hands-free battery test'),
-      el('p','','Two parts of 10 minutes. Start one, set the phone down, and enter the battery level when you come back.'),
-      cmd(progress()?'Continue battery test':'Start battery test',()=>batteryTest(),'main'),
-      ...(last.battery?[cmd('Show last battery test',()=>print(last.battery))]:[]),
-      el('h2','','Record normal use'),
-      el('p','','Press Start, use the app as normal, then tap STOP at the bottom of the screen.'),
-      field('Turn off to compare',choice),...(input?[field('Battery % now',input)]:[]),
-      cmd('Start recording',()=>record(choice.value,input?percent(input):null)),
-      ...(last.use?[cmd('Show last recording',()=>print(last.use))]:[]),cmd('Close',close));
+    advancedSetup();
+    const last=load().advanced;
+    if(last)dialog.append(cmd('Show previous report',()=>advancedPrint(last)));
   }
   return {open};
 })();
