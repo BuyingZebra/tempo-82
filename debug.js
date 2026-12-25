@@ -370,10 +370,32 @@ const debug=(()=>{
     begin('Advanced debug report',cmd('Copy report',async()=>{try{await navigator.clipboard.writeText(text);message('Copied')}catch{const range=document.createRange();range.selectNodeContents(view);getSelection().removeAllRanges();getSelection().addRange(range);message('Select and copy report manually')}},'main'),view,cmd('Close',close));
   }
 
+  const layers=[['card','Card'],['header','Header'],['screen','Screen and reflector'],['content','Screen content (black bits)'],['buttons','Buttons']];
+  const hidden=new Set();
+  const isolationStyle=document.createElement('style');
+  isolationStyle.textContent=`
+body.iso-card .instrument::before,body.iso-card .instrument::after{visibility:hidden}
+body.iso-header .instrument>header{visibility:hidden}
+body.iso-screen .mount,body.iso-screen .glass{background:transparent!important;box-shadow:none!important;outline:none!important}
+body.iso-screen .mount::before,body.iso-screen .mount::after,body.iso-screen .rim,body.iso-screen .legends,body.iso-screen .runner{visibility:hidden}
+body.iso-content .glass>*{visibility:hidden!important}
+body.iso-buttons .keys,body.iso-buttons .adjust{visibility:hidden}
+#debugPanel input[type=checkbox]{appearance:auto;width:24px;min-height:24px;height:24px}
+`;
+  document.head.append(isolationStyle);
+  function setLayer(key,visible){document.body.classList.toggle('iso-'+key,!visible);if(visible)hidden.delete(key);else hidden.add(key)}
+  function isolation(){
+    const fields=layers.map(([key,name])=>{const input=el('input');input.type='checkbox';input.checked=!hidden.has(key);input.onchange=()=>setLayer(key,input.checked);return field(name,input)});
+    begin('Rendering isolation',el('p','','Toggle actual app components, then close and swipe. Layout and timer logic stay intact.'),...fields,
+      cmd('Card only',()=>{layers.forEach(([key])=>setLayer(key,key==='card'));isolation()}),
+      cmd('Show everything',()=>{layers.forEach(([key])=>setLayer(key,true));isolation()}),
+      cmd('Close and test',close,'main'));
+  }
   function open(){
     if(advancedStop)return advancedStop();
     if(dialog.open)return;
     advancedSetup();
+    dialog.prepend(cmd('Rendering isolation',isolation));
     const last=load().advanced;
     if(last)dialog.append(cmd('Show previous report',()=>advancedPrint(last)));
   }
