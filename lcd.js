@@ -193,7 +193,7 @@ function surface(element,className){
   const pen=canvas.getContext('2d');
   // form: wide, tall, extra and shift in its own units, slant, groups [[{box,draw}]], marks (always lit).
   let form=null, groups=[], box=null, values=[], names=[];
-  let fading=null, frame=0;
+  let fading=null, frame=0, rasterKey=null;
 
   // Draws shapes on a spare sheet, then lays that down with the lamp's and the room's shadow.
   function picture(area,shapes){
@@ -225,10 +225,8 @@ function surface(element,className){
       h:Math.min(canvas.height,Math.ceil(box.y+(top+height)*box.unit+pad('down')))-y};
   }
   const join=(a,b)=>{const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);return {x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y}};
-  function layout(){
+  function layout(forceLayer=false){
     if(!form)return;
-    // Lifting the canvas out and back makes the browser reconsider its layer.
-    canvas.style.display='none';void element.clientWidth;canvas.style.display='';
     const rect=element.getBoundingClientRect(),parent=canvas.offsetParent?.getBoundingClientRect();
     if(!rect.width||!parent)return;
     const css=getComputedStyle(element),dpr=window.devicePixelRatio||1;
@@ -239,15 +237,22 @@ function surface(element,className){
     // Line the picture up with whole screen pixels to keep its edges exact.
     const margin=Math.ceil(margins*pixel);
     const left=Math.floor(rect.left*dpr)-margin,top=Math.floor(rect.top*dpr)-margin;
-    box={unit,pixel,color:css.color,shadow:css.getPropertyValue('--projection').trim()!=='none',
+    const nextBox={unit,pixel,color:css.color,shadow:css.getPropertyValue('--projection').trim()!=='none',
       x:rect.left*dpr+(rect.width*dpr-wide*unit)/2+extra*unit-left,
       y:rect.top*dpr+(rect.height*dpr-tall*unit)/2-top};
-    canvas.width=Math.ceil(rect.right*dpr)+margin-left;
-    canvas.height=Math.ceil(rect.bottom*dpr)+margin-top;
+    const width=Math.ceil(rect.right*dpr)+margin-left,height=Math.ceil(rect.bottom*dpr)+margin-top;
+    const key=JSON.stringify([width,height,nextBox.unit,nextBox.pixel,nextBox.color,nextBox.shadow,nextBox.x,nextBox.y]);
+    const transform=`matrix(${1/pixel},0,0,${1/pixel},${(left-parent.left*dpr)/pixel},${(top-parent.top*dpr)/pixel})`;
+    if(canvas.style.transform!==transform)canvas.style.transform=transform;
+    if(forceLayer){canvas.style.display='none';void element.clientWidth;canvas.style.display='';}
+    if(box&&key===rasterKey)return;
+    box=nextBox;rasterKey=key;
+    canvas.width=width;
+    canvas.height=height;
     // Placed by transform alone, since browsers round left, top and size.
     canvas.style.width=canvas.width+'px';
     canvas.style.height=canvas.height+'px';
-    canvas.style.transform=`matrix(${1/pixel},0,0,${1/pixel},${(left-parent.left*dpr)/pixel},${(top-parent.top*dpr)/pixel})`;
+
     groups=form.groups.map(parts=>{
       const cells=parts.map(part=>({area:areaOf(part.box),draw:part.draw,shown:-1}));
       return {cells,area:cells.map(cell=>cell.area).reduce(join),pictures:new Map()};
@@ -521,6 +526,6 @@ return {
   scale:secondScale,        // 60 marks
   part:electrode,           // any single shape, on or off
   canDraw:letter=>!!glyphs[letter],
-  relayout(){clocks.forEach(clock=>clock.layout())}
+  relayout(forceLayer=false){clocks.forEach(clock=>clock.layout(forceLayer))}
 };
 })();
