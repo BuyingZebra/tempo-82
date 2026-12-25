@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#dfdbd3"><title>TEMPO-82 · Empty card test</title><link rel="stylesheet" href="texture.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="training.css"><style>
+#deck{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x pinch-zoom;overscroll-behavior-x:none}
+#deck::-webkit-scrollbar{display:none}
+#cardTrack{position:relative;inset:auto;flex:0 0 100%;width:100%;height:100%;transition:none;transform:none}
+.tray{scroll-snap-align:start;scroll-snap-stop:always}
+</style></head>
+<body><main><div id="stage"><div id="deck"><div id="cardTrack"><div class="tray"><section id="face" class="instrument" aria-label="Empty card one"></section></div><div class="tray"><section id="trainer" class="instrument" aria-label="Empty card two" inert></section></div></div></div></div><nav id="pages" aria-label="Card navigation"><button id="goChrono" aria-label="Card one" aria-current="page"></button><button id="goTraining" aria-label="Card two"></button></nav><span id="buildVersion">SWIPE TEST</span></main>
+<script>
+const $=id=>document.getElementById(id);
+const stage=$('stage'),deck=$('deck'),track=$('cardTrack');
+function fit(){const scale=Math.min(stage.clientWidth/988,stage.clientHeight/1660,.565);stage.style.setProperty('--s',scale);stage.style.setProperty('--track',Math.round(930*scale)+'px')}
+fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(stage);else window.addEventListener('resize',fit);
+const panes=[$('face'),$('trainer')],dots=[$('goChrono'),$('goTraining')];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function selectPage(next){deck.scrollTo({left:next*(deck.scrollWidth-deck.clientWidth),behavior:reduced.matches?'instant':'smooth'})}
+function sync(){const page=deck.scrollLeft>=(deck.scrollWidth-deck.clientWidth)/2?1:0;dots.forEach((d,i)=>i===page?d.setAttribute('aria-current','page'):d.removeAttribute('aria-current'));panes.forEach((p,i)=>p.inert=i!==page)}
+deck.addEventListener('scroll',sync,{passive:true});
+dots.forEach((d,i)=>d.onclick=()=>selectPage(i));
+window.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();selectPage(e.key==='ArrowRight'?1:0)}});
+</script></body></html>
