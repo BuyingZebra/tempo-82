@@ -386,7 +386,7 @@ body.iso-buttons .keys,body.iso-buttons .adjust{visibility:hidden}
   function setLayer(key,visible){document.body.classList.toggle('iso-'+key,!visible);if(visible)hidden.delete(key);else hidden.add(key)}
   function isolation(){
     const fields=layers.map(([key,name])=>{const input=el('input');input.type='checkbox';input.checked=!hidden.has(key);input.onchange=()=>setLayer(key,input.checked);return field(name,input)});
-    begin('Rendering isolation',cmd(Swipe.direct()?'Use native scroll (N)':'Use direct drag (D)',()=>{Swipe.mode(!Swipe.direct());isolation()}),el('p','','Toggle actual app components, then close and swipe. Layout and timer logic stay intact.'),...fields,
+    begin('Rendering isolation',el('p','','Toggle actual app components, then close and swipe. Layout and timer logic stay intact.'),...fields,
       cmd('Card only',()=>{layers.forEach(([key])=>setLayer(key,key==='card'));isolation()}),
       cmd('Show everything',()=>{layers.forEach(([key])=>setLayer(key,true));isolation()}),
       cmd('Close and test',close,'main'));
