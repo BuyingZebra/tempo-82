@@ -1,55 +1,132 @@
 'use strict';
-// One composited track; timer rendering remains independent of navigation.
+// Swiping between the stopwatch and the training screen. It reads no saved data
+// and starts before the screens do, so it works even if one of them cannot.
+// The scroll position is the only source of truth, including interrupted
+// smooth scrolls. Touch and trackpad motion belong entirely to the browser.
 const Swipe=(()=>{
-const deck=$('deck'),panes=[$('face'),$('trainer')],dots=[$('goChrono'),$('goTraining')];
-const track=document.createElement('div');track.className='cardTrack';
-while(deck.firstChild)track.append(deck.firstChild);deck.append(track);
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const screens=[];const tell=(i,step)=>screens[i]?.[step]?.();
-let page=0,moving=false,drag=null,blocked=false,position=0,goal=0,animation=0,regain;
-const width=()=>deck.clientWidth||1;
-const clamp=x=>Math.max(0,Math.min(1,x));
-function draw(x){position=clamp(x);track.style.transform='translate3d('+(-position*100)+'%,0,0)'}
-function current(){const m=new DOMMatrixReadOnly(getComputedStyle(track).transform);return clamp(-m.m41/width())}
-function wake(){if(!moving){moving=true;tell(1-page,'wake')}}
-function settle(next){
- clearTimeout(animation);animation=0;track.style.transition='none';draw(next);
- const old=page;page=next;moving=false;
- panes.forEach((p,i)=>{p.inert=i!==page;if(i===page)dots[i].setAttribute('aria-current','page');else dots[i].removeAttribute('aria-current')});
- if(old!==page){tell(1,'settle');tell(0,'settle')}
+const deck=$('deck');
+const panes=[$('face'),$('trainer')];
+const dots=[$('goChrono'),$('goTraining')];
+const extent=()=>deck.scrollWidth-deck.clientWidth;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let mouse=null,blocked=false,settled=0,regain;
+let page=0,moving=false;
+// What each screen does as it is swiped. A screen joins once it has started.
+const screens=[];
+const tell=(index,step)=>screens[index]?.[step]?.();
+// Opening a receipt can also put the clocks back into the glass's layer, so the
+// same is done after one closes. Without it, every tick repaints the glass.
+function redrawSoon(forceLayer=false){
+  clearTimeout(regain);
+  regain=setTimeout(()=>{if(!moving&&!$('receipt').open)LCD.relayout(forceLayer)},150);
 }
-function selectPage(next,instant=false){
- next=next?1:0;const from=current();clearTimeout(animation);
- track.style.transition='none';draw(from);goal=next;
- if(instant||reduced.matches||Math.abs(from-next)<.001){settle(next);return}
- wake();void track.offsetWidth;
- track.style.transition='transform 280ms cubic-bezier(.2,.75,.25,1)';draw(next);
- animation=setTimeout(()=>settle(next),330);
+
+function followScroll(){
+  const width=extent();
+  if(!width)return;
+  const x=deck.scrollLeft;
+  const next=x>=width/2?1:0;
+  // Allow for subpixel rounding at the two snap points.
+  const between=x>1&&x<width-1;
+  if(between&&!moving){
+    moving=true;
+    // Wake the other clock as soon as its card starts to appear.
+    tell(1-page,'wake');
+  }
+  if(next!==page){
+    panes[page].inert=true;
+    dots[page].removeAttribute('aria-current');
+    page=next;
+    panes[page].inert=false;
+    dots[page].setAttribute('aria-current','page');
+  }
+  if(between)return;
+  moving=false;
+  if(!mouse?.dragging)deck.classList.remove('dragging');
+  if(settled===page)return;
+  settled=page;
+  // A clock that was off screen may still share the glass's layer, so its ticks
+  // would repaint the glass. Drawn afresh once in view, it has its own again.
+  redrawSoon();
+  // Reset the scrolling exercise title only once the outgoing card is hidden.
+  tell(1,'settle');
+  tell(0,'settle');
 }
-track.addEventListener('transitionend',e=>{if(e.target===track&&e.propertyName==='transform'&&!drag&&animation)settle(goal)});
-function redrawSoon(forceLayer=false){clearTimeout(regain);regain=setTimeout(()=>{if(!moving&&!$('receipt').open)LCD.relayout(forceLayer)},150)}
-$('receipt').addEventListener('close',()=>redrawSoon(true));
+deck.addEventListener('scroll',followScroll,{passive:true});
+window.addEventListener('pageshow',followScroll);
+$('receipt').addEventListener('close',()=>{if(!$('receipt').open)redrawSoon(true)});
+
+function selectPage(next){
+  deck.scrollTo({left:next*extent(),behavior:reduceMotion.matches?'instant':'smooth'});
+  // Also handle an instant jump or a drag that already reached its endpoint.
+  followScroll();
+}
 dots.forEach((dot,i)=>dot.onclick=()=>selectPage(i));
-window.addEventListener('keydown',e=>{if($('receipt').open||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();selectPage(e.key==='ArrowRight'?1:0)}});
+window.addEventListener('keydown',event=>{
+  if($('receipt').open||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
+    event.preventDefault();
+    selectPage(event.key==='ArrowRight'?1:0);
+  }
+});
+
+// Mouse dragging needs explicit support. Temporarily free the native snap
+// points while the mouse is held, then scroll to the nearest page.
 deck.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0)return;
- blocked=moving;const from=current();
- if(moving){clearTimeout(animation);animation=0;track.style.transition='none';draw(from)}
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,from,lastX:e.clientX,lastT:performance.now(),velocity:0,active:false};
+  if(!e.isPrimary||e.button!==0)return;
+  blocked=moving;
+  // Prepare an offscreen running clock before the first native scroll frame.
+  if(!moving){
+    tell(1-page,'prepare');
+  }
+  if(e.pointerType==='mouse'){
+    mouse={id:e.pointerId,x:e.clientX,y:e.clientY,origin:deck.scrollLeft,dragging:false};
+  }
 });
 window.addEventListener('pointermove',e=>{
- if(!drag||e.pointerId!==drag.id)return;
- const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
- if(!drag.active){if(Math.abs(dx)<8||Math.abs(dx)<=Math.abs(dy))return;drag.active=true;blocked=true;wake();Controls.releaseAll();deck.setPointerCapture(e.pointerId)}
- const now=performance.now();if(now>drag.lastT)drag.velocity=(e.clientX-drag.lastX)/(now-drag.lastT);
- drag.lastX=e.clientX;drag.lastT=now;draw(drag.from-dx/width());
-},{passive:true});
-function finish(e){
- if(!drag||(e&&e.pointerId!==drag.id))return;
- const d=drag;drag=null;
- if(d.active||moving){const v=e?.type==='pointerup'&&performance.now()-d.lastT<100?d.velocity:0;selectPage(clamp(position-v*.15)>=.5?1:0)}
+  if(!mouse||e.pointerId!==mouse.id||!e.buttons)return;
+  const dx=e.clientX-mouse.x;
+  if(!mouse.dragging){
+    if(Math.abs(dx)<8||Math.abs(dx)<=Math.abs(e.clientY-mouse.y))return;
+    blocked=mouse.dragging=true;
+    deck.setPointerCapture(e.pointerId);
+    deck.classList.add('dragging');
+  }
+  deck.scrollLeft=mouse.origin-dx;
+});
+function finishMouse(e){
+  if(!mouse||e&&e.pointerId!==mouse.id)return;
+  const drag=mouse;
+  mouse=null;
+  if(!drag.dragging)return;
+  if(e?.type==='pointerup')deck.scrollLeft=drag.origin+drag.x-e.clientX;
+  selectPage(deck.scrollLeft>=extent()/2?1:0);
 }
-window.addEventListener('pointerup',finish);window.addEventListener('pointercancel',finish);window.addEventListener('blur',()=>finish());
-deck.addEventListener('click',e=>{if(e.detail&&(blocked||moving)){e.preventDefault();e.stopImmediatePropagation();return}const key=e.target.closest('.small,.big');if(key&&!e.detail)Controls.flash(key)},true);
-return {join(i,steps){screens[i]=steps},redrawSoon,selectPage,page:()=>page,moving:()=>moving,shows:i=>page===i||moving};
+window.addEventListener('pointerup',finishMouse);
+window.addEventListener('pointercancel',e=>{
+  if(e.isPrimary)blocked=true;
+  finishMouse(e);
+});
+window.addEventListener('blur',()=>finishMouse());
+
+// Suppress clicks after a swipe. Pointer feedback already ran on contact.
+deck.addEventListener('click',event=>{
+  if(event.detail&&(blocked||moving)){
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+  }
+  const key=event.target.closest('.small,.big');
+  if(!key||event.detail)return;
+  Controls.flash(key);
+},true);
+
+return {
+  join(index,steps){screens[index]=steps},   // wake, prepare and settle
+  redrawSoon,
+  page:()=>page,
+  moving:()=>moving,
+  // Whether a screen can be seen, even in part.
+  shows:index=>page===index||moving
+};
 })();
