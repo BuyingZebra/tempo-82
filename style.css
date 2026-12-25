@@ -12,14 +12,14 @@
 body{margin:0;background:#dfdbd3;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 main{position:fixed;inset:0;overflow:hidden;overflow:clip;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #stage{position:relative;width:100%;height:calc(100% - 36px)}
-.housing,.instrument{width:862px;height:1520px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s,.36));isolation:isolate}
-.housing:before,.housing:after{content:"";position:absolute;inset:-42px -38px -48px;border-radius:60px;pointer-events:none;z-index:-2}
-.housing:before{background:linear-gradient(135deg,#fffefa,#f5f2ea 48%,#ebe7dd);
+.instrument{width:862px;height:1520px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s,.36));isolation:isolate}
+.instrument:before,.instrument:after{content:"";position:absolute;inset:-42px -38px -48px;border-radius:60px;pointer-events:none;z-index:-2}
+.instrument:before{background:linear-gradient(135deg,#fffefa,#f5f2ea 48%,#ebe7dd);
 box-shadow:inset 5px 8px 10px #fff,inset -6px -10px 13px #958d7852,
  inset 0 0 0 2px #c1bcb0,0 5px 2px #b7b0a6,3px 9px 8px #39261530,9px 22px 30px -9px #45260944}
-.housing:after{z-index:-1;background:var(--grain);opacity:.085;mix-blend-mode:multiply}
-header{height:112px;border-bottom:2px solid var(--rule)}
-header svg{display:block;width:100%;height:auto}
+.instrument:after{z-index:-1;background:var(--grain);opacity:.085;mix-blend-mode:multiply}
+.instrument>header{height:112px;border-bottom:2px solid var(--rule)}
+.instrument>header svg{display:block;width:100%;height:auto}
 /* The dark insert sits inside a narrow rebate in the ivory case. */
 .mount{position:absolute;top:144px;left:0;width:100%;height:752px;background:var(--charcoal);border-radius:32px;padding:64px 36px 0;
 box-shadow:0 0 0 2px #171612,0 -3px 4px 5px #645e54,
@@ -86,9 +86,9 @@ button:focus-visible{outline:5px solid #b63517}
 .adjustGroup .keycap{--depth:9px;--radius:21px}
 .keycap:before,.keycap:after{content:"";pointer-events:none;position:absolute;border-radius:inherit;inset:5.52px 4.48px 1.72px;background:#27180e38;box-shadow:1px 6px 6px #1b0d0055,8px 21px 19px -5px #3d21065c,14px 32px 32px -8px #3d210632;transition:opacity 76ms}
 /* Keep the sidewall and contact shadow beneath the cap even at full travel. */
-.keycap:before{top:calc(var(--depth) + 3px);will-change:opacity}
+.keycap:before{top:calc(var(--depth) + 3px);}
 .keycap:after{inset:calc(var(--depth) + 2px) 2.8px .17px 3.88px;background:linear-gradient(90deg,#fff1,transparent 8%,#0001 94%,#0004),linear-gradient(#0002,#0004),var(--base);box-shadow:inset 0 -1.03px 2.15px #16090066,0 1.72px 2.15px #1e0e045c}
-.cap{position:absolute;inset:0.86px 3.97px var(--depth) 1.55px;z-index:1;display:grid;place-items:center;overflow:hidden;border-radius:inherit;will-change:transform;transform:translateY(var(--travel));transition:transform 76ms cubic-bezier(.18,.76,.32,1);line-height:1.14;letter-spacing:.057em;font-size:41.81px;
+.cap{position:absolute;inset:0.86px 3.97px var(--depth) 1.55px;z-index:1;display:grid;place-items:center;overflow:hidden;border-radius:inherit;transform:translateY(var(--travel));transition:transform 76ms cubic-bezier(.18,.76,.32,1);line-height:1.14;letter-spacing:.057em;font-size:41.81px;
 background:radial-gradient(ellipse at 70% 94%,#fff2,transparent 71%),
  linear-gradient(140deg,#0000000f,transparent 60%),var(--base);
  box-shadow:inset 1px 2px 2px #fff8,
