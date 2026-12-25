@@ -12,7 +12,7 @@
 body{margin:0;background:#dfdbd3;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 main{position:fixed;inset:0;overflow:hidden;overflow:clip;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #stage{position:relative;width:100%;height:calc(100% - 36px)}
-.instrument{--gap:calc(32 * var(--u));--radius:calc(20 * var(--u));--key-height:calc(408 * var(--u));--projection:drop-shadow(calc(2.81 * var(--u)) calc(6.69 * var(--u)) calc(1.42 * var(--u)) rgb(0 64 101/.144)) drop-shadow(0 0 calc(7.25 * var(--u)) rgb(0 64 101/.032));font-size:calc(32 * var(--u))}
+.instrument{--key-width:calc((100% - var(--gap))/2);--gap:calc(32 * var(--u));--radius:calc(20 * var(--u));--key-height:calc(408 * var(--u));--projection:drop-shadow(calc(2.81 * var(--u)) calc(6.69 * var(--u)) calc(1.42 * var(--u)) rgb(0 64 101/.144)) drop-shadow(0 0 calc(7.25 * var(--u)) rgb(0 64 101/.032));font-size:calc(32 * var(--u))}
 .instrument{width:calc(862 * var(--u));height:calc(1520 * var(--u));position:relative;isolation:isolate}
 .instrument:before,.instrument:after{content:"";position:absolute;inset:calc(-42 * var(--u)) calc(-38 * var(--u)) calc(-48 * var(--u));border-radius:calc(60 * var(--u));pointer-events:none;z-index:-2}
 .instrument:before{background:linear-gradient(135deg,#fffefa,#f5f2ea 48%,#ebe7dd);
@@ -75,6 +75,7 @@ box-shadow:0 0 0 calc(2 * var(--u)) #171612,0 calc(-3 * var(--u)) calc(4 * var(-
 #memory,#restReadout{position:static;width:calc(418 * var(--u));height:calc(100 * var(--u));min-width:0;flex-shrink:0}
 /* Four keys share the same column tracks, spacing, typeface and corner radius. */
 .keys{position:absolute;inset:calc(928 * var(--u)) 0 0;display:grid;grid-template-columns:repeat(2,var(--key-width));grid-template-rows:calc(152 * var(--u)) var(--key-height);gap:var(--gap)}
+button{position:relative;margin:0;padding:0;color:inherit;border:0;border-radius:var(--radius);cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;outline-offset:7px;display:grid;place-items:center;transition:background-color 90ms;font:740 44px/1 var(--key-font);letter-spacing:.065em;text-indent:.065em}
 .instrument button{position:relative;margin:0;padding:0;color:inherit;border:0;border-radius:var(--radius);cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;outline-offset:calc(7 * var(--u));display:grid;place-items:center;transition:background-color 90ms;font:740 calc(44 * var(--u))/1 var(--key-font);letter-spacing:.065em;text-indent:.065em}
 .instrument button:focus-visible{outline:calc(5 * var(--u)) solid #b63517}
 /* Ivory keycaps use the same 862-unit scale as the LCD. */
