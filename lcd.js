@@ -193,7 +193,7 @@ function surface(element,className){
   const pen=canvas.getContext('2d');
   // form: wide, tall, extra and shift in its own units, slant, groups [[{box,draw}]], marks (always lit).
   let form=null, groups=[], box=null, values=[], names=[];
-  let fading=null, frame=0;
+  let fading=null, frame=0, rasterKey=null;
 
   // Draws shapes on a spare sheet, then lays that down with the lamp's and the room's shadow.
   function picture(area,shapes){
@@ -239,15 +239,23 @@ function surface(element,className){
     // Line the picture up with whole screen pixels to keep its edges exact.
     const margin=Math.ceil(margins*pixel);
     const left=Math.floor(rect.left*dpr)-margin,top=Math.floor(rect.top*dpr)-margin;
-    box={unit,pixel,color:css.color,shadow:css.getPropertyValue('--projection').trim()!=='none',
+    const nextBox={unit,pixel,color:css.color,shadow:css.getPropertyValue('--projection').trim()!=='none',
       x:rect.left*dpr+(rect.width*dpr-wide*unit)/2+extra*unit-left,
       y:rect.top*dpr+(rect.height*dpr-tall*unit)/2-top};
-    canvas.width=Math.ceil(rect.right*dpr)+margin-left;
-    canvas.height=Math.ceil(rect.bottom*dpr)+margin-top;
+    const width=Math.ceil(rect.right*dpr)+margin-left;
+    const height=Math.ceil(rect.bottom*dpr)+margin-top;
+    const key=JSON.stringify([width,height,nextBox]);
+    const reuse=box!==null&&rasterKey===key;
+    if(!reuse){canvas.width=width;canvas.height=height;}
+    box=nextBox;
+    rasterKey=key;
     // Placed by transform alone, since browsers round left, top and size.
     canvas.style.width=canvas.width+'px';
     canvas.style.height=canvas.height+'px';
     canvas.style.transform=`matrix(${1/pixel},0,0,${1/pixel},${(left-parent.left*dpr)/pixel},${(top-parent.top*dpr)/pixel})`;
+    // Preserve the existing layer reset, but keep the raster and its cached pictures
+    // when the exact physical geometry and appearance have not changed.
+    if(reuse){paint();return;}
     groups=form.groups.map(parts=>{
       const cells=parts.map(part=>({area:areaOf(part.box),draw:part.draw,shown:-1}));
       return {cells,area:cells.map(cell=>cell.area).reduce(join),pictures:new Map()};
@@ -361,14 +369,26 @@ function timeDisplay(element,units){
   const digits=cs=>[...String(Math.floor(cs/360000)).padStart(hourCount,'0').slice(-hourCount)].map(Number)
     .concat(Math.floor(cs/60000)%6,Math.floor(cs/6000)%10,Math.floor(cs/1000)%6,Math.floor(cs/100)%10,Math.floor(cs/10)%10,cs%10);
   // How long each digit stays, in hundredths.
-  const stays=()=>[...Array.from({length:hourCount},(_,i)=>360000*10**(hourCount-1-i)),60000,6000,1000,100,10,1];
+  let stayCache=[], stayHours=-1;
+  const stays=()=>{
+    if(stayHours!==hourCount){
+      stayHours=hourCount;
+      stayCache=[...Array.from({length:hourCount},(_,i)=>360000*10**(hourCount-1-i)),60000,6000,1000,100,10,1];
+    }
+    return stayCache;
+  };
   const lit=(n,k)=>patterns[n][k]==='1';
   const segments=(list,make)=>list.flatMap((n,place)=>Array.from({length:7},(_,k)=>make(n,k,place)));
   const still=cs=>segments(digits(cs),(n,k)=>lit(n,k));
 
   // Hundredths since a digit last changed. It may have been there from the beginning.
   const age=(cs,stay)=>way>0?cs%stay:stay-1-cs%stay;
-  const before=(cs,ago,place)=>digits(Math.max(0,cs-way*(ago+1)))[place];
+  // A prior digit can be extracted directly, without allocating a complete clock reading.
+  const before=(cs,ago,place)=>{
+    const prior=Math.max(0,cs-way*(ago+1));
+    const radix=place===hourCount||place===hourCount+2?6:10;
+    return Math.floor(prior/stays()[place])%radix;
+  };
   // For each segment, how many ms ago it was switched, or 0 if that is long over.
   function switched(cs){
     const stay=stays(),since=way*(cs-from.cs);
