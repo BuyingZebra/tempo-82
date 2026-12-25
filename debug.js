@@ -235,45 +235,6 @@ const debug=(()=>{
   // Comprehensive unattended workload. All workout/session writes are isolated
   // in memory; the user's original state is restored even on interruption.
   let advancedStop=null;
-  // Temporary visual isolation, never persisted. Only one variable changes per mode.
-  const visualModes=[
-    ['baseline','Baseline (normal appearance)'],
-    ['filters','Disable live LCD CSS filters'],
-    ['layers','Remove forced LCD canvas layer hint'],
-    ['relayout','Skip post-swipe LCD relayout'],
-    ['blend','Disable material blend modes'],
-    ['wake','Keep both timer renderers eligible during navigation'],
-    ['zoom','Layout zoom instead of instrument transform'],
-    ['glass','Isolate the complete LCD surface'],
-    ['inert','Defer inert changes until swipe settles'],
-    ['combined','Combine zoom, LCD isolation and deferred inert']
-  ];
-  const visualStyle=document.createElement('style');
-  visualStyle.textContent=`
-html[data-visual-test="filters"] .glass *{filter:none!important}
-html:is([data-visual-test="zoom"],[data-visual-test="combined"]) .tray{display:grid;place-items:center}
-html:is([data-visual-test="zoom"],[data-visual-test="combined"]) .instrument{position:relative;left:auto;top:auto;transform:none;zoom:var(--s,.36)}
-html:is([data-visual-test="glass"],[data-visual-test="combined"]) .glass{isolation:isolate;contain:paint;transform:translateZ(0)}
-
-html[data-visual-test="layers"] .digits{will-change:auto!important}
-html[data-visual-test="blend"] .instrument:after,
-html[data-visual-test="blend"] .cap:before,
-html[data-visual-test="blend"] .cap:after{mix-blend-mode:normal!important}
-`;
-  document.head.append(visualStyle);
-  function visualSetup(){
-    const active=document.documentElement.dataset.visualTest||'baseline';
-    begin('Visual isolation test',el('p','','Current: '+visualModes.find(m=>m[0]===active)?.[1]),
-      el('p','','Select one mode, swipe repeatedly in both directions, then repeat with the stopwatch running. Note which components disappear. Reload restores baseline.'),
-      ...visualModes.map(([id,label])=>cmd(label,()=>{
-        if(id==='baseline')delete document.documentElement.dataset.visualTest;
-        else document.documentElement.dataset.visualTest=id;
-        if(id==='wake'){Stopwatch.refresh();Swipe.prepareBoth();}
-        Swipe.syncInert();
-        LCD.relayout();
-        close();
-      },id===active?'main':'')),cmd('Back',advancedSetup));
-  }
   function advancedSetup(){
     const input=level();
     begin('Advanced automated test',
@@ -284,7 +245,7 @@ html[data-visual-test="blend"] .cap:after{mix-blend-mode:normal!important}
         if(start===null)return message('Enter battery percentage from 1 to 100');
         if(Timer.running||Rest.running())return message('Stop both timers first');
         advancedRun(start,8);
-      },'main'),cmd('Visual isolation test',visualSetup),cmd('Close',close));
+      },'main'),cmd('Close',close));
   }
   async function advancedRun(start,minutes){
     close();
