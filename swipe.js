@@ -47,7 +47,7 @@ function followScroll(){
   settled=page;
   // A clock that was off screen may still share the glass's layer, so its ticks
   // would repaint the glass. Drawn afresh once in view, it has its own again.
-  redrawSoon();
+  if(document.documentElement.dataset.visualTest!=='relayout')redrawSoon();
   // Reset the scrolling exercise title only once the outgoing card is hidden.
   tell(1,'settle');
   tell(0,'settle');
@@ -124,9 +124,10 @@ deck.addEventListener('click',event=>{
 return {
   join(index,steps){screens[index]=steps},   // wake, prepare and settle
   redrawSoon,
+  prepareBoth(){tell(0,'wake');tell(1,'wake')},
   page:()=>page,
   moving:()=>moving,
   // Whether a screen can be seen, even in part.
-  shows:index=>page===index||moving
+  shows:index=>page===index||moving||document.documentElement.dataset.visualTest==='wake'
 };
 })();
