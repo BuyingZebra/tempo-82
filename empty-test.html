@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#dfdbd3"><title>TEMPO-82 · Empty card test</title><link rel="stylesheet" href="texture.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="training.css"></head>
+<body><main><div id="stage"><div id="deck"><div id="cardTrack"><div class="tray"><section id="face" class="instrument" aria-label="Empty card one"></section></div><div class="tray"><section id="trainer" class="instrument" aria-label="Empty card two" inert></section></div></div></div></div><nav id="pages" aria-label="Card navigation"><button id="goChrono" aria-label="Card one" aria-current="page"></button><button id="goTraining" aria-label="Card two"></button></nav><span id="buildVersion">EMPTY TEST</span></main>
+<script>
+const $=id=>document.getElementById(id);
+const stage=$('stage'),deck=$('deck'),track=$('cardTrack');
+function fit(){const scale=Math.min(stage.clientWidth/988,stage.clientHeight/1660,.565);stage.style.setProperty('--s',scale);stage.style.setProperty('--track',Math.round(930*scale)+'px')}
+fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(stage);else window.addEventListener('resize',fit);
+const panes=[$('face'),$('trainer')],dots=[$('goChrono'),$('goTraining')];
+let page=0,moving=false,gesture=null,settleTimer;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function finish(){clearTimeout(settleTimer);moving=false;panes.forEach((p,i)=>p.inert=i!==page)}
+function selectPage(next){if(next===page&&!moving)return;clearTimeout(settleTimer);moving=true;page=next;dots.forEach((d,i)=>i===page?d.setAttribute('aria-current','page'):d.removeAttribute('aria-current'));track.style.transform=page?'translateX(calc(-100% - 24px))':'translateX(0)';if(reduced.matches){finish();return}settleTimer=setTimeout(finish,850)}
+track.addEventListener('transitionend',e=>{if(e.target===track&&e.propertyName==='transform')finish()});
+dots.forEach((d,i)=>d.onclick=()=>selectPage(i));
+window.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();selectPage(e.key==='ArrowRight'?1:0)}});
+deck.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;gesture={id:e.pointerId,x:e.clientX,y:e.clientY}},{passive:true});
+window.addEventListener('pointerup',e=>{if(!gesture||e.pointerId!==gesture.id)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.25)selectPage(dx<0?1:0)},{passive:true});
+window.addEventListener('pointercancel',()=>{gesture=null});
+</script></body></html>
