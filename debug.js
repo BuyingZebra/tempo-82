@@ -275,7 +275,7 @@ const debug=(()=>{
       Days.onChange(true);Object.assign(Rest,snapshot.rest);
       if($('alarmToggle').getAttribute('aria-pressed')!==snapshot.alarm)$('alarmToggle').click();
       Object.assign(Store,originals);
-      deck.scrollTo({left:snapshot.page*(deck.scrollWidth-deck.clientWidth),behavior:'instant'});
+      Swipe.selectPage(snapshot.page,true);
       Stopwatch.refresh();window.dispatchEvent(new Event('pageshow'));
       Controls.releaseAll();
     }
