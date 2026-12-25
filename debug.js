@@ -242,11 +242,19 @@ const debug=(()=>{
     ['layers','Remove forced LCD canvas layer hint'],
     ['relayout','Skip post-swipe LCD relayout'],
     ['blend','Disable material blend modes'],
-    ['wake','Keep both timer renderers eligible during navigation']
+    ['wake','Keep both timer renderers eligible during navigation'],
+    ['zoom','Layout zoom instead of instrument transform'],
+    ['glass','Isolate the complete LCD surface'],
+    ['inert','Defer inert changes until swipe settles'],
+    ['combined','Combine zoom, LCD isolation and deferred inert']
   ];
   const visualStyle=document.createElement('style');
   visualStyle.textContent=`
 html[data-visual-test="filters"] .glass *{filter:none!important}
+html:is([data-visual-test="zoom"],[data-visual-test="combined"]) .tray{display:grid;place-items:center}
+html:is([data-visual-test="zoom"],[data-visual-test="combined"]) .instrument{position:relative;left:auto;top:auto;transform:none;zoom:var(--s,.36)}
+html:is([data-visual-test="glass"],[data-visual-test="combined"]) .glass{isolation:isolate;contain:paint;transform:translateZ(0)}
+
 html[data-visual-test="layers"] .digits{will-change:auto!important}
 html[data-visual-test="blend"] .instrument:after,
 html[data-visual-test="blend"] .cap:before,
@@ -261,6 +269,8 @@ html[data-visual-test="blend"] .cap:after{mix-blend-mode:normal!important}
         if(id==='baseline')delete document.documentElement.dataset.visualTest;
         else document.documentElement.dataset.visualTest=id;
         if(id==='wake'){Stopwatch.refresh();Swipe.prepareBoth();}
+        Swipe.syncInert();
+        LCD.relayout();
         close();
       },id===active?'main':'')),cmd('Back',advancedSetup));
   }
