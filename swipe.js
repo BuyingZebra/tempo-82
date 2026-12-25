@@ -21,6 +21,8 @@ function redrawSoon(forceLayer=false){
   regain=setTimeout(()=>{if(!moving&&!$('receipt').open)LCD.relayout(forceLayer)},150);
 }
 
+const deferInert=()=>['inert','combined'].includes(document.documentElement.dataset.visualTest);
+function syncInert(){panes.forEach((pane,i)=>pane.inert=i!==page)}
 function followScroll(){
   const width=extent();
   if(!width)return;
@@ -34,14 +36,15 @@ function followScroll(){
     tell(1-page,'wake');
   }
   if(next!==page){
-    panes[page].inert=true;
+    if(!deferInert())panes[page].inert=true;
     dots[page].removeAttribute('aria-current');
     page=next;
-    panes[page].inert=false;
+    if(!deferInert())panes[page].inert=false;
     dots[page].setAttribute('aria-current','page');
   }
   if(between)return;
   moving=false;
+  syncInert();
   if(!mouse?.dragging)deck.classList.remove('dragging');
   if(settled===page)return;
   settled=page;
@@ -124,6 +127,7 @@ deck.addEventListener('click',event=>{
 return {
   join(index,steps){screens[index]=steps},   // wake, prepare and settle
   redrawSoon,
+  syncInert,
   prepareBoth(){tell(0,'wake');tell(1,'wake')},
   page:()=>page,
   moving:()=>moving,
