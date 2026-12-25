@@ -1,137 +1,49 @@
 'use strict';
-// Swiping between the stopwatch and the training screen. It reads no saved data
-// and starts before the screens do, so it works even if one of them cannot.
-// The scroll position is the only source of truth, including interrupted
-// smooth scrolls. Touch and trackpad motion belong entirely to the browser.
+// One CSS transition, as in IDG. Gestures select a destination, not a render loop.
 const Swipe=(()=>{
-const deck=$('deck');
-const panes=[$('face'),$('trainer')];
-const dots=[$('goChrono'),$('goTraining')];
-const extent=()=>deck.scrollWidth-deck.clientWidth;
-const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let mouse=null,blocked=false,settled=0,regain;
-let page=0,moving=false;
-// What each screen does as it is swiped. A screen joins once it has started.
-const screens=[];
-const tell=(index,step)=>screens[index]?.[step]?.();
-// Opening a receipt can also put the clocks back into the glass's layer, so the
-// same is done after one closes. Without it, every tick repaints the glass.
-function redrawSoon(forceLayer=false){
-  clearTimeout(regain);
-  regain=setTimeout(()=>{if(!moving&&!$('receipt').open)LCD.relayout(forceLayer)},150);
+const deck=$('deck'),track=$('cardTrack');
+const panes=[$('face'),$('trainer')],dots=[$('goChrono'),$('goTraining')];
+const screens=[];const tell=(i,s)=>screens[i]?.[s]?.();
+let page=0,moving=false,gesture=null,blocked=false,settleTimer;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function finish(){
+  clearTimeout(settleTimer);moving=false;
+  panes.forEach((p,i)=>p.inert=i!==page);
+  tell(0,'settle');tell(1,'settle');
 }
-
-function syncInert(){panes.forEach((pane,i)=>pane.inert=i!==page)}
-function followScroll(){
-  const width=extent();
-  if(!width)return;
-  const x=deck.scrollLeft;
-  const next=x>=width/2?1:0;
-  // Allow for subpixel rounding at the two snap points.
-  const between=x>1&&x<width-1;
-  if(between&&!moving){
-    moving=true;
-    // Wake the other clock as soon as its card starts to appear.
-    tell(1-page,'wake');
-  }
-  if(next!==page){
-    panes[page].inert=true;
-    dots[page].removeAttribute('aria-current');
-    page=next;
-    panes[page].inert=false;
-    dots[page].setAttribute('aria-current','page');
-  }
-  if(between)return;
-  moving=false;
-  syncInert();
-  if(!mouse?.dragging)deck.classList.remove('dragging');
-  if(settled===page)return;
-  settled=page;
-  // A clock that was off screen may still share the glass's layer, so its ticks
-  // would repaint the glass. Drawn afresh once in view, it has its own again.
-  redrawSoon();
-  // Reset the scrolling exercise title only once the outgoing card is hidden.
-  tell(1,'settle');
-  tell(0,'settle');
+function selectPage(next,instant=false){
+  next=Math.max(0,Math.min(1,next));
+  if(next===page&&!moving&&!instant)return;
+  clearTimeout(settleTimer);
+  moving=true;
+  tell(next,'prepare');tell(next,'wake');
+  page=next;
+  dots.forEach((d,i)=>i===page?d.setAttribute('aria-current','page'):d.removeAttribute('aria-current'));
+  track.style.transition=instant?'none':'';
+  track.style.transform=page?'translateX(calc(-100% - 24px))':'translateX(0)';
+  if(instant||reduced.matches){finish();return}
+  settleTimer=setTimeout(finish,850);
 }
-deck.addEventListener('scroll',followScroll,{passive:true});
-window.addEventListener('pageshow',followScroll);
-$('receipt').addEventListener('close',()=>{if(!$('receipt').open)redrawSoon(true)});
-
-function selectPage(next){
-  tell(next,'prepare');
-  tell(next,'wake');
-  deck.scrollTo({left:next*extent(),behavior:reduceMotion.matches?'instant':'smooth'});
-  // Also handle an instant jump or a drag that already reached its endpoint.
-  followScroll();
-}
-dots.forEach((dot,i)=>dot.onclick=()=>selectPage(i));
-window.addEventListener('keydown',event=>{
-  if($('receipt').open||event.altKey||event.ctrlKey||event.metaKey)return;
-  if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
-    event.preventDefault();
-    selectPage(event.key==='ArrowRight'?1:0);
-  }
-});
-
-// Mouse dragging needs explicit support. Temporarily free the native snap
-// points while the mouse is held, then scroll to the nearest page.
+track.addEventListener('transitionend',e=>{if(e.target===track&&e.propertyName==='transform')finish()});
+dots.forEach((d,i)=>d.onclick=()=>selectPage(i));
+window.addEventListener('keydown',e=>{if($('receipt').open||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();selectPage(e.key==='ArrowRight'?1:0)}});
 deck.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0)return;
-  blocked=moving;
-  // Prepare an offscreen running clock before the first native scroll frame.
-  if(!moving){
-    tell(1-page,'prepare');
-    tell(1-page,'wake');
+  blocked=false;gesture={id:e.pointerId,x:e.clientX,y:e.clientY};
+},{passive:true});
+window.addEventListener('pointerup',e=>{
+  if(!gesture||e.pointerId!==gesture.id)return;
+  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;
+  if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.25){
+    blocked=true;selectPage(dx<0?1:0);
   }
-  if(e.pointerType==='mouse'){
-    mouse={id:e.pointerId,x:e.clientX,y:e.clientY,origin:deck.scrollLeft,dragging:false};
-  }
-});
-window.addEventListener('pointermove',e=>{
-  if(!mouse||e.pointerId!==mouse.id||!e.buttons)return;
-  const dx=e.clientX-mouse.x;
-  if(!mouse.dragging){
-    if(Math.abs(dx)<8||Math.abs(dx)<=Math.abs(e.clientY-mouse.y))return;
-    blocked=mouse.dragging=true;
-    deck.setPointerCapture(e.pointerId);
-    deck.classList.add('dragging');
-  }
-  deck.scrollLeft=mouse.origin-dx;
-});
-function finishMouse(e){
-  if(!mouse||e&&e.pointerId!==mouse.id)return;
-  const drag=mouse;
-  mouse=null;
-  if(!drag.dragging)return;
-  if(e?.type==='pointerup')deck.scrollLeft=drag.origin+drag.x-e.clientX;
-  selectPage(deck.scrollLeft>=extent()/2?1:0);
-}
-window.addEventListener('pointerup',finishMouse);
-window.addEventListener('pointercancel',e=>{
-  if(e.isPrimary)blocked=true;
-  finishMouse(e);
-});
-window.addEventListener('blur',()=>finishMouse());
-
-// Suppress clicks after a swipe. Pointer feedback already ran on contact.
-deck.addEventListener('click',event=>{
-  if(event.detail&&(blocked||moving)){
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    return;
-  }
-  const key=event.target.closest('.small,.big');
-  if(!key||event.detail)return;
-  Controls.flash(key);
+},{passive:true});
+window.addEventListener('pointercancel',()=>{gesture=null});
+deck.addEventListener('click',e=>{
+  if(e.detail&&blocked){blocked=false;e.preventDefault();e.stopImmediatePropagation();return}
+  const key=e.target.closest('.small,.big');if(key&&!e.detail)Controls.flash(key);
 },true);
-
-return {
-  join(index,steps){screens[index]=steps},   // wake, prepare and settle
-  redrawSoon,
-  page:()=>page,
-  moving:()=>moving,
-  // Whether a screen can be seen, even in part.
-  shows:index=>page===index||moving
-};
+function redrawSoon(forceLayer=false){setTimeout(()=>{if(!moving&&!$('receipt').open)LCD.relayout(forceLayer)},150)}
+$('receipt').addEventListener('close',()=>redrawSoon(true));
+return {join(i,s){screens[i]=s},selectPage,redrawSoon,page:()=>page,moving:()=>moving,shows:i=>i===page||moving};
 })();
