@@ -770,7 +770,7 @@ const debug=(()=>{
     events.forEach(t=>window.addEventListener(t,guard,{capture:true,passive:false}));
     document.addEventListener('visibilitychange',hide,true);window.addEventListener('pagehide',pagehide,true);
     try{
-      Days.week=JSON.parse(JSON.stringify(snapshot.week));
+      Days.week=structuredClone(snapshot.week);
       Store.read=key=>local.has(key)?JSON.parse(local.get(key)):originals.read.call(Store,key);
       Store.write=(key,value)=>{local.set(key,JSON.stringify(value));return true};
       Store.readSession=key=>sessions.has(key)?JSON.parse(sessions.get(key)):originals.readSession.call(Store,key);
