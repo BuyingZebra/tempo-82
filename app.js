@@ -47,7 +47,6 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
     location.reload();
   }
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(!hadController)return;
     pendingUpdate=true;applyUpdate();
   });
   async function checkUpdate(){
@@ -64,6 +63,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
   window.addEventListener('online',checkUpdate);
   window.addEventListener('pageshow',checkUpdate);
+  window.addEventListener('focus',checkUpdate);
   // Only poll while an update is pending; never keep an idle rendering loop alive.
   document.addEventListener('click',()=>{if(pendingUpdate)setTimeout(applyUpdate,500)});
   document.addEventListener('close',()=>{if(pendingUpdate)setTimeout(applyUpdate,500)},true);
