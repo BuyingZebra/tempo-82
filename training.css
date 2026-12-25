@@ -6,7 +6,7 @@ main{overscroll-behavior-x:none}
  scrollbar-width:none;touch-action:pan-x pinch-zoom}
 #deck::-webkit-scrollbar{display:none}
 #deck.dragging{scroll-snap-type:none}
-.tray{position:relative;flex:0 0 100%;min-width:0;height:100%;overflow:visible;scroll-snap-align:start;scroll-snap-stop:always}
+.tray{position:relative;flex:0 0 100%;min-width:0;height:100%;overflow:visible;scroll-snap-align:start;scroll-snap-stop:always;transform:translateZ(0);backface-visibility:hidden}
 #pages{display:flex;align-items:center;justify-content:center;height:36px}
 #pages button{width:60px;height:44px;background:none;outline-offset:-3px;border-radius:10px}
 #pages button:after{content:"";width:8px;height:8px;border-radius:50%;background:#b5aea1}
