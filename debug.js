@@ -702,14 +702,153 @@ const debug=(()=>{
     },'main');
     begin('Debug report',copy,view,cmd('Close',close));
   }
+
+  // Comprehensive unattended workload. All workout/session writes are isolated
+  // in memory; the user's original state is restored even on interruption.
+  let advancedStop=null;
+  function advancedSetup(){
+    const input=level(), duration=el('select');
+    for(const n of [5,15,30,60])duration.append(new Option(n+' minutes',String(n)));
+    duration.value='30';
+    begin('Advanced automated test',
+      el('p','','Unplug the phone, keep brightness fixed, disable auto-lock if needed, and leave the app visible. Test data stays in memory. Tap DEBUG / STOP to abort.'),
+      field('Battery % now',input),field('Duration',duration),
+      cmd('Start automated test',()=>{
+        const start=percent(input);
+        if(start===null)return message('Enter battery percentage from 1 to 100');
+        if(Timer.running||Rest.running())return message('Stop both timers first');
+        advancedRun(start,Number(duration.value));
+      },'main'),cmd('Close',close));
+  }
+  async function advancedRun(start,minutes){
+    close();
+    const report={kind:'advanced',at:Date.now(),start,minutes,scenes:[],checks:[],issues:[]};
+    const snapshot={page:Swipe.page(),timer:{...Timer},laps:JSON.parse(JSON.stringify(Laps.save())),
+      week:Days.week,day:Days.day,rest:{...Rest},alarm:$('alarmToggle').getAttribute('aria-pressed')};
+    const originals={read:Store.read,write:Store.write,readSession:Store.readSession,writeSession:Store.writeSession,rescue:Store.rescue,removeWhere:Store.removeWhere};
+    const local=new Map(),sessions=new Map();
+    let lock,reason='',pending=null,restored=false;
+    const check=(name,ok)=>report.checks.push({name,ok:!!ok});
+    const cancel=why=>{reason=reason||why;pending?.()};
+    const wait=ms=>new Promise((resolve,reject)=>{
+      if(reason)return reject(new Stopped(reason));
+      const timer=native.later(()=>{pending=null;resolve()},ms);
+      pending=()=>{clearTimeout(timer);pending=null;reject(new Stopped(reason))};
+    });
+    const guard=e=>{if(!e.isTrusted||e.target===trigger)return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()};
+    const events=['pointerdown','pointerup','click','keydown','touchmove'];
+    const hide=()=>{if(document.hidden)cancel('App hidden')};
+    const pagehide=()=>{cancel('Page closed');restore()};
+    function restore(){
+      if(restored)return;restored=true;
+      if($('receipt').open)$('receipt').close();
+      Object.assign(Timer,snapshot.timer);
+      Laps.load(snapshot.laps,Date.now());
+      Days.week=snapshot.week;Days.day=snapshot.day;
+      Days.onChange(true);Object.assign(Rest,snapshot.rest);
+      if($('alarmToggle').getAttribute('aria-pressed')!==snapshot.alarm)$('alarmToggle').click();
+      Object.assign(Store,originals);
+      deck.scrollTo({left:snapshot.page*(deck.scrollWidth-deck.clientWidth),behavior:'instant'});
+      Stopwatch.refresh();window.dispatchEvent(new Event('pageshow'));
+      Controls.releaseAll();
+    }
+    const click=id=>$(id).click();
+    const go=async page=>{click(page?'goTraining':'goChrono');await wait(900);check('Navigation '+page,Swipe.page()===page)};
+    const stats=()=>[...document.querySelectorAll('canvas')].map(c=>({width:c.width,height:c.height,rgbaBytes:c.width*c.height*4}));
+    async function scene(name,fn){
+      meter=blankMeter(report.refresh);lastStamp=-1;lastChained=false;
+      const gaps=[];let previous,active=true;
+      // Independent heartbeat samples browser callback cadence, not GPU presentation.
+      native.raf(function beat(t){if(!active)return;if(previous!==undefined)gaps.push(t-previous);previous=t;native.raf(beat)});
+      try{await fn()}finally{
+        active=false;const sorted=gaps.sort((a,b)=>a-b),q=p=>sorted[Math.min(sorted.length-1,Math.floor(sorted.length*p))]??null;
+        report.scenes.push({name,...read(meter),p50:q(.5),p95:q(.95),p99:q(.99),heartbeatFPS:gaps.length?1000*gaps.length/gaps.reduce((a,b)=>a+b,0):null,
+          missed60:gaps.filter(g=>g>25).length,canvas:stats()});
+      }
+    }
+    trigger.textContent='STOP';advancedStop=()=>cancel('Stopped by user');
+    events.forEach(t=>window.addEventListener(t,guard,{capture:true,passive:false}));
+    document.addEventListener('visibilitychange',hide,true);window.addEventListener('pagehide',pagehide,true);
+    try{
+      Days.week=JSON.parse(JSON.stringify(snapshot.week));
+      Store.read=key=>local.has(key)?JSON.parse(local.get(key)):originals.read.call(Store,key);
+      Store.write=(key,value)=>{local.set(key,JSON.stringify(value));return true};
+      Store.readSession=key=>sessions.has(key)?JSON.parse(sessions.get(key)):originals.readSession.call(Store,key);
+      Store.writeSession=(key,value)=>sessions.set(key,JSON.stringify(value));
+      Store.rescue=()=>{};Store.removeWhere=()=>{};
+      try{lock=await navigator.wakeLock.request('screen')}catch{}
+      report.wakeLock=!!lock;report.refresh=await refreshGap();install();
+      const end=clock()+minutes*60000;
+      let cycle=0;
+      while(clock()<end){
+        cycle++;
+        await go(0);Stopwatch.clear(clock());Stopwatch.refresh();
+        await scene('Cycle '+cycle+' / idle',()=>wait(3000));
+        await scene('Cycle '+cycle+' / stopwatch running',async()=>{
+          click('start');const t=clock(),base=Timer.elapsed(t);
+          await wait(Math.min(60000,Math.max(5000,(end-clock())/3)));
+          check('Stopwatch running',Timer.running);
+          check('Elapsed clock consistency',Math.abs(Timer.elapsed(clock())-base-(clock()-t))<10);
+          click('split');check('Lap held',Laps.held&&Laps.count()===1);
+          await wait(700);click('split');check('Lap released',!Laps.held);
+          await wait(700);click('split');check('Second lap',Laps.count()===2);
+          click('recall');check('Recall',Laps.reviewing>=0);
+          click('start');check('Stopwatch stopped',!Timer.running);
+          const stopped=Timer.base;await wait(500);check('Stopped time stable',Timer.elapsed(clock())===stopped);
+          click('record');await wait(700);check('Lap receipt opens',$('receipt').open);if($('receipt').open)$('receipt').close();
+          click('reset');check('Reset',Timer.base===0&&Laps.count()===0);
+        });
+        await scene('Cycle '+cycle+' / navigation and training',async()=>{
+          await go(1);
+          for(let i=0;i<7;i++){const day=Days.day;click('dayPlus');check('Day advances',Days.day===(day+1)%7);await wait(180)}
+          for(let i=0;i<4;i++){const w=Days.current(),expected=(w.selected+1)%w.exercises.length;click('nextExercise');check('Exercise advances',Days.current().selected===expected);await wait(250)}
+          click('restPlus');click('restMinus');click('alarmToggle');click('alarmToggle');
+          click('openLog');await wait(700);check('Training receipt opens',$('receipt').open);if($('receipt').open)$('receipt').close();
+        });
+        await scene('Cycle '+cycle+' / rest countdown',async()=>{
+          Rest.prepare(15000);click('restToggle');check('Rest starts',Rest.running());
+          await wait(16000);check('Rest reaches zero',!Rest.running()&&Rest.left(Date.now())===0);
+          await wait(2000);click('restReset');check('Rest reset',Rest.left(Date.now())===Rest.preset);
+        });
+        await scene('Cycle '+cycle+' / repeated swipes',async()=>{for(let i=0;i<4;i++)await go(i%2)});
+      }
+    }catch(e){report.stopped=e.message;report.issues.push(e.message)}
+    finally{
+      uninstall();restore();advancedStop=null;trigger.textContent='DEBUG';
+      events.forEach(t=>window.removeEventListener(t,guard,true));
+      document.removeEventListener('visibilitychange',hide,true);window.removeEventListener('pagehide',pagehide,true);
+      lock?.release().catch(()=>{});
+    }
+    report.wall=Date.now()-report.at;
+    try{const inspection=await inspect();report.facts=inspection.facts;report.issues.push(...inspection.issues)}catch(e){report.issues.push('Inspection: '+e.message)}
+    keep(report);
+    const input=level();
+    begin('Automated test finished',el('p','',report.stopped||'All scheduled cycles finished.'),field('Battery % now',input),
+      cmd('Make report',()=>{const end=percent(input);if(end===null)return message('Enter battery percentage');report.end=end;keep(report);advancedPrint(report)},'main'),
+      cmd('Skip battery',()=>advancedPrint(report)));
+  }
+  function advancedPrint(r){
+    const lines=['TEMPO-82 ADVANCED TEST / optimization-v1','Browser: '+navigator.userAgent,
+      'Viewport: '+innerWidth+' x '+innerHeight+' DPR '+devicePixelRatio,'Duration: '+span(r.wall),
+      'Battery: '+r.start+'% -> '+(r.end??'not entered')+'%', 'Wake lock acquired: '+r.wakeLock,
+      'Checks: '+r.checks.filter(c=>c.ok).length+'/'+r.checks.length,
+      'Interrupted: '+(r.stopped||'no'),'GPU utilization and temperature: unavailable to browser',
+      'Heartbeat measures callback cadence, not presented GPU frames; idle heartbeat adds overhead.',
+      ...r.checks.filter(c=>!c.ok).map(c=>'FAIL: '+c.name),
+      ...r.scenes.map(s=>JSON.stringify(s)), 'Inspection: '+JSON.stringify(r.facts),'Issues: '+JSON.stringify(r.issues)];
+    const text=lines.join('\n'),view=el('pre','',text);
+    begin('Advanced debug report',cmd('Copy report',async()=>{try{await navigator.clipboard.writeText(text);message('Copied')}catch{const range=document.createRange();range.selectNodeContents(view);getSelection().removeAllRanges();getSelection().addRange(range);message('Select and copy report manually')}},'main'),view,cmd('Close',close));
+  }
+
   function open(){
+    if(advancedStop)return advancedStop();
     if(session)return finish();
     if(stopPart)return stopPart();
     if(dialog.open)return;
     const last=load(),choice=el('select');
     for(const name of Object.keys(trials))choice.append(new Option(name==='NONE'?'Nothing':name==='LCD SHADOWS'?'LCD shadows':tidy(name),name));
     const input=navigator.getBattery?null:level();
-    begin('Debug',cmd('Run test and make report',bench,'main'),
+    begin('Debug',cmd('Advanced automated test',advancedSetup,'main'),...(last.advanced?[cmd('Show last advanced test',()=>advancedPrint(last.advanced))]:[]),cmd('Run test and make report',bench,'main'),
       el('p','','Takes under a minute and runs by itself. Laps are kept. The rest timer resets. Touch the screen to stop it.'),
       ...(last.test?[cmd('Show last test',()=>print(last.test))]:[]),
       el('h2','','Hands-free battery test'),
