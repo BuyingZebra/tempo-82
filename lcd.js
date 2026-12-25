@@ -231,27 +231,30 @@ function surface(element,className){
     if(!rect.width||!parent)return;
     const css=getComputedStyle(element),dpr=window.devicePixelRatio||1;
     const local=element.clientWidth||parseFloat(css.width);
-    const pixel=rect.width/local*dpr;
+    const pixel=(parseFloat(getComputedStyle(element).getPropertyValue('--u'))||1)*dpr;
     const {wide,tall,extra}=form;
     const unit=Math.min(rect.width/wide,rect.height/tall)*dpr;
     // Line the picture up with whole screen pixels to keep its edges exact.
     const margin=Math.ceil(margins*pixel);
-    const left=Math.floor(rect.left*dpr)-margin,top=Math.floor(rect.top*dpr)-margin;
+    // Local card coordinates are stable while the viewport scrolls.
+    const rx=(rect.left-parent.left)*dpr,ry=(rect.top-parent.top)*dpr;
+    const left=Math.floor(rx)-margin,top=Math.floor(ry)-margin;
     const nextBox={unit,pixel,color:css.color,shadow:css.getPropertyValue('--projection').trim()!=='none',
-      x:rect.left*dpr+(rect.width*dpr-wide*unit)/2+extra*unit-left,
-      y:rect.top*dpr+(rect.height*dpr-tall*unit)/2-top};
-    const width=Math.ceil(rect.right*dpr)+margin-left,height=Math.ceil(rect.bottom*dpr)+margin-top;
+      x:rx+(rect.width*dpr-wide*unit)/2+extra*unit-left,
+      y:ry+(rect.height*dpr-tall*unit)/2-top};
+    const width=Math.ceil(rx+rect.width*dpr)+margin-left,height=Math.ceil(ry+rect.height*dpr)+margin-top;
     const key=JSON.stringify([width,height,nextBox.unit,nextBox.pixel,nextBox.color,nextBox.shadow,nextBox.x,nextBox.y]);
-    const transform=`matrix(${1/pixel},0,0,${1/pixel},${(left-parent.left*dpr)/pixel},${(top-parent.top*dpr)/pixel})`;
-    if(canvas.style.transform!==transform)canvas.style.transform=transform;
+    canvas.style.left=left/dpr+'px';
+    canvas.style.top=top/dpr+'px';
+    canvas.style.transform='none';
     if(forceLayer){canvas.style.display='none';void element.clientWidth;canvas.style.display='';}
     if(box&&key===rasterKey)return;
     box=nextBox;rasterKey=key;
     canvas.width=width;
     canvas.height=height;
     // Placed by transform alone, since browsers round left, top and size.
-    canvas.style.width=canvas.width+'px';
-    canvas.style.height=canvas.height+'px';
+    canvas.style.width=canvas.width/dpr+'px';
+    canvas.style.height=canvas.height/dpr+'px';
 
     groups=form.groups.map(parts=>{
       const cells=parts.map(part=>({area:areaOf(part.box),draw:part.draw,shown:-1}));
