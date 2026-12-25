@@ -12,7 +12,7 @@
 body{margin:0;background:#dfdbd3;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 main{position:fixed;inset:0;overflow:hidden;overflow:clip;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #stage{position:relative;width:100%;height:calc(100% - 36px)}
-.instrument{width:862px;height:1520px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s,.36));isolation:isolate}
+.instrument{width:862px;height:1520px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s,.36));isolation:isolate;backface-visibility:hidden}
 .instrument:before,.instrument:after{content:"";position:absolute;inset:-42px -38px -48px;border-radius:60px;pointer-events:none;z-index:-2}
 .instrument:before{background:linear-gradient(135deg,#fffefa,#f5f2ea 48%,#ebe7dd);
 box-shadow:inset 5px 8px 10px #fff,inset -6px -10px 13px #958d7852,
@@ -62,7 +62,7 @@ box-shadow:0 0 0 2px #171612,0 -3px 4px 5px #645e54,
 #scale{position:absolute;left:247px;top:47.3px;width:505px;height:55.4px}
 .time{position:absolute;display:block}
 /* Clock digits are painted from ready-made pictures, shadow included. */
-.digits{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;will-change:transform}
+.digits{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 #total{left:31px;top:146px;width:728px;height:175px}
 .labels{font:700 35px/1 var(--legends);letter-spacing:.05em;font-synthesis:none;white-space:nowrap}
 #splitNumber{display:block;box-sizing:content-box;padding:16.5px 13.375px;width:81.25px;height:75px;fill:currentColor}
