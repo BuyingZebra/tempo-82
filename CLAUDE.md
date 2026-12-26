@@ -33,7 +33,7 @@ will be redesigned.
 - Do not push to `main` or `gh-pages` without a yes. Both are live and are kept on
   the same commit.
 - Raise the number in `cacheName` in `sw.js` with every release, and list any new
-  file in `assets`. Phones pick up a release on the second open.
+  file in `assets`. The number is typed only there, the label at the bottom left reads it.
 
 ## Structure
 
@@ -77,7 +77,9 @@ On the screen:
 - `controls.js`, `Controls`: how keys move and when a press counts
 - `swipe.js`, `Swipe`: moving between the two cards. A finger on the LCD uses the phone's own scrolling, the tabs slide. Starts before they do
 - `stopwatch.js`, `Stopwatch`: the stopwatch screen and its four keys
-- `app.js`: opening, leaving, returning, the offline copy, the DEBUG key
+- `app.js`: opening, leaving, returning, the DEBUG key
+- `update.js`, `Update`: the offline copy, the version label, and when a new release may
+  take over: only before the app has been touched, with nothing running
 - `receipt.js`, `slip`: the paper and the lap record
 - `training.js`, `Training`: the training screen
 - `receipt-workout.js`: the workout receipt and routine editor, until the redesign
@@ -88,6 +90,18 @@ Loaded on request:
   main functions and replaces `Stopwatch.paint` during a battery test, so update it when
   those change.
 - `sw.js`: offline copy
+
+## The two cards
+
+`#deck` is the window, `#cardTrack` the strip inside it, twice as wide, with one card in
+each half. Every card has its own header, because each is a whole instrument.
+
+- Cards are built at their real size, in `rem`: 1rem is 100 units of the card, set by
+  `screen.js`. Never draw a card large and shrink it with a transform. iPhones cut
+  such a layer into tiles and leave the hidden ones undrawn, so the second card
+  arrived empty halfway through the slide.
+- A slide is worked out once, at the tap, and then runs without the app. Do no work
+  during it, or at its end. `inert` had both cards drawn again, so it is not used.
 
 ## The app's LCD is a replica
 

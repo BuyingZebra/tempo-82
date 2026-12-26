@@ -253,7 +253,6 @@ function surface(element,className){
     // Placed by transform alone, since browsers round left, top and size.
     canvas.style.width=canvas.width+'px';
     canvas.style.height=canvas.height+'px';
-
     groups=form.groups.map(parts=>{
       const cells=parts.map(part=>({area:areaOf(part.box),draw:part.draw,shown:-1}));
       return {cells,area:cells.map(cell=>cell.area).reduce(join),pictures:new Map()};

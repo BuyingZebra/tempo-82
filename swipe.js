@@ -5,7 +5,6 @@ const Swipe=(()=>{
 const deck=$('deck'),cards=[$('face'),$('trainer')],dots=[$('goChrono'),$('goTraining')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let page=0;
-$('buildVersion').textContent='V85';
 
 // The card out of sight takes no keyboard focus and is not read aloud. `inert` would do
 // the same, but it makes the browser draw both cards again.

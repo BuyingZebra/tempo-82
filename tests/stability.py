@@ -8,7 +8,7 @@ PASS means the app behaves as wanted.
 S1 was turned around on the owner's decision: closing the app resets the timers.
 S2 now changes the date while the app is away, as happens on a phone.
 """
-import functools, http.server, threading, pathlib, datetime
+import functools, http.server, threading, pathlib, datetime, re, shutil, tempfile
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -163,6 +163,26 @@ def rest(ctx):
     label = g.get_attribute('#restToggle', 'aria-label')
     return label == 'Stop rest', f'rest key after reload: {label}'
 
+def release(ctx):
+    with tempfile.TemporaryDirectory() as folder:
+        site = pathlib.Path(folder, 'site')
+        shutil.copytree(ROOT, site, ignore=shutil.ignore_patterns('.git', 'reference', 'tests'))
+        def publish(number):
+            file = site / 'sw.js'; file.write_text(re.sub(r"prefix \+ '\d+'", f"prefix + '{number}'", file.read_text()))
+        publish(901)
+        own = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(site)))
+        threading.Thread(target=own.serve_forever, daemon=True).start()
+        g = page_of(ctx); g.goto(f'http://127.0.0.1:{own.server_port}/'); seen = []
+        def look(): g.wait_for_timeout(2000); seen.append(g.evaluate("$('buildVersion').textContent"))
+        def back(): g.evaluate(HIDE, True); g.evaluate(HIDE, False); look()
+        look()
+        g.wait_for_timeout(1000); publish(902); back()                     # untouched: loads
+        g.click('#start'); g.wait_for_timeout(1000); publish(903); back()  # running: waits
+        g.click('#start'); look()                                          # just touched: waits
+        back()                                                             # left and returned: loads
+        kept = total(g); own.shutdown()
+        return seen == ['V901', 'V902', 'V902', 'V902', 'V903'] and kept > 2 and not g.faults, f'shown {seen}, stopwatch kept {kept:.2f} s {g.faults}'
+
 def normal(ctx):
     g = opened(ctx); g.click('#start'); g.wait_for_timeout(1000); g.click('#split'); g.wait_for_timeout(300); g.click('#split'); g.click('#start')
     a = total(g); g.evaluate(HIDE, True); g.evaluate(HIDE, False); g.click('#recall'); g.click('#reset')
@@ -173,6 +193,7 @@ def normal(ctx):
 with sync_playwright() as p:
     browser = launch(p)
     check('basic use has no errors', normal)
+    check('a new release loads by itself, but never while the app is in use', release)
     check('S1 closing the app resets the timers and keeps the receipt', relaunch)
     check('S2 an app left open for a week starts a fresh receipt', rollover)
     check('S3 a failed save never rewinds the stopwatch', stale)

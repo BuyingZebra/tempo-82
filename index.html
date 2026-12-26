@@ -46,6 +46,7 @@ for(const type of ['error','unhandledrejection'])window.addEventListener(type,ev
 <script defer blocking="render" src="receipt.js"></script>
 <script defer blocking="render" src="training.js"></script>
 <script defer blocking="render" src="receipt-workout.js"></script>
+<script defer blocking="render" src="update.js"></script>
 </head>
 <body>
 <main aria-label="TEMPO 82">
@@ -250,7 +251,7 @@ for(const type of ['error','unhandledrejection'])window.addEventListener(type,ev
  <button id="goChrono" aria-label="Stopwatch" title="Stopwatch (←)" aria-current="page"></button>
  <button id="goTraining" aria-label="Training" title="Training (→)"></button>
 </nav>
-<span id="buildVersion" aria-label="Installed build 85">V85</span>
+<span id="buildVersion"></span>
 <a id="lcdLink" href="reference/">LCD</a>
 <button id="debugButton" type="button">DEBUG</button>
 </main>

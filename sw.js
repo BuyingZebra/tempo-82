@@ -1,10 +1,10 @@
 'use strict';
-// Bump the version when shipping a change to the app shell.
+// The release number, shown at the bottom left. Raise it with every release, only here.
 const root = self.registration.scope;
 const prefix = 'tempo82:' + root + ':';
-const cacheName = prefix + '85';
+const cacheName = prefix + '86';
 const assets = [
-  './', 'shared.js', 'store.js', 'timer.js', 'laps.js', 'rest.js', 'plan.js', 'days.js', 'fade.js', 'lcd.js', 'screen.js', 'controls.js', 'swipe.js', 'stopwatch.js', 'app.js', 'receipt.js', 'training.js', 'receipt-workout.js',
+  './', 'shared.js', 'store.js', 'timer.js', 'laps.js', 'rest.js', 'plan.js', 'days.js', 'fade.js', 'lcd.js', 'screen.js', 'controls.js', 'swipe.js', 'stopwatch.js', 'app.js', 'update.js', 'receipt.js', 'training.js', 'receipt-workout.js',
   'debug.js', 'lcd-grain.png', 'texture.css', 'style.css', 'training.css', 'receipt.css', 'tempo-print.woff', 'page-mono.woff', 'saira-keys.woff', 'saira-legends.woff',
   'manifest.webmanifest', 'tempo-180.png', 'tempo-192.png', 'tempo-512.png'
 ].map(path => new URL(path, root).href);
@@ -36,11 +36,8 @@ self.addEventListener('fetch', event => {
   const key = url.href === new URL('index.html', root).href ? root : url.href;
   if (!assets.includes(key)) return;
   event.respondWith((async () => {
+    // Page and code always come from the same release. update.js brings in the next one.
     const cache = await caches.open(cacheName);
-    const response = await cache.match(key);
-    if(request.mode==='navigate'){
-      try{const fresh=await fetch(request,{cache:'no-store'});if(fresh.ok)return fresh}catch{}
-    }
-    return response || fetch(request);
+    return await cache.match(key) || fetch(request);
   })());
 });
