@@ -339,7 +339,7 @@ const debug=(()=>{
           await wait(16000);check('Rest reaches zero',!Rest.running()&&Rest.left(Date.now())===0);
           await wait(2000);click('restReset');check('Rest reset',Rest.left(Date.now())===Rest.preset);
         });
-        await scene('Cycle '+cycle+' / repeated swipes',async()=>{for(let i=0;i<4;i++)await go(i%2)});
+        await scene('Cycle '+cycle+' / repeated tab changes',async()=>{for(let i=0;i<4;i++)await go(i%2)});
       }
     }catch(e){if(e.message!=='Scheduled duration complete'){report.stopped=e.message;report.issues.push(e.message)}}
     finally{
@@ -386,7 +386,7 @@ body.iso-buttons .keys,body.iso-buttons .adjust{visibility:hidden}
   function setLayer(key,visible){document.body.classList.toggle('iso-'+key,!visible);if(visible)hidden.delete(key);else hidden.add(key)}
   function isolation(){
     const fields=layers.map(([key,name])=>{const input=el('input');input.type='checkbox';input.checked=!hidden.has(key);input.onchange=()=>setLayer(key,input.checked);return field(name,input)});
-    begin('Rendering isolation',el('p','','Toggle actual app components, then close and swipe. Layout and timer logic stay intact.'),...fields,
+    begin('Rendering isolation',el('p','','Toggle actual app components, then close and tap the bottom tabs. Layout and timer logic stay intact.'),...fields,
       cmd('Card only',()=>{layers.forEach(([key])=>setLayer(key,key==='card'));isolation()}),
       cmd('Show everything',()=>{layers.forEach(([key])=>setLayer(key,true));isolation()}),
       cmd('Close and test',close,'main'));
