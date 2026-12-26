@@ -5,9 +5,8 @@ const stage=$('stage');
 function fit(){
   const w=stage.clientWidth,h=stage.clientHeight;
   const scale=Math.min(w/988,h/1660,.565);
-  stage.style.setProperty('--s',scale);
-  // Use a whole CSS pixel for the page boundary, even at fractional zoom.
-  stage.style.setProperty('--track',Math.round(930*scale)+'px');
+  // 1rem is 100 units of the card. Only the cards use it.
+  document.documentElement.style.fontSize=100*scale+'px';
 }
 fit();
 const refit=()=>{fit();LCD.relayout()};

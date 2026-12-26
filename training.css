@@ -1,41 +1,44 @@
 main{overscroll-behavior-x:none}
 #deck{position:relative;width:100%;height:100%;overflow:hidden}
-/* Always ready to move. Otherwise the browser splits the cards into layers as a slide
-   begins and merges them as it ends, and the content pops. */
+/* The strip and each card are always ready to move. Otherwise the browser takes the cards
+   apart as a slide begins and joins them as it ends, and the content pops. */
 #cardTrack{width:200%;height:100%;display:flex;transition:transform .8s ease;will-change:transform}
-.tray{position:relative;width:50%;height:100%;flex-shrink:0;min-width:0}
-#cardTrack.snap{transition:none}
-@media(prefers-reduced-motion:reduce){#cardTrack{transition:none}}
+.tray{position:relative;width:50%;height:100%;flex-shrink:0;min-width:0;display:flex;align-items:center;justify-content:center;will-change:transform}
+#cardTrack.let-go{transition:transform .45s cubic-bezier(.22,.61,.36,1)}
+#cardTrack.held{transition:none}
+/* A finger on the LCD moves the cards, so the browser leaves it to swipe.js. */
+.glass{touch-action:pinch-zoom}
+@media(prefers-reduced-motion:reduce){#cardTrack,#cardTrack.let-go{transition:none}}
 #pages{display:flex;align-items:center;justify-content:center;height:36px}
 #pages button{width:60px;height:44px;background:none;outline-offset:-3px;border-radius:10px}
 #pages button:after{content:"";width:8px;height:8px;border-radius:50%;background:#b5aea1}
 #pages button:first-child:after{margin-left:28px}
 #pages button:last-child:after{margin-right:28px}
 #pages button[aria-current]:after{background:var(--red)}
-#trainer .status{top:141px;left:317px;right:auto}
-#weekday{position:relative;width:156px;height:48px}
+#trainer .status{top:1.41rem;left:3.17rem;right:auto}
+#weekday{position:relative;width:1.56rem;height:.48rem}
 .matrix{display:flex;align-items:center;filter:var(--projection)}
 .matrix svg{fill:currentColor;display:block;max-width:100%}
-#workoutName{position:absolute;top:15px;left:20px;width:750px;height:126px;padding:0;justify-content:center;
- background:none;color:inherit;letter-spacing:normal;text-indent:0;outline-offset:-3px}
-#nameWindow{width:666px}
+#workoutName{position:absolute;top:.15rem;left:.2rem;width:7.5rem;height:1.26rem;padding:0;justify-content:center;
+ background:none;color:inherit;letter-spacing:normal;text-indent:0;outline-offset:-.03rem}
+#nameWindow{width:6.66rem}
 #nameWindow svg{width:100%;overflow:visible}
 #workoutName[aria-disabled="true"]{cursor:default}
-.targets.labels{top:208.5px;font-size:33px;left:20px;right:20px;width:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.targets>div{display:flex;flex-direction:column;align-items:center;gap:15px;line-height:32px}
-.targets svg{display:block;fill:currentColor;height:113px;filter:var(--projection)}
-.adjust{position:absolute;top:928px;left:0;right:0;display:grid;gap:var(--gap);grid-template-columns:1fr 1fr;grid-template-rows:160px 112px 256px}
-.adjustGroup{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:36px 108px;column-gap:24px;row-gap:16px}
-.keyLabel{grid-column:span 2;display:flex;align-items:center;gap:20px;font:740 36px/1 var(--key-font);letter-spacing:.065em}
-.keyLabel:before,.keyLabel:after{content:"";height:2px;background:#726e66;flex:1}
+.targets.labels{top:2.085rem;font-size:.33rem;left:.2rem;right:.2rem;width:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.targets>div{display:flex;flex-direction:column;align-items:center;gap:.15rem;line-height:.32rem}
+.targets svg{display:block;fill:currentColor;height:1.13rem;filter:var(--projection)}
+.adjust{position:absolute;top:9.28rem;left:0;right:0;display:grid;gap:var(--gap);grid-template-columns:1fr 1fr;grid-template-rows:1.6rem 1.12rem 2.56rem}
+.adjustGroup{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:.36rem 1.08rem;column-gap:.24rem;row-gap:.16rem}
+.keyLabel{grid-column:span 2;display:flex;align-items:center;gap:.2rem;font:740 .36rem/1 var(--key-font);letter-spacing:.065em}
+.keyLabel:before,.keyLabel:after{content:"";height:.02rem;background:#726e66;flex:1}
 #record{background:none;letter-spacing:normal;text-indent:0;border-radius:0;outline-offset:0}
 
 .trainingRules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--lcd);fill:none}
 #trainer #restReadout{margin-left:auto}
-#alarmToggle{position:absolute;top:444px;left:175px;background:none;width:108px;height:108px;border-radius:12px;color:var(--lcd)}
-#alarmToggle::before{content:"";position:absolute;inset:-8px}
+#alarmToggle{position:absolute;top:4.44rem;left:1.75rem;background:none;width:1.08rem;height:1.08rem;border-radius:.12rem;color:var(--lcd)}
+#alarmToggle::before{content:"";position:absolute;inset:-.08rem}
 #alarmToggle[aria-pressed=false] #alarmIcon{opacity:var(--off)}
 @media(prefers-reduced-motion:reduce){
-  #alarmToggle.complete #alarmIcon{outline:4px solid var(--lcd);outline-offset:5px}
+  #alarmToggle.complete #alarmIcon{outline:.04rem solid var(--lcd);outline-offset:.05rem}
 }
 

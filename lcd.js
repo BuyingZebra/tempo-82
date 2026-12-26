@@ -101,7 +101,8 @@ const offMs=80;
 function solidBadge(node,minChars=5,options={}){
   const {width:fixedWidth,height=60,radius=5,left=18,textHeight=badgeTextHeight,blink=true}=options;
   node.replaceChildren();
-  const plate=svg('svg',node,{height,'aria-hidden':'true'});
+  const plate=svg('svg',node,{'aria-hidden':'true'});
+  plate.style.height=height/100+'rem';
   const blank=svg('rect',plate,{class:'blank',height,rx:radius});
   const shape=svg('path',plate,{class:'shape','fill-rule':'evenodd'});
   const dot=textHeight/7, pixel=dot*.94;
@@ -120,7 +121,7 @@ function solidBadge(node,minChars=5,options={}){
       }
     });
     plate.setAttribute('viewBox','0 0 '+width+' '+height);
-    plate.setAttribute('width',width);
+    plate.style.width=width/100+'rem';
     blank.setAttribute('width',width);
     shape.setAttribute('d',d);
     drawn=word;
@@ -230,8 +231,8 @@ function surface(element,className){
     const rect=element.getBoundingClientRect(),parent=canvas.offsetParent?.getBoundingClientRect();
     if(!rect.width||!parent)return;
     const css=getComputedStyle(element),dpr=window.devicePixelRatio||1;
-    const local=element.clientWidth||parseFloat(css.width);
-    const pixel=rect.width/local*dpr;
+    // Screen pixels in one unit of the card.
+    const pixel=parseFloat(getComputedStyle(document.documentElement).fontSize)/100*dpr;
     const {wide,tall,extra}=form;
     const unit=Math.min(rect.width/wide,rect.height/tall)*dpr;
     // Line the picture up with whole screen pixels to keep its edges exact.
@@ -242,7 +243,7 @@ function surface(element,className){
       y:rect.top*dpr+(rect.height*dpr-tall*unit)/2-top};
     const width=Math.ceil(rect.right*dpr)+margin-left,height=Math.ceil(rect.bottom*dpr)+margin-top;
     const key=JSON.stringify([width,height,nextBox.unit,nextBox.pixel,nextBox.color,nextBox.shadow,nextBox.x,nextBox.y]);
-    const transform=`matrix(${1/pixel},0,0,${1/pixel},${(left-parent.left*dpr)/pixel},${(top-parent.top*dpr)/pixel})`;
+    const transform=`matrix(${1/dpr},0,0,${1/dpr},${left/dpr-parent.left},${top/dpr-parent.top})`;
     if(canvas.style.transform!==transform)canvas.style.transform=transform;
     if(forceLayer){canvas.style.display='none';void element.clientWidth;canvas.style.display='';}
     if(box&&key===rasterKey)return;
@@ -496,7 +497,7 @@ function targetDisplay(node,capacity){
     const digits=whole.padStart(capacity,' ')+fraction;
     const width=custom?300:95*digits.length+4+(fraction?42:0);
     face.setAttribute('viewBox','0 0 '+width+' 180');
-    face.setAttribute('width',Math.min(224,width*113/180));
+    face.style.width=Math.min(224,width*113/180)/100+'rem';
     point.style.display=fraction?'':'none';
     const boundary=digits.length-fraction.length;
     point.setAttribute('cx',boundary*95+13);

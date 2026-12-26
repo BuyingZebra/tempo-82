@@ -5,109 +5,113 @@
 @font-face{font-family:Saira;src:url('saira-keys.woff') format('woff');font-weight:740;font-display:swap}
 @font-face{font-family:SairaLegends;src:url("saira-legends.woff") format("woff");font-weight:700;font-display:swap}
 .instrument{--legends:SairaLegends,Saira,"Helvetica Neue",Arial,sans-serif}
-:root{--key-font:Saira,"Helvetica Neue",Arial,sans-serif;--gap:32px;--radius:20px;--key-height:408px;--key-width:calc((100% - var(--gap))/2);--paper:#f2eee6;--ink:#2a2927;--charcoal:#363533;--rule:#c3bdb2;--muted:#615d56;--red:#cf4424;--lcd:#1f3140;--off:0;--projection:drop-shadow(2.81px 6.69px 1.42px rgb(0 64 101/.144)) drop-shadow(0 0 7.25px rgb(0 64 101/.032));
+:root{--key-font:Saira,"Helvetica Neue",Arial,sans-serif;--gap:.32rem;--radius:.2rem;--key-height:4.08rem;--key-width:calc((100% - var(--gap))/2);--paper:#f2eee6;--ink:#2a2927;--charcoal:#363533;--rule:#c3bdb2;--muted:#615d56;--red:#cf4424;--lcd:#1f3140;--off:0;--projection:drop-shadow(.0281rem .0669rem .0142rem rgb(0 64 101/.144)) drop-shadow(0 0 .0725rem rgb(0 64 101/.032));
  /* The crystal darkening and clearing, as in fade.js. */
  --darken:linear(0,0,0,.001,.002,.005,.013,.037,.134,.438,.705,.862,.937,.971,.985,.992,.996,.998,.999,.999,1);--clear:linear(0,.096,.179,.346,.589,.78,.892,.949,.977,.991,.998,1,1);--mono:PageMono,ui-monospace,monospace;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:#dfdbd3;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 main{position:fixed;inset:0;overflow:hidden;overflow:clip;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #stage{position:relative;width:100%;height:calc(100% - 36px)}
-.instrument{width:862px;height:1520px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s,.36));isolation:isolate;backface-visibility:hidden}
-.instrument:before,.instrument:after{content:"";position:absolute;inset:-42px -38px -48px;border-radius:60px;pointer-events:none;z-index:-2}
+/* The card is 862 x 1520 units, and 1rem is 100 of them (screen.js). Everything has its real
+   size on the screen. A larger card scaled down is cut into tiles by Safari, which leaves
+   out the ones off the screen, so the other card is missing as it slides in. */
+.instrument{width:8.62rem;height:15.2rem;position:relative;flex:none;isolation:isolate;font-size:.32rem}
+.instrument:before,.instrument:after{content:"";position:absolute;inset:-.42rem -.38rem -.48rem;border-radius:.6rem;pointer-events:none;z-index:-2}
 .instrument:before{background:linear-gradient(135deg,#fffefa,#f5f2ea 48%,#ebe7dd);
-box-shadow:inset 5px 8px 10px #fff,inset -6px -10px 13px #958d7852,
- inset 0 0 0 2px #c1bcb0,0 5px 2px #b7b0a6,3px 9px 8px #39261530,9px 22px 30px -9px #45260944}
-.instrument:after{z-index:-1;background:var(--grain);opacity:.085;mix-blend-mode:multiply}
-.instrument>header{height:112px;border-bottom:2px solid var(--rule)}
+box-shadow:inset .05rem .08rem .1rem #fff,inset -.06rem -.1rem .13rem #958d7852,
+ inset 0 0 0 .02rem #c1bcb0,0 .05rem .02rem #b7b0a6,.03rem .09rem .08rem #39261530,.09rem .22rem .3rem -.09rem #45260944}
+.instrument:after{z-index:-1;background:var(--grain);background-size:1.68rem;opacity:.085;mix-blend-mode:multiply}
+.instrument>header{height:1.12rem;border-bottom:.02rem solid var(--rule)}
 .instrument>header svg{display:block;width:100%;height:auto}
 /* The dark insert sits inside a narrow rebate in the ivory case. */
-.mount{position:absolute;top:144px;left:0;width:100%;height:752px;background:var(--charcoal);border-radius:32px;padding:64px 36px 0;
-box-shadow:0 0 0 2px #171612,0 -3px 4px 5px #645e54,
- 0 0 0 8px #c8c2b7,0 5px 4px 8px #fffffc}
+.mount{position:absolute;top:1.44rem;left:0;width:100%;height:7.52rem;background:var(--charcoal);border-radius:.32rem;padding:.64rem .36rem 0;
+box-shadow:0 0 0 .02rem #171612,0 -.03rem .04rem .05rem #645e54,
+ 0 0 0 .08rem #c8c2b7,0 .05rem .04rem .08rem #fffffc}
 .mount:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
  background:linear-gradient(119deg,#ffffff0c,#ffffff04 31%,transparent 33%,transparent 67%,#ffffff06);
- box-shadow:inset 2px 3px 3px #ffffff62,inset -3px -4px 6px #120f0b66,
- inset 5px 8px 13px #ffffff0e,inset -5px -9px 15px #120f0b22}
-.mount:before{content:"";position:absolute;inset:32px 16px 48px;border:6px solid #d1cbb8;border-radius:var(--radius)}
-.legends{position:absolute;inset:0 48px auto;display:flex;align-items:center;justify-content:space-between;height:66px;font:740 28px/1 var(--key-font);letter-spacing:.06em;color:#efba56}
-.legends>span{display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--charcoal)}
-.functions span{font-size:22px;letter-spacing:.06em;line-height:36px;padding:0 14px;color:#fcf8f1;background:#5d5c59;border-radius:5px}
-.runner{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:124px;height:76px;padding:4px 22px;background:var(--charcoal);color:#efba56}
+ box-shadow:inset .02rem .03rem .03rem #ffffff62,inset -.03rem -.04rem .06rem #120f0b66,
+ inset .05rem .08rem .13rem #ffffff0e,inset -.05rem -.09rem .15rem #120f0b22}
+.mount:before{content:"";position:absolute;inset:.32rem .16rem .48rem;border:.06rem solid #d1cbb8;border-radius:var(--radius)}
+.legends{position:absolute;inset:0 .48rem auto;display:flex;align-items:center;justify-content:space-between;height:.66rem;font:740 .28rem/1 var(--key-font);letter-spacing:.06em;color:#efba56}
+.legends>span{display:flex;align-items:center;gap:.1rem;padding:0 .16rem;background:var(--charcoal)}
+.functions span{font-size:.22rem;letter-spacing:.06em;line-height:.36rem;padding:0 .14rem;color:#fcf8f1;background:#5d5c59;border-radius:.05rem}
+.runner{position:absolute;left:50%;bottom:.1rem;transform:translateX(-50%);width:1.24rem;height:.76rem;padding:.04rem .22rem;background:var(--charcoal);color:#efba56}
 /* The reflector: grain, the frame's shadow from each side, and paper. All measured from the reference LCD. */
-.glass{outline:2px solid #171913;position:relative;z-index:1;width:790px;height:590px;color:var(--lcd);overflow:hidden;border-radius:10px;
- background:linear-gradient(#000000a5 .4px,#000000a1 3.8px,#0000009d 7.1px,#0000009a 10.4px,#0000008d 12.1px,#00000071 13.8px,#00000057 15.5px,#00000042 17.1px,#0000002f 18.8px,#0000001d 20.5px,#00000011 22.2px,#00000007 23.8px,#00000003 25.5px,#0000 50px),
- linear-gradient(90deg,#000000a4 .4px,#00000098 2.1px,#0000007d 3.8px,#00000060 5.4px,#00000045 7.1px,#0000002e 8.8px,#0000001d 10.4px,#00000010 12.1px,#00000007 13.8px,#00000004 17.1px,#0000 50px),
- linear-gradient(0deg,#0000000a .4px,#00000006 9px,#0000 45px),
- linear-gradient(270deg,#0000000a .4px,#00000006 9px,#0000 45px),
- url(lcd-grain.png) 0 0/287.27px #b9c1b2}
+.glass{outline:.02rem solid #171913;position:relative;z-index:1;width:7.9rem;height:5.9rem;color:var(--lcd);overflow:hidden;border-radius:.1rem;
+ background:linear-gradient(#000000a5 .004rem,#000000a1 .038rem,#0000009d .071rem,#0000009a .104rem,#0000008d .121rem,#00000071 .138rem,#00000057 .155rem,#00000042 .171rem,#0000002f .188rem,#0000001d .205rem,#00000011 .222rem,#00000007 .238rem,#00000003 .255rem,#0000 .5rem),
+ linear-gradient(90deg,#000000a4 .004rem,#00000098 .021rem,#0000007d .038rem,#00000060 .054rem,#00000045 .071rem,#0000002e .088rem,#0000001d .104rem,#00000010 .121rem,#00000007 .138rem,#00000004 .171rem,#0000 .5rem),
+ linear-gradient(0deg,#0000000a .004rem,#00000006 .09rem,#0000 .45rem),
+ linear-gradient(270deg,#0000000a .004rem,#00000006 .09rem,#0000 .45rem),
+ url(lcd-grain.png) 0 0/2.8727rem #b9c1b2}
 /* The rim's soft shadows sit on a separate element beneath the glass. On the
    glass itself they were blurred again with every change of a digit. */
-.rim{position:absolute;top:64px;left:36px;width:790px;height:590px;border-radius:10px;pointer-events:none;
- box-shadow:0 -3px 4px #11110eaa,0 4px 3px #ffffff38}
-.status{position:absolute;top:45px;left:38px;right:35px;display:flex;align-items:center;justify-content:space-between}
+.rim{position:absolute;top:.64rem;left:.36rem;width:7.9rem;height:5.9rem;border-radius:.1rem;pointer-events:none;
+ box-shadow:0 -.03rem .04rem #11110eaa,0 .04rem .03rem #ffffff38}
+.status{position:absolute;top:.45rem;left:.38rem;right:.35rem;display:flex;align-items:center;justify-content:space-between}
 /* Five cells occupy 145 units. Longer labels grow with the same margins. */
-.badge{display:block;flex:none;height:60px;filter:var(--projection)}
+.badge{display:block;flex:none;height:.6rem;filter:var(--projection)}
 .badge svg{display:block;fill:currentColor}
 /* Inactive electrodes cannot be seen, as on a real one. Switching takes the crystal's time. */
 .lit,.shape,.word{opacity:1;transition:opacity 200ms var(--darken)}
 .unlit,.off .shape,.word.out{opacity:0;transition:opacity 120ms var(--clear)}
 .off .blank{opacity:var(--off)}
 .plate,#alarmIcon,#splitNumber,.labels:not(.targets),.targets .word{filter:var(--projection)}
+#alarmIcon{width:.58rem;height:.52rem}
 .blank{opacity:0}
 .plate{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;fill:var(--lcd);pointer-events:none}
 .plate text{font-family:var(--legends);font-weight:700;fill:#000}
-#tag,#restCaption{display:flex;align-items:center;flex:none;position:relative;left:-18px;top:8px;width:280px;height:140px}
-#lapWindow{display:grid;place-items:center;width:108px;height:108px;margin-left:155px;position:relative}
+#tag,#restCaption{display:flex;align-items:center;flex:none;position:relative;left:-.18rem;top:.08rem;width:2.8rem;height:1.4rem}
+#lapWindow{display:grid;place-items:center;width:1.08rem;height:1.08rem;margin-left:1.55rem;position:relative}
 .ghost{opacity:var(--off)}
-#scale{position:absolute;left:247px;top:47.3px;width:505px;height:55.4px}
+#scale{position:absolute;left:2.47rem;top:.473rem;width:5.05rem;height:.554rem}
 .time{position:absolute;display:block}
 /* Clock digits are painted from ready-made pictures, shadow included. */
 .digits{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
-#total{left:31px;top:146px;width:728px;height:175px}
-.labels{font:700 35px/1 var(--legends);letter-spacing:.05em;font-synthesis:none;white-space:nowrap}
-#splitNumber{display:block;box-sizing:content-box;padding:16.5px 13.375px;width:81.25px;height:75px;fill:currentColor}
-.labels{position:absolute;top:345px;left:31px;width:728px}
+#total{left:.31rem;top:1.46rem;width:7.28rem;height:1.75rem}
+.labels{font:700 .35rem/1 var(--legends);letter-spacing:.05em;font-synthesis:none;white-space:nowrap}
+#splitNumber{display:block;box-sizing:content-box;padding:.165rem .13375rem;width:.8125rem;height:.75rem;fill:currentColor}
+.labels{position:absolute;top:3.45rem;left:.31rem;width:7.28rem}
 .labels span{position:absolute;transform:translateX(-50%)}
-.lower{position:absolute;top:420px;left:38px;right:38px;height:140px;display:flex;gap:20px;align-items:center;justify-content:space-between}
+.lower{position:absolute;top:4.2rem;left:.38rem;right:.38rem;height:1.4rem;display:flex;gap:.2rem;align-items:center;justify-content:space-between}
 #divider,.trainingRules{filter:var(--projection)}
 #divider{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#memory,#restReadout{position:static;width:418px;height:100px;min-width:0;flex-shrink:0}
+#memory,#restReadout{position:static;width:4.18rem;height:1rem;min-width:0;flex-shrink:0}
 /* Four keys share the same column tracks, spacing, typeface and corner radius. */
-.keys{position:absolute;inset:928px 0 0;display:grid;grid-template-columns:repeat(2,var(--key-width));grid-template-rows:152px var(--key-height);gap:var(--gap)}
-button{position:relative;margin:0;padding:0;color:inherit;border:0;border-radius:var(--radius);cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;outline-offset:7px;display:grid;place-items:center;transition:background-color 90ms;font:740 44px/1 var(--key-font);letter-spacing:.065em;text-indent:.065em}
-button:focus-visible{outline:5px solid #b63517}
+.keys{position:absolute;inset:9.28rem 0 0;display:grid;grid-template-columns:repeat(2,var(--key-width));grid-template-rows:1.52rem var(--key-height);gap:var(--gap)}
+button{position:relative;margin:0;padding:0;color:inherit;border:0;border-radius:var(--radius);cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;outline-offset:.07rem;display:grid;place-items:center;transition:background-color 90ms;font:740 .44rem/1 var(--key-font);letter-spacing:.065em;text-indent:.065em}
+button:focus-visible{outline:.05rem solid #b63517}
 /* Ivory keycaps use the same 862-unit scale as the LCD. */
 .keycap{background:none;text-indent:0;-webkit-touch-callout:none}
 .cap{pointer-events:none}
 #reset:disabled{--ink:var(--muted);cursor:default}
-.keycap{position:relative;--base:#e3ded3;--ink:#302e2c;--depth:13px;--radius:26px;--spec:.68;--travel:0.0px;color:var(--ink);border-radius:var(--radius);isolation:isolate}
-.big{--base:#383735;--ink:#faf5e9;--radius:36px;--depth:18px;--spec:.28}
+.keycap{position:relative;--base:#e3ded3;--ink:#302e2c;--depth:.13rem;--radius:.26rem;--spec:.68;--travel:0;color:var(--ink);border-radius:var(--radius);isolation:isolate}
+.big{--base:#383735;--ink:#faf5e9;--radius:.36rem;--depth:.18rem;--spec:.28}
 .hot{--base:#d3441e;--spec:.42}
-.adjustGroup .keycap{--depth:9px;--radius:21px}
-.keycap:before,.keycap:after{content:"";pointer-events:none;position:absolute;border-radius:inherit;inset:5.52px 4.48px 1.72px;background:#27180e38;box-shadow:1px 6px 6px #1b0d0055,8px 21px 19px -5px #3d21065c,14px 32px 32px -8px #3d210632;transition:opacity 76ms}
+.adjustGroup .keycap{--depth:.09rem;--radius:.21rem}
+.keycap:before,.keycap:after{content:"";pointer-events:none;position:absolute;border-radius:inherit;inset:.0552rem .0448rem .0172rem;background:#27180e38;box-shadow:.01rem .06rem .06rem #1b0d0055,.08rem .21rem .19rem -.05rem #3d21065c,.14rem .32rem .32rem -.08rem #3d210632;transition:opacity 76ms}
 /* Keep the sidewall and contact shadow beneath the cap even at full travel. */
-.keycap:before{top:calc(var(--depth) + 3px);}
-.keycap:after{inset:calc(var(--depth) + 2px) 2.8px .17px 3.88px;background:linear-gradient(90deg,#fff1,transparent 8%,#0001 94%,#0004),linear-gradient(#0002,#0004),var(--base);box-shadow:inset 0 -1.03px 2.15px #16090066,0 1.72px 2.15px #1e0e045c}
-.cap{position:absolute;inset:0.86px 3.97px var(--depth) 1.55px;z-index:1;display:grid;place-items:center;overflow:hidden;border-radius:inherit;transform:translateY(var(--travel));transition:transform 76ms cubic-bezier(.18,.76,.32,1);line-height:1.14;letter-spacing:.057em;font-size:41.81px;
+.keycap:before{top:calc(var(--depth) + .03rem);}
+.keycap:after{inset:calc(var(--depth) + .02rem) .028rem .0017rem .0388rem;background:linear-gradient(90deg,#fff1,transparent 8%,#0001 94%,#0004),linear-gradient(#0002,#0004),var(--base);box-shadow:inset 0 -.0103rem .0215rem #16090066,0 .0172rem .0215rem #1e0e045c}
+.cap{position:absolute;inset:.0086rem .0397rem var(--depth) .0155rem;z-index:1;display:grid;place-items:center;overflow:hidden;border-radius:inherit;transform:translateY(var(--travel));transition:transform 76ms cubic-bezier(.18,.76,.32,1);line-height:1.14;letter-spacing:.057em;font-size:.4181rem;
 background:radial-gradient(ellipse at 70% 94%,#fff2,transparent 71%),
  linear-gradient(140deg,#0000000f,transparent 60%),var(--base);
- box-shadow:inset 1px 2px 2px #fff8,
- inset 4px 7px 7px rgb(255 255 255 / var(--spec)),
- inset -4px -8px 9px #1a0b003a,inset 0 0 4px #0002,
- inset 8px 16px 32px #2717011c}
+ box-shadow:inset .01rem .02rem .02rem #fff8,
+ inset .04rem .07rem .07rem rgb(255 255 255 / var(--spec)),
+ inset -.04rem -.08rem .09rem #1a0b003a,inset 0 0 .04rem #0002,
+ inset .08rem .16rem .32rem #2717011c}
 .cap:before,.cap:after{content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit}
-.cap:before{background:var(--grain);background-size:275.84px;mix-blend-mode:overlay;opacity:.24}
-.cap:after{background:var(--grain);mix-blend-mode:multiply;opacity:.11}
-.cap>span:first-child{position:relative;text-shadow:0 0.86px 1.03px #ffffff48}
-.big .cap{font-size:55.6px;padding-bottom:78.44px}
-.big span{text-shadow:0 0.69px 1.38px #330b0038}
-.adjust .big .cap{padding-bottom:46.55px;font-size:49.82px}
-.adjustGroup .cap{font-size:58.62px}
+.cap:before{background:var(--grain);background-size:2.7584rem;mix-blend-mode:overlay;opacity:.24}
+.cap:after{background:var(--grain);background-size:1.68rem;mix-blend-mode:multiply;opacity:.11}
+.cap>span:first-child{position:relative;text-shadow:0 .0086rem .0103rem #ffffff48}
+.big .cap{font-size:.556rem;padding-bottom:.7844rem}
+.big span{text-shadow:0 .0069rem .0138rem #330b0038}
+.adjust .big .cap{padding-bottom:.4655rem;font-size:.4982rem}
+.adjustGroup .cap{font-size:.5862rem}
 .grip{position:absolute;bottom:14%;left:23%;right:23%;height:13%;display:flex;flex-direction:column;justify-content:space-between}
-.grip i{height:7.76px;border-radius:8.62px;background:var(--base);box-shadow:inset 1px 3px 3px #fff4,inset -2px -3px 2px #0003,0 3px 4px #0005}
+.grip i{height:.0776rem;border-radius:.0862rem;background:var(--base);box-shadow:inset .01rem .03rem .03rem #fff4,inset -.02rem -.03rem .02rem #0003,0 .03rem .04rem #0005}
 
 /* Move the pre-painted face immediately. Only the return eases. */
-.keycap:enabled:is(.down,.held) .cap{transform:translateY(calc(var(--depth) - 1.38px));transition:none}
+.keycap:enabled:is(.down,.held) .cap{transform:translateY(calc(var(--depth) - .0138rem));transition:none}
 .keycap:enabled:is(.down,.held):before{opacity:.32;transition:none}
 @media(prefers-reduced-motion:reduce){.cap,.keycap:before{transition:none}}
 #debugButton{position:absolute;right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) - 4px);min-width:64px;height:44px;background:none;color:var(--muted);font:700 12px/1 var(--mono);letter-spacing:0;text-indent:0;outline-offset:-3px}

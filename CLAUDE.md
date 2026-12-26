@@ -75,7 +75,7 @@ On the screen:
 - `fade.js`, `Fade`: how a segment darkens and clears, recorded from the reference LCD
 - `screen.js`: fits the instrument to the screen
 - `controls.js`, `Controls`: how keys move and when a press counts
-- `swipe.js`, `Swipe`: moving between the two screens. Starts before they do
+- `swipe.js`, `Swipe`: moving between the two cards, with the tabs or a finger on the LCD. Starts before they do
 - `stopwatch.js`, `Stopwatch`: the stopwatch screen and its four keys
 - `app.js`: opening, leaving, returning, the offline copy, the DEBUG key
 - `receipt.js`, `slip`: the paper and the lap record
