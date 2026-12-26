@@ -1,14 +1,16 @@
 main{overscroll-behavior-x:none}
-#deck{position:relative;width:100%;height:100%;overflow:hidden}
-/* The strip and each card are always ready to move. Otherwise the browser takes the cards
-   apart as a slide begins and joins them as it ends, and the content pops. */
-#cardTrack{width:200%;height:100%;display:flex;transition:transform .8s ease;will-change:transform}
-.tray{position:relative;width:50%;height:100%;flex-shrink:0;min-width:0;display:flex;align-items:center;justify-content:center;will-change:transform}
-#cardTrack.let-go{transition:transform .45s cubic-bezier(.22,.61,.36,1)}
-#cardTrack.held{transition:none}
-/* A finger on the LCD moves the cards, so the browser leaves it to swipe.js. */
-.glass{touch-action:pinch-zoom}
-@media(prefers-reduced-motion:reduce){#cardTrack,#cardTrack.let-go{transition:none}}
+/* Two pages side by side, scrolled by the phone itself. A finger scrolls them only from
+   the LCD, never from the keys. */
+#deck{position:relative;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+ overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pinch-zoom}
+#deck::-webkit-scrollbar{display:none}
+#cardTrack{width:200%;height:100%;display:flex;overflow:clip}
+.tray{width:50%;height:100%;flex:none;display:flex;align-items:center;justify-content:center;scroll-snap-align:start;scroll-snap-stop:always}
+/* Always ready to move. Otherwise the browser takes the cards apart as a slide begins and
+   joins them as it ends, and the content pops. */
+.instrument{will-change:transform}
+.glass button{touch-action:pan-x pinch-zoom}
+.instrument>header,.keys,.adjust,.keys button,.adjust button{touch-action:pinch-zoom}
 #pages{display:flex;align-items:center;justify-content:center;height:36px}
 #pages button{width:60px;height:44px;background:none;outline-offset:-3px;border-radius:10px}
 #pages button:after{content:"";width:8px;height:8px;border-radius:50%;background:#b5aea1}

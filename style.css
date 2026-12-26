@@ -65,8 +65,9 @@ box-shadow:0 0 0 .02rem #171612,0 -.03rem .04rem .05rem #645e54,
 .ghost{opacity:var(--off)}
 #scale{position:absolute;left:2.47rem;top:.473rem;width:5.05rem;height:.554rem}
 .time{position:absolute;display:block}
-/* Clock digits are painted from ready-made pictures, shadow included. */
-.digits{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+/* Clock digits are painted from ready-made pictures, shadow included. They lie on top, so
+   nothing else on the glass needs a layer of its own, with its shadow made again as it moves. */
+.digits{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;z-index:1}
 #total{left:.31rem;top:1.46rem;width:7.28rem;height:1.75rem}
 .labels{font:700 .35rem/1 var(--legends);letter-spacing:.05em;font-synthesis:none;white-space:nowrap}
 #splitNumber{display:block;box-sizing:content-box;padding:.165rem .13375rem;width:.8125rem;height:.75rem;fill:currentColor}
