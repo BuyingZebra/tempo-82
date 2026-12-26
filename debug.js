@@ -396,8 +396,6 @@ body.iso-buttons .keys,body.iso-buttons .adjust{visibility:hidden}
     if(dialog.open)return;
     advancedSetup();
     dialog.prepend(cmd('Rendering isolation',isolation));
-    const timings=Swipe.timings?.()||[];
-    if(timings.length)dialog.prepend(el("p","","Last tab changes, newest first. LCD update / tap to slide request / longest frame callback gap (ms). These are browser timings, not GPU measurements."),...timings.map(s=>el("div","",s.to+"  "+[s.wake,s.delay,s.gap].map(Math.round).join(" / "))));
     const last=load().advanced;
     if(last)dialog.append(cmd('Show previous report',()=>advancedPrint(last)));
   }
