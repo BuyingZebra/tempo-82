@@ -3,7 +3,7 @@ const Swipe=(()=>{
 const deck=$('deck'),panes=[$('face'),$('trainer')],dots=[$('goChrono'),$('goTraining')];
 const track=$('cardTrack');
 let page=0;
-$('buildVersion').textContent='V79 T';
+$('buildVersion').textContent='V80';
 
 // Both displays manage their own updates. Navigation moves only the parent.
 function selectPage(next,instant=false){
