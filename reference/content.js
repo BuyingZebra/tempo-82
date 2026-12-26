@@ -5,7 +5,6 @@ const Content=(()=>{
 const digit=['M9 6L16 0H70L77 6L60 22H26Z','M79 8L86 15V76L75 88L64 77V24Z','M75 92L86 104V165L79 172L64 156V103Z',
   'M9 174L26 158H60L77 174L70 180H16Z','M11 92L22 103V156L7 172L0 165V104Z','M7 8L22 24V77L11 88L0 76V15Z','M13 90L25 79H61L73 90L61 101H25Z'];
 const patterns=['1111110','0110000','1101101','1111001','0110011','1011011','1011111','1110000','1111111','1111011'];
-const letters={R:'1e11111e141211',U:'1111111111110e',N:'11191915131311'};
 const slant=-Math.tan(Math.PI/30);
 const list=[]; // {path, on(state)}
 const add=(path,on)=>list.push({path,on});
@@ -30,11 +29,9 @@ const digits=cs=>[Math.floor(cs/360000)%10,Math.floor(cs/60000)%6,Math.floor(cs/
 
 // RUN is a gap in its plate, so plate and word are one electrode. It blinks while time runs.
 function badge(left,top){
-  const word='RUN',plate=new Path2D(),columns=word.length*6-1;
+  const plate=new Path2D();
   plate.roundRect(left,top,181,60,12);
-  [...word].forEach((letter,cell)=>{for(let y=0;y<7;y++){const bits=parseInt(letters[letter].slice(y*2,y*2+2),16);
-    for(let x=0;x<5;x++)if(bits&(16>>x))plate.rect(left+(181-columns*5)/2+(cell*6+x)*5,top+12.5+y*5,4.7,4.7)}});
-  add(plate,s=>!s.running||s.time%100<50);
+  add(plate,s=>!s.running||s.time%100<50);list.at(-1).cut={text:'RUN',x:left,y:top+12,size:36,width:181};
 }
 function words(){ // drawn as text: {text, x, y, cut}
   return [['H',67.4],['MIN',218.2],['SEC',444.7]].map(([text,x])=>({text,x,y:345,size:35}));

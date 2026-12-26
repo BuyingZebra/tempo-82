@@ -107,6 +107,7 @@ each half. Every card has its own header, because each is a whole instrument.
 The reference LCD is the workbench where the look is made. The app plays it back and
 calculates no light or crystal. Change the look there first, then measure it again:
 
+- Labels use the modern lettering. Dots are only for the exercise name.
 - Colours, shadows and the frame's edge are fixed values in `style.css` (`--lcd`,
   `--projection`, `.glass`) and `lcd.js` (`shadows`), fitted to the reference picture.
 - `lcd-grain.png` is a tile of its grain.

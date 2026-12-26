@@ -99,25 +99,31 @@ function matrixLabel(node,capacity){
 // A solid plate with a word cut out of it, on or off as a whole. It is drawn like the
 // second marks, so that it can blink without the glass being repainted.
 function wordTag(node,word){
-  const width=181,height=60,radius=12,dot=5,columns=word.length*6-1;
+  const width=181,height=60,radius=12,spacing=1.8,font='700 36px SairaLegends';
   const plate=new Path2D();
   plate.roundRect(0,0,width,height,radius);
-  [...word].forEach((letter,cell)=>{
-    for(let y=0;y<7;y++){
-      const bits=parseInt(glyphs[letter].slice(y*2,y*2+2),16);
-      for(let x=0;x<5;x++)if(bits&(16>>x))
-        plate.rect((width-columns*dot)/2+(cell*6+x)*dot,(height-7*dot)/2+y*dot,dot*.94,dot*.94);
-    }
-  });
+  function draw(ink){
+    ink.fill(plate);
+    ink.globalCompositeOperation='destination-out';
+    ink.font=font;
+    const widths=[...word].map(letter=>ink.measureText(letter).width+spacing);
+    let x=(width-widths.reduce((a,b)=>a+b)+spacing)/2;
+    [...word].forEach((letter,i)=>{ink.fillText(letter,x,42.5);x+=widths[i]});
+    ink.globalCompositeOperation='source-over';
+  }
   const glass=surface(node,'digits marks');
-  glass.use({wide:width,tall:height,extra:0,shift:0,slant:0,
-    groups:[[{box:[0,0,width,height],draw(ink){ink.fill(plate,'evenodd')}}]]});
-  let shown;
+  let shown,ready=false;
   const tag={node,layout:glass.layout,write(on){
     if(on===shown)return;
     shown=on;
-    glass.settle([on]);
+    if(ready)glass.settle([on]);
   }};
+  // A canvas does not wait for a font by itself.
+  document.fonts.load(font,word).catch(()=>{}).then(()=>{
+    glass.use({wide:width,tall:height,extra:0,shift:0,slant:0,groups:[[{box:[0,0,width,height],draw}]]});
+    ready=true;
+    glass.settle([shown]);
+  });
   clocks.push(tag);
   return tag;
 }
@@ -438,7 +444,7 @@ function secondScale(node){
 const corner={width:280,height:140,size:36,x:77.5,y:82.5,spacing:1.8,
   path:'M0 0H280V128A12 12 0 0 1 268 140H12A12 12 0 0 1 0 128ZM167 16H251A12 12 0 0 1 263 28V112A12 12 0 0 1 251 124H167A12 12 0 0 1 155 112V28A12 12 0 0 1 167 16Z'};
 const small={width:156,height:48,size:29,x:78,y:34.1,spacing:1.5,
-  path:'M5 0H151A5 5 0 0 1 156 5V43A5 5 0 0 1 151 48H5A5 5 0 0 1 0 43V5A5 5 0 0 1 5 0Z'};
+  path:'M12 0H144A12 12 0 0 1 156 12V36A12 12 0 0 1 144 48H12A12 12 0 0 1 0 36V12A12 12 0 0 1 12 0Z'};
 let plates=0;
 function wordPlate(node,{width,height,path,size,x,y,spacing}){
   const id='cut'+plates++,sheet=svg('svg'),mask=svg('mask',sheet,{id});
