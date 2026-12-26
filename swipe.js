@@ -5,7 +5,7 @@ const Swipe=(()=>{
 const deck=$('deck'),cards=[$('face'),$('trainer')],dots=[$('goChrono'),$('goTraining')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let page=0,resting;
-$('buildVersion').textContent='V82';
+$('buildVersion').textContent='V83';
 
 function show(next){
   page=next;
@@ -31,7 +31,7 @@ function selectPage(next,instant=false){
   for(const card of cards){
     card.getAnimations().forEach(slide=>slide.cancel());
     if(!instant&&!reduced.matches&&seen!==target)
-      card.animate({transform:[`translateX(${target-seen}px)`,'none']},{duration:800,easing:'ease'});
+      card.animate({transform:[`translateX(${target-seen}px)`,'none']},{duration:800,easing:'cubic-bezier(.45,0,.2,1)'});
   }
   if(instant)rest();else restSoon(850);
 }
