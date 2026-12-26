@@ -30,8 +30,7 @@ will be redesigned.
   copy. Replaced receipts are purged at launch. Unreadable data is copied to
   `tempo82.damaged.*` before anything may replace it.
 - Work directly on `main`. No branches for ordinary changes, the app is small.
-- Do not push to `main` or `gh-pages` without a yes. Both are live and are kept on
-  the same commit.
+- Do not push to `main` without a yes. The site is built from it.
 - Raise the number in `cacheName` in `sw.js` with every release, and list any new
   file in `assets`. The number is typed only there, the label at the bottom left reads it.
 
