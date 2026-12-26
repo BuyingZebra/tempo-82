@@ -50,6 +50,7 @@ function electrode(node){
   }};
 }
 // A printed word is one shape. It clears, then the next word comes on.
+const offMs=80;
 function legendWord(node){
   let word,timer;
   node.classList.add('word');
@@ -95,65 +96,37 @@ function matrixLabel(node,capacity){
   }};
 }
 
-// A solid container is one shape per word, with the letters cut out of it.
-// Changing the word switches the shape off, then the next word's shape on.
-const offMs=80;
-function solidBadge(node,minChars=5,options={}){
-  const {width:fixedWidth,height=60,radius=5,left=18,textHeight=badgeTextHeight,blink=true}=options;
-  node.replaceChildren();
-  const plate=svg('svg',node,{'aria-hidden':'true'});
-  plate.style.height=height/100+'rem';
-  const blank=svg('rect',plate,{class:'blank',height,rx:radius});
-  const shape=svg('path',plate,{class:'shape','fill-rule':'evenodd'});
-  const dot=textHeight/7, pixel=dot*.94;
-  let word,drawn,timer;
-  function draw(){
-    const cells=Math.max(minChars,word.length)*6-1,width=fixedWidth??(cells*dot+2*left);
-    const start=Math.floor((cells-(word.length*6-1))/2);
-    const r=radius,w=width,h=height;
-    let d=`M${r} 0H${w-r}a${r} ${r} 0 0 1 ${r} ${r}V${h-r}a${r} ${r} 0 0 1 -${r} ${r}H${r}a${r} ${r} 0 0 1 -${r} -${r}V${r}a${r} ${r} 0 0 1 ${r} -${r}z`;
-    [...word].forEach((letter,cell)=>{
-      const mask=glyphs[letter]||'';
-      for(let y=0;y<mask.length/2;y++){
-        const bits=parseInt(mask.slice(y*2,y*2+2),16);
-        for(let x=0;x<5;x++)if(bits&(16>>x))
-          d+=`M${left+(start+cell*6+x)*dot} ${(height-textHeight)/2+y*dot}h${pixel}v${pixel}h-${pixel}z`;
-      }
-    });
-    plate.setAttribute('viewBox','0 0 '+width+' '+height);
-    plate.style.width=width/100+'rem';
-    blank.setAttribute('width',width);
-    shape.setAttribute('d',d);
-    drawn=word;
-  }
-  function update(){
-    const on=!timer;
-    if(on&&drawn!==word)draw();
-    node.classList.toggle('off',!on);
-  }
-  return {node,write(next,spoken=next){
-    if(next===word)return;
-    const first=word===undefined;
-    word=next;
-    clearTimeout(timer);
-    timer=first||!blink||stillLCD.matches?0:setTimeout(()=>{timer=0;update()},offMs);
-    update();
-    node.setAttribute('aria-label',spoken);
+// A solid plate with a word cut out of it, on or off as a whole. It is drawn like the
+// second marks, so that it can blink without the glass being repainted.
+function wordTag(node,word){
+  const width=181,height=60,radius=12,dot=5,columns=word.length*6-1;
+  const plate=new Path2D();
+  plate.roundRect(0,0,width,height,radius);
+  [...word].forEach((letter,cell)=>{
+    for(let y=0;y<7;y++){
+      const bits=parseInt(glyphs[letter].slice(y*2,y*2+2),16);
+      for(let x=0;x<5;x++)if(bits&(16>>x))
+        plate.rect((width-columns*dot)/2+(cell*6+x)*dot,(height-7*dot)/2+y*dot,dot*.94,dot*.94);
+    }
+  });
+  const glass=surface(node,'digits marks');
+  glass.use({wide:width,tall:height,extra:0,shift:0,slant:0,
+    groups:[[{box:[0,0,width,height],draw(ink){ink.fill(plate,'evenodd')}}]]});
+  let shown;
+  const tag={node,layout:glass.layout,write(on){
+    if(on===shown)return;
+    shown=on;
+    glass.settle([on]);
   }};
+  clocks.push(tag);
+  return tag;
 }
 
-const badgeTextHeight=35;
 function splitBadge(node,counter){
   const group=svg('g',counter,{transform:'translate(20 0) skewX(-6)'});
   const cells=[];
-  let previous,animation;
-  function blink(){
-    animation?.cancel();
-    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    animation=counter.animate([{opacity:1,easing:'step-end'},{offset:.5,opacity:0,easing:'step-end'},{opacity:1}],
-      {duration:500,iterations:3});
-  }
-  return {node,counter,blink,write(number){
+  let previous;
+  return {node,counter,write(number){
     if(previous===number)return;
     // Keep the lap window fixed even when the count passes 99.
     if(number.length!==previous?.length){
@@ -519,7 +492,7 @@ return {
   clock:timeDisplay,        // h:mm:ss.cc
   target:targetDisplay,     // a number with its unit
   label:matrixLabel,        // two lines of dots
-  badge:solidBadge,         // a word cut out of a solid shape
+  tag:wordTag,              // a word cut out of a solid shape, on or off
   lapWindow:splitBadge,
   corner:node=>wordPlate(node,corner),  // a word cut out of a dark plate
   tab:node=>wordPlate(node,small),

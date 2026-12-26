@@ -3,7 +3,7 @@
 const Stopwatch=(()=>{
 // Fixed legends and divider are each a single shaped element on the glass.
 const face={
-  mode:LCD.badge($('mode')),
+  run:LCD.tag($('run'),'RUN'),
   splitLabel:LCD.lapWindow($('tag'),$('splitNumber')),
   total:LCD.clock($('total'),[$('hoursUnit'),$('minutesUnit'),$('secondsUnit')]),
   interval:LCD.clock($('memory')),
@@ -26,15 +26,12 @@ const keys={
       Timer.stop(now);
       return 'Stopped at '+format(Timer.hundredths(now));
     }
-    // The first lap begins with a fresh start, not with a resume.
-    if(!Timer.hasTime()&&!Laps.count())face.splitLabel.blink();
     Timer.start(now);
     return 'Running';
   },
   split(now){
     if(Laps.held){
       Laps.release();
-      face.splitLabel.blink();
       return 'Current lap '+(Laps.count()+1);
     }
     const index=Laps.mark(Timer.hundredths(now));
@@ -62,6 +59,8 @@ return {
     const cs=Timer.hundredths(now);
     const counting=Timer.running?1:0;
     face.total.write(cs,counting);
+    // Blinks in step with the seconds while the timer runs, and stays on when it does not.
+    face.run.write(!Timer.running||cs%100<50);
     // Positions 0–59 include the current second. Every minute starts on mark 0.
     const seconds=Math.floor(cs/100);
     face.scale.write(seconds%60);
@@ -82,8 +81,6 @@ return {
     const {running}=Timer,{held}=Laps,selected=Laps.shown();
     const active=Timer.hasTime()||Laps.count()>0;
     const number=selected>=0?selected+1:active?Laps.count()+1:0;
-    // Name the action the key offers next.
-    face.mode.write(running?'STOP':'START');
     face.splitLabel.write(pad(number));
     $('split').setAttribute('aria-label',held?'Release':'Lap');
     $('split').title=held?'Show the current lap':'Record and hold the lap';

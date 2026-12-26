@@ -5,7 +5,7 @@ const Content=(()=>{
 const digit=['M9 6L16 0H70L77 6L60 22H26Z','M79 8L86 15V76L75 88L64 77V24Z','M75 92L86 104V165L79 172L64 156V103Z',
   'M9 174L26 158H60L77 174L70 180H16Z','M11 92L22 103V156L7 172L0 165V104Z','M7 8L22 24V77L11 88L0 76V15Z','M13 90L25 79H61L73 90L61 101H25Z'];
 const patterns=['1111110','0110000','1101101','1111001','0110011','1011011','1011111','1110000','1111111','1111011'];
-const letters={S:'0f10100e01011e',T:'1f040404040404',A:'0e11111f111111',R:'1e11111e141211',O:'0e11111111110e',P:'1e11111e101010'};
+const letters={R:'1e11111e141211',U:'1111111111110e',N:'11191915131311'};
 const slant=-Math.tan(Math.PI/30);
 const list=[]; // {path, on(state)}
 const add=(path,on)=>list.push({path,on});
@@ -28,26 +28,13 @@ function clock(left,top,width,height,read){
 const digits=cs=>[Math.floor(cs/360000)%10,Math.floor(cs/60000)%6,Math.floor(cs/6000)%10,Math.floor(cs/1000)%6,
   Math.floor(cs/100)%10,Math.floor(cs/10)%10,cs%10];
 
-// START and STOP share one plate. Dots used by one word only have their own electrode.
+// RUN is a gap in its plate, so plate and word are one electrode. It blinks while time runs.
 function badge(left,top){
-  const cells=word=>{
-    const set=new Set(),start=Math.floor((29-(word.length*6-1))/2);
-    [...word].forEach((letter,cell)=>{for(let y=0;y<7;y++){const bits=parseInt(letters[letter].slice(y*2,y*2+2),16);
-      for(let x=0;x<5;x++)if(bits&(16>>x))set.add((start+cell*6+x)+','+y)}});
-    return set;
-  };
-  const start=cells('START'),stop=cells('STOP'),plate=new Path2D(),onlyStart=new Path2D(),onlyStop=new Path2D();
-  plate.roundRect(left,top,181,60,5);
-  for(const at of new Set([...start,...stop])){
-    const [x,y]=at.split(',').map(Number),box=[left+18+x*5,top+12.5+y*5,4.7,4.7];
-    plate.rect(...box);
-    if(!stop.has(at))onlyStart.rect(...box);
-    if(!start.has(at))onlyStop.rect(...box);
-  }
-  add(plate,always);
-  // A letter is a gap in the plate, so its dots are off while the word shows.
-  add(onlyStart,s=>s.running);
-  add(onlyStop,s=>!s.running);
+  const word='RUN',plate=new Path2D(),columns=word.length*6-1;
+  plate.roundRect(left,top,181,60,12);
+  [...word].forEach((letter,cell)=>{for(let y=0;y<7;y++){const bits=parseInt(letters[letter].slice(y*2,y*2+2),16);
+    for(let x=0;x<5;x++)if(bits&(16>>x))plate.rect(left+(181-columns*5)/2+(cell*6+x)*5,top+12.5+y*5,4.7,4.7)}});
+  add(plate,s=>!s.running||s.time%100<50);
 }
 function words(){ // drawn as text: {text, x, y, cut}
   return [['H',67.4],['MIN',218.2],['SEC',444.7]].map(([text,x])=>({text,x,y:345,size:35}));
