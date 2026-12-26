@@ -17,7 +17,7 @@ function mark(next){
   dots.forEach((d,i)=>i===page?d.setAttribute('aria-current','page'):d.removeAttribute('aria-current'));
 }
 deck.classList.add('direct');
-$('buildVersion').textContent='V76 T';
+$('buildVersion').textContent='V77 T';
 paint(0);
 finish();
 function slide(next,instant){
@@ -27,8 +27,9 @@ function slide(next,instant){
   tell(next,'wake');
   const start=performance.now(),from=position;
   function tick(now){
-    const t=instant||reduced.matches||from===next?1:Math.min(1,Math.max(0,(now-start)/360));
-    paint(from+(next-from)*(1-(1-t)**2));
+    const t=instant||reduced.matches||from===next?1:Math.min(1,Math.max(0,(now-start)/480));
+    const eased=t*t*(3-2*t);
+    paint(from+(next-from)*eased);
     if(t<1)frame=requestAnimationFrame(tick);
     else {mark(next);finish()}
   }
