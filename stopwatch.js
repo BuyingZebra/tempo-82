@@ -75,9 +75,8 @@ return {
   },
   repaint(){
     frame=0;
-    if(!Swipe.shows(0))return;
     this.paint();
-    if(Timer.running&&!document.hidden&&Swipe.shows(0)&&!$('receipt').open)frame=requestAnimationFrame(()=>this.repaint());
+    if(Timer.running&&!document.hidden&&!$('receipt').open)frame=requestAnimationFrame(()=>this.repaint());
   },
   refresh(){
     const {running}=Timer,{held}=Laps,selected=Laps.shown();
@@ -131,20 +130,14 @@ return {
     Laps.comeBack(wall);
     return gone;
   },
-  isAwake:()=>frame!==0
 };
 })();
 Laps.onReturn=()=>{
   Stopwatch.refresh();
   Stopwatch.save();
 };
-Swipe.join(0,{
-  wake(){if(!Stopwatch.isAwake())Stopwatch.repaint()},
-  prepare(){if(Timer.running)Stopwatch.paint()},
-  settle(){if(Swipe.page()===0)Stopwatch.refresh()}
-});
 Controls.onTap(document.querySelectorAll('#face .keys button'),(id,now)=>Stopwatch.press(id,now));
 Controls.onKeyboard({Space:'start',KeyS:'split',KeyL:'split',KeyR:'recall',KeyC:'reset'},
   ()=>!$('receipt').open&&Swipe.page()===0,(id,now)=>Stopwatch.press(id,now));
 // Elapsed time keeps advancing without repainting the blurred LCD at 60 Hz.
-$('receipt').addEventListener('close',()=>{if(Swipe.page()===0)Stopwatch.refresh()});
+$('receipt').addEventListener('close',()=>{Stopwatch.refresh()});

@@ -3,7 +3,7 @@
 // handles their keys.
 const Training=(()=>{
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const inView=()=>Swipe.page()===1&&!document.hidden&&!$('receipt').open;
+const appVisible=()=>!document.hidden&&!$('receipt').open;
 const notice=text=>{$('trainingNotice').textContent=text};
 // The rest display shares the lap display's exact cells, marks and viewBox.
 const restFace=$('restReadout');
@@ -51,7 +51,7 @@ function showTitle(){
   function draw(){
     clearTimeout(nameStep);
     panel.title.write(lines.slice(offset,offset+2));
-    if(overflow&&!reduceMotion.matches&&inView())
+    if(overflow&&!reduceMotion.matches&&appVisible())
       nameStep=setTimeout(advance,2500);
   }
   function advance(){
@@ -79,7 +79,7 @@ function syncAlarm(){
   alarmBlink=null;
   const active=atZero&&alarmToggle.getAttribute('aria-pressed')==='true';
   alarmToggle.classList.toggle('complete',active);
-  if(!active||reduceMotion.matches||!inView())return;
+  if(!active||reduceMotion.matches||!appVisible())return;
   alarmBlink=$('alarmIcon').animate([
     {opacity:1,easing:'step-end'},{offset:.5,opacity:parseFloat(getComputedStyle(alarmToggle).getPropertyValue("--off")),easing:'step-end'},{opacity:1}
   ],{duration:1000,iterations:Infinity});
@@ -106,7 +106,7 @@ function showRest(){
   }
   const action=counting?'Stop rest':'Start rest';
   if(restToggle.getAttribute('aria-label')!==action)restToggle.setAttribute('aria-label',action);
-  if(counting&&Swipe.shows(1)&&!document.hidden&&!$('receipt').open)wake=requestAnimationFrame(showRest);
+  if(counting&&!document.hidden&&!$('receipt').open)wake=requestAnimationFrame(showRest);
 }
 // A page reload keeps a running rest and its day. Closing the app does not.
 function storeRest(){
@@ -180,7 +180,6 @@ window.addEventListener('tempo:reopen',()=>{
   Days.open();
   showDay(true);
 });
-Swipe.join(1,{wake:showRest,prepare(){if(Rest.running())showRest()},settle:sync});
 return {
   pauseTitle(){clearTimeout(nameStep)}
 };
