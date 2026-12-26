@@ -4,22 +4,19 @@
 const Swipe=(()=>{
 const deck=$('deck'),cards=[$('face'),$('trainer')],dots=[$('goChrono'),$('goTraining')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let page=0,resting;
-$('buildVersion').textContent='V84';
+let page=0;
+$('buildVersion').textContent='V85';
 
+// The card out of sight takes no keyboard focus and is not read aloud. `inert` would do
+// the same, but it makes the browser draw both cards again.
 function show(next){
   page=next;
   dots.forEach((dot,i)=>i===page?dot.setAttribute('aria-current','page'):dot.removeAttribute('aria-current'));
-}
-// Only the shown card can be used. Waits until the cards are still, since this touches
-// everything on them.
-function rest(){
-  clearTimeout(resting);
-  cards.forEach((card,i)=>card.inert=i!==page);
-}
-function restSoon(ms){
-  clearTimeout(resting);
-  resting=setTimeout(rest,ms);
+  cards.forEach((card,i)=>{
+    if(i!==page&&card.contains(document.activeElement))document.activeElement.blur();
+    card.setAttribute('aria-hidden',i!==page);
+    for(const button of card.querySelectorAll('button'))button.tabIndex=i===page&&button.ariaDisabled!=='true'?0:-1;
+  });
 }
 const offset=()=>new DOMMatrix(getComputedStyle(cards[0]).transform).e;
 // Where the cards are in their slide, in px from their place, and how fast, in px per ms.
@@ -59,12 +56,11 @@ function selectPage(next,instant=false){
     card.getAnimations().forEach(old=>old.cancel());
     if(slide)card.animate(...slide);
   }
-  if(instant)rest();else restSoon(900);
 }
+show(0);
 deck.addEventListener('scroll',()=>{
   const next=+(deck.scrollLeft>deck.clientWidth/2);
   if(next!==page)show(next);
-  restSoon(cards[0].getAnimations().length?900:200);
 },{passive:true});
 dots.forEach((dot,i)=>dot.onclick=()=>{if(i!==page||deck.scrollLeft!==i*deck.clientWidth)selectPage(i)});
 window.addEventListener('keydown',e=>{
