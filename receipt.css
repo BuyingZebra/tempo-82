@@ -59,7 +59,7 @@
 #receipt:has(.thermal){width:min(80vw,calc(100vw - 72px),390px);--cut:calc(100dvh - max(14dvh,96px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));background:#faf9f7;color:#343334;--ink:#383738}
 #receipt:has(.thermal)::backdrop{background:rgba(32,26,18,.28);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
 #paper:has(.thermal){
- position:relative;isolation:isolate;padding:1.42em 6% .1em;
+ position:relative;isolation:isolate;padding:1.42em 6%;
  font:400 clamp(13px,3.85vw,19px)/1.02 Thermal,monospace;
  text-transform:none;letter-spacing:.005em;
  background:linear-gradient(100deg,#29212805,transparent 46%,#29212803)
@@ -69,17 +69,17 @@
 #paper .thermal svg{display:block;margin:0 auto;width:67%;height:auto}
 #paper .thermal+h2{background:var(--ink);color:#faf9f7;margin:.85em 0 .3em;
  padding:.16em .2em;letter-spacing:.11em;font-weight:bold;text-transform:uppercase}
-#paper .thermal~.row{padding:0 .16em;letter-spacing:.02em}
-#paper .thermal~.row+.row{margin-bottom:.62em}
+#paper .thermal~.row{justify-content:center;padding:0 .16em;letter-spacing:.02em}
+#paper .thermal~.row+.row{margin-bottom:.85em}
 #paper .thermal~.entry{margin:0 0 0 -.55em;grid-template-columns:2.25em minmax(0,1fr)}
 #paper .thermal~.entry .mark{display:grid;place-items:center;padding:0;position:relative}
-#paper .thermal~.entry .mark::before{content:'';width:.95em;height:.95em;box-sizing:border-box;border:.105em solid var(--ink);border-radius:.09em}
+#paper .thermal~.entry .mark::before{content:'';width:.95em;height:.95em;box-sizing:border-box;border:.105em solid var(--ink);border-radius:0}
 #paper .mark.done::before{background:var(--ink)}
 #paper .mark.done::after{content:'';position:absolute;width:.46em;height:.23em;border:solid white;border-width:0 0 .12em .12em;transform:translateY(-.05em) rotate(-45deg)}
 #paper .thermal~.entry .pick{padding:.21em 0;gap:0 .25em;align-content:center;letter-spacing:.005em;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr) auto}
 #paper .pick .amt{justify-self:end}
 #paper .pick .dose{padding-left:.38em}
-#paper .sharePreview{text-align:center;font-size:.83em;line-height:1.3;margin:1.5em 0 1.3em}
+#paper .sharePreview{text-align:center;font-size:.83em;line-height:1.3;margin:1.5em 0 0}
 #paper .sharePreview canvas{display:block;width:29%;margin:0 auto .85em;image-rendering:pixelated}
 #paper .sharePreview strong{display:block;font-size:1.08em;margin-bottom:.2em}
 #paper .sharePreview small{display:block;margin-top:.5em}

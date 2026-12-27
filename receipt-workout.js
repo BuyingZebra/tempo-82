@@ -1,13 +1,13 @@
 'use strict';
 // Read-only snapshot of the selected day.
 (()=>{
-const {dialog,paper,el,group,txt,pair,close,begin,message,dateLabel}=slip;
+const {dialog,paper,el,group,txt,close,begin,message,dateLabel}=slip;
 const storageFull='Storage full. Changes are temporary.';
 Store.onFail=()=>{
   if(dialog.open)message(storageFull);
   else alert('Unable to save on this device. Changes are temporary.');
 };
-function printHeader({date}){
+function printHeader({date,day}){
   const logo=document.querySelector('#face header svg').cloneNode(true);
   logo.setAttribute('viewBox','83 265 1450 188');
   logo.querySelector('rect:last-child').remove();
@@ -21,8 +21,8 @@ function printHeader({date}){
   const thursday=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));
   thursday.setUTCDate(thursday.getUTCDate()+4-(thursday.getUTCDay()||7));
   const week=1+Math.floor((thursday-Date.UTC(thursday.getUTCFullYear(),0,1))/604800000);
-  // The log has no session timestamp.
-  paper.querySelector('.rule').replaceWith(pair('WEEK '+pad(week),'START --:--'));
+  paper.querySelector('.row').replaceChildren(txt(day+', '+dateLabel(date).slice(0,-2)+date.getFullYear()));
+  paper.querySelector('.rule').replaceWith(group('row',txt('WEEK '+pad(week))));
 }
 function printExercise(pick,ex){
   const speed=ex.title.match(/ ([\d.-]+) MPH$/i);
@@ -60,7 +60,7 @@ $('openLog').onclick=event=>{
   if(event.detail>0)event.currentTarget.blur();
   Days.refresh();
   const workout=Days.current();
-  begin(workout.name,workout.day,dateLabel(workout.date).slice(0,-2)+workout.date.getFullYear());
+  begin(workout.name,'','');
   printHeader(workout);
   for(const ex of workout.exercises){
     const mark=el('span',ex.done?'mark done':'mark');
