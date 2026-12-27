@@ -2,7 +2,7 @@
 // The release number, shown at the bottom left. Raise it with every release, only here.
 const root = self.registration.scope;
 const prefix = 'tempo82:' + root + ':';
-const cacheName = prefix + '88';
+const cacheName = prefix + '89';
 const assets = [
   './', 'shared.js', 'store.js', 'timer.js', 'laps.js', 'rest.js', 'plan.js', 'days.js', 'fade.js', 'lcd.js', 'screen.js', 'controls.js', 'swipe.js', 'stopwatch.js', 'app.js', 'update.js', 'receipt.js', 'training.js', 'receipt-workout.js',
   'debug.js', 'lcd-grain.png', 'texture.css', 'style.css', 'training.css', 'receipt.css', 'tempo-print.woff', 'page-mono.woff', 'saira-keys.woff', 'saira-legends.woff',
