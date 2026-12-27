@@ -81,6 +81,6 @@
 #paper .pick .dose{padding-left:.38em}
 #paper .sharePreview{text-align:center;font-size:.83em;line-height:1.3;margin:1.5em 0 0}
 #paper .sharePreview canvas{display:block;width:29%;margin:0 auto .85em;image-rendering:pixelated}
-#paper .sharePreview strong{display:block;font-size:1.08em;margin-bottom:.2em}
+#paper .sharePreview strong{display:block;font-size:1.08em;margin-bottom:.75em}
 #paper .sharePreview small{display:block;margin-top:.5em}
 #paper .thermal~.entry .mark::before{border-width:max(1.5px,.11em)}

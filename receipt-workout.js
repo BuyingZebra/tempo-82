@@ -51,7 +51,7 @@ function printFooter(){
       if(d===3||d<2)ink.fillRect(x,y,1,1);
     }else if((x*31+y*17+x*y*7+x*x)%23<11)ink.fillRect(x,y,1,1);
   }
-  return group('sharePreview',stamp,el('strong','','Scan to copy this workout'),
+  return group('sharePreview',el('strong','','Scan to copy this workout'),stamp,
     el('p','','Includes exercises, sets, reps, weights, distances, durations and rest times.'),
     el('p','','Your copy starts with all boxes unchecked.'),el('small','','Sharing preview only'));
 }
