@@ -86,7 +86,7 @@
 #paper .runnerLine{display:flex;align-items:center;justify-content:center;gap:1.5em;margin:.38em 0}
 #paper .runnerLine::before,#paper .runnerLine::after{content:'';width:30%;border-top:2px solid}
 #paper .receiptRunner{width:2.4em;height:2.4em}
-#paper .sharePreview{display:grid;grid-template-columns:24% 1fr;gap:10%;margin:1em -5.55% 0;padding:1em 8% 0;border-top:1px dashed}
+#paper .sharePreview{display:grid;grid-template-columns:24% 1fr;gap:10%;margin:1em 0 0;padding:1em 2.45% 0;border-top:1px dashed}
 #paper .sharePreview canvas{display:block;width:100%;image-rendering:pixelated;align-self:center}
 #paper .copy{display:grid;align-content:center;border-left:1px solid;padding-left:12%;letter-spacing:.045em;line-height:1.2}
 #paper .copy small{font-size:.78em;letter-spacing:0;margin-top:.2em}
