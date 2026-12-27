@@ -53,3 +53,37 @@
 #paper .fields.timed>:last-child{justify-content:center;width:auto}
 #paper .steps input{width:6.8ch}
 #paper .commands button{font-weight:400;-webkit-text-stroke:.02em}
+
+/* Training log only. The lap slip and editing forms keep their own grid. */
+#receipt:has(.thermal){background:#faf9f7;color:#343334;--ink:#383738}
+#receipt:has(.thermal)::backdrop{background:#1c1c22ed}
+#paper:has(.thermal){
+ position:relative;isolation:isolate;padding:1.42em 6% 0;
+ font:400 clamp(13px,3.75vw,18px)/1.12 PageMono,monospace;
+ text-transform:none;letter-spacing:-.025em;
+ background:linear-gradient(100deg,#29212805,transparent 46%,#29212803)
+}
+#paper:has(.thermal)::after{content:'';position:absolute;inset:0;pointer-events:none;
+ background:url(lcd-grain.png) repeat;opacity:.055;mix-blend-mode:multiply}
+#paper .thermal svg{display:block;margin:0 auto;width:67%;height:auto}
+#paper .thermal+h2{background:var(--ink);color:#faf9f7;margin:.85em 0 .3em;
+ padding:.16em .2em;letter-spacing:.11em;font-weight:bold;text-transform:uppercase}
+#paper .thermal~.row{padding:0 .16em;letter-spacing:.02em}
+#paper .thermal~.row+.row{margin-bottom:.62em}
+#paper .thermal~.entry{margin:0 0 0 -.55em;grid-template-columns:max(44px,2.45em) minmax(0,1fr)}
+#paper .thermal~.entry .mark{display:grid;place-items:center;padding:0;position:relative}
+#paper .thermal~.entry .mark::before{content:'';width:.95em;height:.95em;box-sizing:border-box;border:.105em solid var(--ink);border-radius:.09em}
+#paper .mark[aria-checked=true]::before{background:var(--ink)}
+#paper .mark[aria-checked=true]::after{content:'';position:absolute;width:.46em;height:.23em;border:solid white;border-width:0 0 .12em .12em;transform:translateY(-.05em) rotate(-45deg)}
+#paper .thermal~.entry .pick{padding:.21em 0;gap:0 .25em;align-content:center;letter-spacing:-.025em;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr) auto}
+#paper .pick .amt{justify-self:end}
+#paper .pick .dose{padding-left:.38em}
+#paper .thermal~.details{font-family:TempoPrint,monospace;text-transform:uppercase}
+#paper .sharePreview{text-align:center;font-size:.83em;line-height:1.3;margin:1.5em 0 1.3em}
+#paper .sharePreview canvas{display:block;width:29%;margin:0 auto .85em;image-rendering:pixelated}
+#paper .sharePreview strong{display:block;font-size:1.08em;margin-bottom:.2em}
+#paper .sharePreview small{display:block;margin-top:.5em}
+#paper .sharePreview+.commands{background:#24242a;color:#faf9f7;margin:0 -7%;padding:0 6%;text-transform:uppercase}
+#paper .thermal~.entry .pick,#paper .thermal~.row{-webkit-text-stroke:.018em}
+#paper .thermal~.entry .mark::before{border-width:max(1.5px,.11em)}
+#paper .thermal~.entry .mark:focus-visible{outline:2px solid var(--ink);background:transparent}

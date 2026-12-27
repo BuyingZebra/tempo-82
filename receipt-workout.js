@@ -1,6 +1,6 @@
 'use strict';
 // The workout receipt: the day's exercises on paper, the sets performed, and the
-// form that edits the routine. To be replaced by the receipt redesign.
+// form that edits the routine.
 (()=>{
 const {dialog,paper,el,group,txt,pair,rule,button,cmd,close,begin,message,dateLabel}=slip;
 const storageFull='Storage full. Changes are temporary.';
@@ -49,18 +49,65 @@ function track(){
   dirty=false;
   paper.oninput=()=>{dirty=true};
 }
+function printHeader({date}){
+  const logo=document.querySelector('#face header svg').cloneNode(true);
+  logo.setAttribute('viewBox','83 265 1450 188');
+  logo.querySelector('rect:last-child').remove();
+  logo.lastElementChild.remove();
+  logo.querySelector('g[fill-rule]').setAttribute('transform','translate(-54 -137) scale(1.04 1.38)');
+  logo.querySelectorAll('rect,g[fill-rule]').forEach(n=>n.setAttribute('fill','currentColor'));
+  const brand=paper.querySelector('.imprint');
+  brand.classList.add('thermal');
+  brand.replaceChildren(logo);
+  brand.setAttribute('aria-label','TEMPO-82');
+  const thursday=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));
+  thursday.setUTCDate(thursday.getUTCDate()+4-(thursday.getUTCDay()||7));
+  const week=1+Math.floor((thursday-Date.UTC(thursday.getUTCFullYear(),0,1))/604800000);
+  // The log has no session timestamp.
+  paper.querySelector('.rule').replaceWith(pair('WEEK '+pad(week),'START --:--'));
+}
+function printExercise(pick,ex){
+  const speed=ex.title.match(/ ([\d.-]+) MPH$/i);
+  const name=(speed?ex.title.slice(0,-speed[0].length):ex.title)
+    .replace(/\b[A-Z][a-z]+/g,(word,i)=>i?word.toLowerCase():word);
+  const unit=ex.unit?' '+Plan.unitLabel(ex).toLowerCase():'';
+  const dose=(ex.display||ex.amount)+unit+(ex.side||'').toLowerCase();
+  const single=ex.sets===1&&!ex.load&&ex.unit;
+  const amount=single?dose:Plan.loadText(ex).toLowerCase();
+  const detail=speed&&single?speed[1]+' mph':single?'1 set':ex.sets+' x '+dose;
+  pick.append(txt(name),el('span','amt',ex.checkOnly?'':amount));
+  if(!ex.checkOnly)pick.append(el('span','dose',detail),
+    el('span','amt',speed&&single&&ex.unit==='M'?'':'Rest '+mmss(ex.rest).replace(/^0/,'')));
+}
+function printFooter(){
+  // Decorative preview only. No session data or link is encoded.
+  const stamp=el('canvas');
+  stamp.width=stamp.height=21;
+  stamp.setAttribute('aria-hidden','true');
+  const ink=stamp.getContext('2d');
+  ink.fillStyle='#262627';
+  for(let y=0;y<21;y++)for(let x=0;x<21;x++){
+    const a=Math.min(x,20-x),b=Math.min(y,20-y);
+    if(a<8&&b<8&&(x<8||y<8)){
+      const d=Math.max(Math.abs(a-3),Math.abs(b-3));
+      if(d===3||d<2)ink.fillRect(x,y,1,1);
+    }else if((x*31+y*17+x*y*7+x*x)%23<11)ink.fillRect(x,y,1,1);
+  }
+  return group('sharePreview',stamp,el('strong','','Scan to copy this workout'),
+    el('p','','Includes exercises, sets, reps, weights, distances, durations and rest times.'),
+    el('p','','Your copy starts with all boxes unchecked.'),el('small','','Sharing preview only'));
+}
 function log(open=-1,focus=-1){
   const workout=Days.current(),items=workout.exercises;
   const scroll=slip.dialog.open?paper.scrollTop:0;
-  begin(workout.name,workout.day,dateLabel(workout.date),allowExit);
+  begin(workout.name,workout.day,dateLabel(workout.date).slice(0,-2)+workout.date.getFullYear(),allowExit);
+  printHeader(workout);
   track();
   const entries=[];
   items.forEach((ex,i)=>{
-    const mark=button(ex.done?'[X]':'[ ]',()=>{
+    const mark=button('',()=>{
       Days.complete(i,!ex.done);
-      mark.textContent=ex.done?'[X]':'[ ]';
       mark.setAttribute('aria-checked',ex.done);
-      count.textContent=completed();
     },'mark');
     mark.setAttribute('role','checkbox');
     mark.setAttribute('aria-label',ex.title+' complete');
@@ -72,14 +119,12 @@ function log(open=-1,focus=-1){
       log(i===open?-1:i,i);
     },'pick');
     pick.setAttribute('aria-expanded',i===open);
-    pick.append(txt(pad(i+1)+' '+ex.title),el('span','amt',Plan.loadText(ex)||Plan.prescription(ex).replaceAll(' X ','X')));
+    printExercise(pick,ex);
     entries.push(pick);
     paper.append(group('entry',mark,pick));
     if(open===i)paper.append(setEditor(ex,i));
   });
-  const completed=()=>pad(items.filter(item=>item.done).length)+' / '+pad(items.length);
-  const count=txt(completed());
-  paper.append(rule(),group('row',txt('Completed'),count),rule(true),
+  paper.append(printFooter(),
     group('commands',cmd('Edit routine',()=>{if(allowExit())editPlan(Math.max(0,workout.plan.findIndex(t=>t.title===Days.exercise().title)))}),
     cmd('Close',()=>{if(allowExit())close()})));
   paper.scrollTop=scroll;
