@@ -56,7 +56,7 @@
 #paper .commands button{font-weight:400;-webkit-text-stroke:.02em}
 
 /* Training log only. The lap slip keeps its own grid. */
-#receipt:has(.thermal){width:min(80vw,calc(100vw - 72px),390px);--cut:calc(100dvh - max(14dvh,96px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));background:#faf9f7;color:#343334;--ink:#383738}
+#receipt:has(.thermal){width:min(80vw,calc(100vw - 72px),390px);--cut:calc(100dvh - max(14dvh,96px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));background:#faf9f7;--ink:#3b3a3b;color:var(--ink)}
 #receipt:has(.thermal)::backdrop{background:rgba(32,26,18,.28);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
 #paper:has(.thermal){
  position:relative;isolation:isolate;padding:1.42em 6%;
@@ -79,8 +79,7 @@
 #paper .thermal~.entry .pick{padding:.21em 0;gap:0 .25em;align-content:center;letter-spacing:.005em;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr) auto}
 #paper .pick .amt{justify-self:end}
 #paper .pick .dose{padding-left:.38em}
-#paper .sharePreview{text-align:center;font-size:.83em;line-height:1.3;margin:1.5em 0 0}
+#paper .sharePreview{text-align:center;font-size:.83em;line-height:1.3;margin:1.25em 0 0;padding-top:1.25em;border-top:1px solid currentColor}
 #paper .sharePreview canvas{display:block;width:29%;margin:0 auto .85em;image-rendering:pixelated}
-#paper .sharePreview strong{display:block;background:#595857;color:#faf9f7;font-weight:400;font-size:1em;letter-spacing:.07em;line-height:1.18;padding:.05em 0;margin-bottom:.85em}
 #paper .sharePreview small{display:block;margin-top:.5em}
 #paper .thermal~.entry .mark::before{border-width:max(1.5px,.11em)}

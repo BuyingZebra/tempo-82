@@ -43,7 +43,7 @@ function printFooter(){
   stamp.width=stamp.height=21;
   stamp.setAttribute('aria-hidden','true');
   const ink=stamp.getContext('2d');
-  ink.fillStyle='#262627';
+  ink.fillStyle=getComputedStyle(paper).color;
   for(let y=0;y<21;y++)for(let x=0;x<21;x++){
     const a=Math.min(x,20-x),b=Math.min(y,20-y);
     if(a<8&&b<8&&(x<8||y<8)){
@@ -51,7 +51,7 @@ function printFooter(){
       if(d===3||d<2)ink.fillRect(x,y,1,1);
     }else if((x*31+y*17+x*y*7+x*x)%23<11)ink.fillRect(x,y,1,1);
   }
-  return group('sharePreview',el('strong','','COPY WORKOUT'),stamp,
+  return group('sharePreview',stamp,
     el('p','','Includes exercises, sets, reps, weights, distances, durations and rest times.'),
     el('p','','Your copy starts with all boxes unchecked.'),el('small','','Sharing preview only'));
 }
