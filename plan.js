@@ -32,21 +32,12 @@ const Plan={
   usable(list,key){
     if(list===undefined)return;
     const rows=Array.isArray(list)?list.filter(plan_isExercise):[];
-    let damaged=!rows.length||rows.length!==list.length;
-    for(const row of rows){
-      if(row.actual==null||Array.isArray(row.actual)&&row.actual.every(plan_isSet))continue;
-      delete row.actual;
-      damaged=true;
-    }
-    if(damaged)Store.rescue(key);
+    if(!rows.length||rows.length!==list.length)Store.rescue(key);
     return rows.length?rows:undefined;
   },
 
   // Words. Stored details stay intact, only the task's quantities are shown.
-  unitLabel({unit},reps='REPS'){return unit==='S'?'SEC':unit||reps},
-  prescription(t){
-    return t.checkOnly?'':(t.sets>1?t.sets+' X ':'')+(t.display||t.amount)+(t.unit?' '+this.unitLabel(t):'');
-  },
+  unitLabel({unit}){return unit==='S'?'SEC':unit||'REPS'},
   loadText(t){return t.load?t.load+' LB':''},
   // The amount as two digits, a range as its middle.
   amountDigits(ex){
@@ -59,7 +50,6 @@ const Plan={
 const plan_isExercise=t=>Store.isRecord(t)&&typeof t.title==='string'&&!!t.title.trim()&&
   Number.isInteger(t.sets)&&t.sets>0&&t.sets<100&&[t.amount,t.rest,t.load??0].every(Number.isFinite)&&
   typeof (t.unit??'')==='string'&&typeof (t.display??'')==='string';
-const plan_isSet=s=>s===null||Store.isRecord(s)&&Number.isFinite(s.amount)&&Number.isFinite(s.load);
 
 // The built-in plan. A line reads: title, sets × amount · weight, seconds of rest.
 function plan_target([title,dose,rest,display]){
@@ -93,8 +83,8 @@ function plan_intervals(saturday){
     plan_target(saturday?['Intervals 9.0-9.5 MPH','8 × 1 MIN',60]:['Intervals 9.5-10 MPH','10 × 30 S',30]),
     plan_target(['Rest','3 MIN',15]),
     plan_target(['Bike or Stair Machine Hard','3 × 1 MIN',15]),
-    {...plan_target(['Inverted Rows','3 × 25 S',15]),countReps:true},
-    {...plan_target(['Push-Ups','3 × 25 S',15]),countReps:true},
+    plan_target(['Inverted Rows','3 × 25 S',15]),
+    plan_target(['Push-Ups','3 × 25 S',15]),
     plan_target(['Front and Back Falls','3 × 3',15]),
     plan_target(['Heavy Carry','3 × 15 M · 50 LB',120]),
     plan_target(['Cooldown Walk','5 MIN',15])

@@ -1,6 +1,5 @@
 'use strict';
-// The seven days: which day is shown, which exercise is selected and what has been
-// logged? Each day of the week has one receipt. It stays until that day comes
+// The seven days: which day is shown and which exercise is selected? Each day of the week has one receipt. It stays until that day comes
 // around again, so it is filed under the latest such date, today included.
 const Days={
   prefix:'tempo82.log.',
@@ -45,28 +44,11 @@ const Days={
     this.save();
   },
 
-  // Logging. Marking with `advance` moves on to the next open exercise.
-  complete(index,done,advance=false,withSets=false){
-    const {exercises}=this.current();
-    exercises[index].done=done;
-    this.save(index,withSets);
-    if(advance&&done){
-      for(let offset=1;offset<exercises.length;offset++){
-        const next=(index+offset)%exercises.length;
-        if(!exercises[next].done){this.select(next);break}
-      }
-    }
-    if(advance)this.save();
-  },
-  logSets(index,sets){
-    this.current().exercises[index].actual=sets;
-    this.complete(index,true,true,true);
-  },
   // Keeps the exercise's new rest, in seconds, for today and for future sessions.
   setRest(rest){
     const workout=this.current(),exercise=this.exercise();
     exercise.rest=rest;
-    if(!this.save(workout.selected,false,true))return;
+    if(!this.save(true))return;
     this.changePlan(plan=>plan.findIndex(t=>t.title===exercise.title),t=>({...t,rest}));
   },
   // Future sessions only. The receipt in use is saved first, so it keeps its own.
@@ -76,24 +58,18 @@ const Days={
     return !!plan;
   },
 
-  // A second open copy may have logged other sets since the last render.
-  // Selection alone must never replace performed sets or completion flags.
-  // After a failed save, or if the lists differ, this copy's own list counts.
-  save(index=-1,sets=false,rest=false){
+  // A second open copy may have saved something since. Its list counts, and only a new rest
+  // is added to it. After a failed save, or if the lists differ, this copy's own list counts.
+  // Exercises keep whatever else is stored with them, such as ticks and sets logged in V88
+  // and before.
+  save(rest=false){
     const workout=this.current(),{storage,selected,exercises}=workout;
     const saved=workout.unsaved?null:days_read(storage).exercises;
-    const matches=saved?.length===exercises.length&&saved.every((t,i)=>t.title===exercises[i].title);
-    const latest=matches?saved:exercises;
-    if(index>=0){
-      latest[index].done=exercises[index].done;
-      if(sets)latest[index].actual=exercises[index].actual;
-      if(rest)latest[index].rest=exercises[index].rest;
+    if(saved?.length===exercises.length&&saved.every((t,i)=>t.title===exercises[i].title)){
+      if(rest)saved[selected].rest=exercises[selected].rest;
+      workout.exercises=saved;
     }
-    for(const [i,item] of latest.entries()){
-      exercises[i].done=item.done;
-      exercises[i].actual=item.actual;
-    }
-    workout.unsaved=!Store.write(storage,{selected,exercises:latest});
+    workout.unsaved=!Store.write(storage,{selected,exercises:workout.exercises});
     return !workout.unsaved;
   },
   // Takes over what another open copy has saved.

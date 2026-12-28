@@ -6,11 +6,12 @@ no build step, installed on an iPhone Home Screen and used offline.
 ## Intent
 
 A stylized replacement for the phone's stopwatch and notes apps: preview the day's
-workout and track time. Keep it simple. Work in progress, and the receipt system
-will be redesigned.
+workout and track time. Keep it simple. Work in progress.
 
 - One receipt for each day of the week, kept until that day comes around again.
   There are no weeks to go back to and no history. Do not add session recording.
+- The workout receipt is view-only for now, on the owner's word: no ticking, no logging of
+  sets, no routine editor. Ticks, sets and routines saved by V88 and before stay stored.
 - The app opens on today and never changes the day in the middle of a session.
 - Closing the app resets the stopwatch and rest timer, because the app cannot tell
   anyone that they are still running. Being away for 3 hours counts as closing it
@@ -81,7 +82,7 @@ On the screen:
   take over: only before the app has been touched, with nothing running
 - `receipt.js`, `slip`: the paper and the lap record
 - `training.js`, `Training`: the training screen
-- `receipt-workout.js`: the workout receipt and routine editor, until the redesign
+- `receipt-workout.js`: the workout receipt, for viewing only
 
 Loaded on request:
 

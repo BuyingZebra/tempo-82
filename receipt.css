@@ -19,27 +19,14 @@
 #paper .rule{margin:.45em 0;height:.6em;overflow:hidden;white-space:nowrap;line-height:.6;letter-spacing:-.03em}
 #paper .rule:after{content:"----------------------------------------"}
 #paper .rule.double:after{content:"========================================"}
-#paper button,#paper input{color:inherit;background:none;border:0;border-radius:0;appearance:none;padding:0;margin:0;min-height:44px;letter-spacing:0;text-indent:0;text-transform:inherit;font:inherit;white-space:pre;outline-offset:0}
+#paper button{color:inherit;background:none;border:0;border-radius:0;appearance:none;padding:0;margin:0;min-height:44px;letter-spacing:0;text-indent:0;text-transform:inherit;font:inherit;white-space:pre;outline-offset:0}
 #paper button{display:block;text-align:center;min-width:44px;touch-action:manipulation}
-#paper button:active,#paper button:focus-visible,#paper input:focus{background:#332a23;color:#fffaf0;outline:none}
+#paper button:active,#paper button:focus-visible{background:#332a23;color:#fffaf0;outline:none}
 #paper button:disabled{opacity:.52}
-#paper input{font-size:max(1em,16px);text-align:center;min-width:0;width:4ch;user-select:text;-webkit-user-select:text}
 #paper .entry{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:stretch;margin-left:-.35em}
 #paper .entry .pick{display:grid;grid-template-columns:1fr auto;text-align:left;white-space:normal;gap:.3em;justify-items:start}
 #paper .amt{white-space:nowrap;text-align:right}
 #paper .entry .mark{text-align:left;padding-left:.35em}
-#paper .details{margin-left:1.35em;padding-bottom:.2em}
-#paper .details .row{font-size:.94em}
-#paper .fields{display:grid;grid-template-columns:3ch 1fr 8ch;align-items:center;justify-items:end;text-align:right}
-#paper .fields>:first-child{justify-self:start}
-#paper .fields>:nth-child(2){justify-self:center}
-#paper .fields>span{white-space:nowrap;display:inline-flex;align-items:center}
-#paper .fields.caption>:last-child{width:7.5ch;justify-content:center}
-#paper .caption{margin:.2em 0 .12em}
-#paper .steps{display:grid;grid-template-columns:1fr 44px 7.7ch 44px;align-items:center;min-height:3.1em}
-#paper .steps .value{text-align:center}
-#paper .steps input{width:5ch}
-#paper .steps input.short{width:3ch}
 #paper .sum{padding:.3em 0;-webkit-text-stroke:.02em}
 #paper .note{margin:.8em 0 .25em}
 #paper .times{width:100%;font:inherit;border-spacing:0;table-layout:fixed;text-align:right}
@@ -48,11 +35,7 @@
 #paper .times th{padding-bottom:.62em}
 #paper .times.long{font-size:.86em}
 #paper .message{margin:.45em auto;text-align:center;text-decoration:underline;text-underline-offset:.2em}
-@media(max-width:365px){#paper .entry{grid-template-columns:39px 1fr}#paper .details{margin-left:.6em}}
 @media(max-height:500px){#paper{padding-top:.6em}}
-#paper .fields.timed{grid-template-columns:3ch 1fr}
-#paper .fields.timed>:last-child{justify-content:center;width:auto}
-#paper .steps input{width:6.8ch}
 #paper .commands button{font-weight:400;-webkit-text-stroke:.02em}
 
 /* Training log only. The lap slip keeps its own grid. */

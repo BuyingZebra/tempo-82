@@ -43,7 +43,7 @@ const glyphs={
 // cells, each cell owns 35 dots. Only changes in drive state reach the DOM.
 function electrode(node){
   let on;
-  return {node, get on(){return on}, drive(value){
+  return {node, drive(value){
     if(on===value)return;
     on=value;
     node.setAttribute('class',value?'lit':'unlit');

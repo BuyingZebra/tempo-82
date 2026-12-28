@@ -45,21 +45,28 @@ def at(ctx, when):
     g = page_of(ctx); g.clock.install(time=when); g.goto(URL); g.clock.run_for(500); return g
 def away(g, when):
     g.evaluate(HIDE, True); g.clock.set_fixed_time(when); g.evaluate(HIDE, False); g.clock.run_for(500)
-def press(g, text): g.evaluate("t=>[...document.querySelectorAll('#paper button')].find(b=>b.textContent.includes(t)).click()", text)
-def log_sets(g, *rows):
-    g.evaluate("$('workoutName').click()")
-    for i in rows: g.evaluate("i=>document.querySelectorAll('.pick')[i].click()", i); press(g, 'Log sets')
-def marks(g): return g.evaluate("[...document.querySelectorAll('.mark')].map(m=>m.textContent==='[X]'?'X':'-').join('')")
-def reopened(g): g.evaluate("$('workoutName').click()"); m = marks(g); press(g, 'Close'); return m
+# The receipt is view-only. What can still be saved is the chosen exercise and a changed rest.
+# Ticks come from version 88 and before, and are put into the stored receipt the way that did.
+TICK = """rows=>{Days.save();const k=Days.current().storage,o=JSON.parse(localStorage[k]);
+  for(const i of rows)Object.assign(o.exercises[i],{done:true,actual:[{amount:5,load:100}]});localStorage[k]=JSON.stringify(o)}"""
+def tick(g, *rows): g.evaluate(TICK, list(rows))
+def shown(g):
+    """Opens the receipt: its ticks, the rests of the first three exercises, the message."""
+    r = g.evaluate("""()=>{$('workoutName').click();const all=q=>[...document.querySelectorAll('#paper '+q)];
+      return [all('.mark').map(m=>m.classList.contains('done')?'X':'-').join(''),
+        all('.dose').slice(0,3).map(d=>d.lastChild.textContent.replace('REST ','')),all('.message').map(m=>m.textContent).join()]}""")
+    g.evaluate('slip.close()'); return r
+def choose(g): g.evaluate("$('nextExercise').click();$('restPlus').click()")   # the second exercise, 15 s more rest
+def chosen(g): return g.evaluate('Days.current().selected')
 def day(g): return g.evaluate("$('weekday').textContent")
 def logs(g): return g.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('tempo82.log.')).sort()")
 
 def relaunch(ctx):
     g = opened(ctx); g.click('#start'); g.wait_for_timeout(900); g.click('#split')
-    g.evaluate("for(let i=0;i<4;i++)$('restPlus').click();$('restToggle').click()"); log_sets(g, 0); g.close()
+    g.evaluate("for(let i=0;i<4;i++)$('restPlus').click();$('restToggle').click()"); tick(g, 0); before = shown(g); g.close()
     h = opened(ctx)                      # same storage, new session: the app was closed
-    rest = h.get_attribute('#restToggle', 'aria-label'); m = reopened(h)
-    return total(h) == 0 and h.evaluate('Laps.count()') == 0 and rest == 'Start rest' and m[0] == 'X', f'after relaunch: {total(h):.2f} s, rest key: {rest}, receipt {m}'
+    rest = h.get_attribute('#restToggle', 'aria-label'); after = shown(h)
+    return total(h) == 0 and h.evaluate('Laps.count()') == 0 and rest == 'Start rest' and before == after and after[0][0] == 'X', f'after relaunch: {total(h):.2f} s, rest key: {rest}, receipt {after}'
 
 def stale(ctx):
     g = opened(ctx)
@@ -70,47 +77,47 @@ def stale(ctx):
     return total(g) >= before, f'{before:.2f} s before switching apps, {total(g):.2f} s after'
 
 def rollover(ctx):
-    g = at(ctx, WED); log_sets(g, 0); press(g, 'Close')
-    away(g, WED + datetime.timedelta(days=7)); m = reopened(g)
-    g.evaluate("document.querySelector('#nextExercise').click()"); keys = logs(g)
-    return keys == ['tempo82.log.2026-12-30'] and 'X' not in m, f'used Dec 23 and Dec 30, receipts {keys}, Dec 30 starts as {m}'
+    g = at(ctx, WED); choose(g); tick(g, 0); used = chosen(g)
+    away(g, WED + datetime.timedelta(days=7)); fresh, m = chosen(g), shown(g)
+    g.evaluate("$('nextExercise').click()"); keys = logs(g)
+    return (used, fresh, keys) == (1, 0, ['tempo82.log.2026-12-30']) and 'X' not in m[0], f'used Dec 23 and Dec 30, receipts {keys}, Dec 30 starts on exercise {fresh + 1} as {m[0]}'
 
 def cycle(ctx):
-    g = at(ctx, WED); log_sets(g, 0); press(g, 'Close'); g.close()
+    g = at(ctx, WED); choose(g); tick(g, 0); g.close()
     h = at(ctx, WED + datetime.timedelta(days=6, hours=2)); first = day(h)
-    h.evaluate("$('dayPlus').click()"); a, m = day(h), reopened(h); h.close()
-    k = at(ctx, WED + datetime.timedelta(days=7)); b, n = day(k), reopened(k)
-    return (first, a, b) == ('TUE', 'WED', 'WED') and m[0] == 'X' and 'X' not in n, f'Tuesday shows {a} {m}, next Wednesday {n}'
+    h.evaluate("$('dayPlus').click()"); a, i, m = day(h), chosen(h), shown(h); h.close()
+    k = at(ctx, WED + datetime.timedelta(days=7)); b, j, n = day(k), chosen(k), shown(k)
+    # The new week starts blank, but keeps the changed rest.
+    return (first, a, b, i, j) == ('TUE', 'WED', 'WED', 1, 0) and m[0][0] == 'X' and 'X' not in n[0] and m[1] == n[1], f'Tuesday shows {a} {m[:2]}, next Wednesday {n[:2]}'
 
 def midnight(ctx):
-    g = at(ctx, WED.replace(hour=23, minute=57)); g.click('#start'); log_sets(g, 0); press(g, 'Close')
-    away(g, datetime.datetime(2026, 12, 24, 0, 20)); stays, t1 = day(g), total(g); log_sets(g, 1); m = marks(g); press(g, 'Close')
+    g = at(ctx, WED.replace(hour=23, minute=57)); g.click('#start'); tick(g, 0)
+    away(g, datetime.datetime(2026, 12, 24, 0, 20)); stays, t1 = day(g), total(g); choose(g); i, m, keys = chosen(g), shown(g), logs(g)
     away(g, datetime.datetime(2026, 12, 24, 7, 0)); later, t2 = day(g), total(g)
-    return stays == 'WED' and m[:2] == 'XX' and 1370 < t1 < 1400 and later == 'THU' and t2 == 0, f'00:20 {stays} {m} {t1:.0f} s, 07:00 {later} {t2:.0f} s'
+    return stays == 'WED' and i == 1 and m[0][0] == 'X' and keys == ['tempo82.log.2026-12-23'] and 1370 < t1 < 1400 and later == 'THU' and t2 == 0, f'00:20 {stays} exercise {i + 1} {m[0]} in {keys}, {t1:.0f} s, 07:00 {later} {t2:.0f} s'
 
 def full(ctx):
-    g = at(ctx, WED); g.evaluate("$('nextExercise').click()"); g.evaluate(FULL); log_sets(g, 0, 1)
-    m, said = marks(g), g.evaluate("document.querySelector('.message')?.textContent"); press(g, 'Close'); again = reopened(g)
-    return m[:2] == 'XX' and again == m and 'Storage full' in (said or ''), f'{m}, reopened {again}, message: {said}'
+    g = at(ctx, WED); said = []; g.on('dialog', lambda d: (said.append(d.message), d.accept()))
+    was = shown(g)[1]; g.evaluate(FULL); choose(g); choose(g); i, now = chosen(g), shown(g)
+    return i == 2 and now[1][0] == was[0] and now[1][1] != was[1] and now[1][2] != was[2] and 'Storage full' in now[2] and bool(said), f'rests {was} became {now[1]}, message: {now[2]}'
 
 def shorter(ctx):
-    g = at(ctx, WED); g.evaluate("$('nextExercise').click();$('workoutName').click()")
+    g = at(ctx, WED); g.evaluate("for(let i=0;i<5;i++)$('nextExercise').click()")
     g.evaluate("()=>{const k='tempo82.log.2026-12-23',o=JSON.parse(localStorage[k]);o.exercises.length=2;localStorage[k]=JSON.stringify(o)}")
-    g.evaluate("document.querySelectorAll('.mark')[5].click()")
-    return not g.faults and marks(g)[5] == 'X', f'{marks(g)}, errors: {g.faults[:1]}'
+    m = shown(g); i = chosen(g); choose(g)
+    return not g.faults and (len(m[0]), i, chosen(g)) == (2, 0, 1), f'{len(m[0])} exercises, back on number {i + 1}, errors: {g.faults[:1]}'
 
 def shapes(ctx):
     good = '{"title":"Good Row","sets":2,"amount":5,"unit":"","side":"","load":10,"rest":60}'
     log, plans = 'tempo82.log.2026-12-23', 'tempo82.plans.v1'
-    cases = [(log, v) for v in ['{"exercises":[null]}', '{"exercises":{"a":1}}', '5', '{"exercises":[{"title":5,"sets":1}]}', '{"exercises":[%s,{"title":"X"}],"selected":1}' % good,
-             '{"exercises":[%s]}' % good.replace('"rest"', '"actual":[7],"rest"')]] + [(plans, v) for v in ['{"WEDNESDAY":[]}', '{"WEDNESDAY":[null]}', '{"WEDNESDAY":"x"}', '{"WEDNESDAY":[%s,null]}' % good]]
+    cases = [(log, v) for v in ['{"exercises":[null]}', '{"exercises":{"a":1}}', '5', '{"exercises":[{"title":5,"sets":1}]}', '{"exercises":[%s,{"title":"X"}],"selected":1}' % good]]
+    cases += [(plans, v) for v in ['{"WEDNESDAY":[]}', '{"WEDNESDAY":[null]}', '{"WEDNESDAY":"x"}', '{"WEDNESDAY":[%s,null]}' % good]]
     bad = []
     for key, value in cases:
         g = at(ctx, WED); g.evaluate("([k,v])=>{localStorage.clear();localStorage[k]=v}", [key, value]); g.close()
-        g = at(ctx, WED); reopened(g); g.evaluate("$('restPlus').click()")
-        g.evaluate("$('workoutName').click();document.querySelectorAll('.pick')[0].click()")
+        g = at(ctx, WED); g.evaluate("$('restPlus').click();$('workoutName').click()")
         copy = g.evaluate("k=>localStorage['tempo82.damaged.'+k.slice(8)]", key)
-        kept = 'Good Row' not in value or 'Good Row' in g.text_content('#paper')
+        kept = 'Good Row' not in value or 'GOOD ROW' in g.text_content('#paper')
         if g.faults or copy != value or not kept: bad.append((value, g.faults[:1], copy == value, kept))
         g.close()
     return not bad, f'{len(cases)} kinds of damage, problems: {bad}'
@@ -132,12 +139,13 @@ def version49(ctx):
     g = at(ctx, WED); g.evaluate("o=>{localStorage.clear();for(const k in o)localStorage[k]=JSON.stringify(o[k])}", old); g.close()
     g = at(ctx, WED); left = g.evaluate("Object.fromEntries(Object.entries(localStorage).map(([k,v])=>[k,JSON.parse(v)]))")
     g.evaluate("$('dayMinus').click();$('dayMinus').click()"); d, name = day(g), g.get_attribute('#workoutName', 'aria-label')
-    g.evaluate("$('workoutName').click();document.querySelectorAll('.pick')[0].click()"); m = marks(g)
-    sets = g.evaluate("[...document.querySelectorAll('#paper input')].map(i=>i.value)"); press(g, 'Edit routine'); load = g.input_value('[aria-label="Load LB"]')
+    g.evaluate("$('restPlus').click()"); m = shown(g)[0]
+    sets = g.evaluate("JSON.parse(localStorage['tempo82.log.2026-12-21']).exercises[0].actual"); g.close()
+    g = at(ctx, WED + datetime.timedelta(days=5)); load = g.evaluate("[Days.current().exercises.length,Days.exercise().load]")
     keep = {k: old[k] for k in ('tempo82.log.2026-12-21', 'tempo82.log.2026-12-26', 'tempo82.plans.v1', 'tempo82.visualAlarm.v1', 'other.app')}
     alarm = g.get_attribute('#alarmToggle', 'aria-pressed')
-    ok = left == keep and (d, name, m, load, alarm) == ('MON', 'BENCH PRESS', 'X-', '155', 'false') and sets[:2] == ['5', '142.5'] and not g.faults
-    return ok, f'{d} {name} {m} sets {sets[:2]} planned load {load}, kept {sorted(left)}'
+    ok = left == keep and (d, name, m, load, alarm) == ('MON', 'BENCH PRESS, view workout log', 'X-', [2, 155], 'false') and sets == log['exercises'][0]['actual'] and not g.faults
+    return ok, f'{d} {name} {m} sets {sets} next week {load}, kept {sorted(left)}'
 
 def damaged(value):
     def run(ctx):
@@ -204,7 +212,7 @@ with sync_playwright() as p:
     check('S7 a shorter list saved by another copy does no harm', shorter)
     check('a receipt stays until its day comes around again', cycle)
     check('a workout past midnight stays on its day, hours away reopens on today', midnight)
-    check('a failed save keeps logged sets and says so', full)
+    check('a failed save keeps the choices made and says so', full)
     check('other damaged records: training opens, a copy is kept', shapes)
     check('swiping works even when training cannot start', swiping)
     check('version 49 data opens, only replaced records are purged', version49)

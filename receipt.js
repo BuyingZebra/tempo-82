@@ -25,22 +25,16 @@ const slip=(()=>{
   }
   const cmd=(label,action)=>button('[ '+label+' ]',action);
   const close=()=>dialog.close();
-  let beforeClose=()=>true;
-  function requestClose(){
-    if(beforeClose())close();
-  }
-  dialog.oncancel=e=>{e.preventDefault();requestClose()};
   dialog.onclick=e=>{
     if(e.target!==dialog)return;
     const box=dialog.getBoundingClientRect();
-    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)requestClose();
+    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)close();
   };
-  dialog.onclose=()=>{beforeClose=()=>true;if(!dialog.open)paper.replaceChildren()};
+  dialog.onclose=()=>{if(!dialog.open)paper.replaceChildren()};
   function dateLabel(d){
     return pad(d.getDate())+' '+('JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ')[d.getMonth()])+' '+String(d.getFullYear()).slice(-2);
   }
-  function begin(title,left,right,guard=()=>true){
-    beforeClose=guard;
+  function begin(title,left,right){
     const heading=el('h2','',title);
     heading.id='slipTitle';
     paper.replaceChildren(el('div','imprint','TEMPO-82'),heading,pair(left,right),rule());
@@ -100,5 +94,5 @@ const slip=(()=>{
     paper.append(rule(true),sum,group('commands',download,cmd('Close',close)));
   }
   $('record').onclick=record;
-  return {dialog,paper,el,group,txt,pair,rule,button,cmd,close,begin,message,dateLabel};
+  return {dialog,paper,el,group,txt,close,begin,message,dateLabel};
 })();
