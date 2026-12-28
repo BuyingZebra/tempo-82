@@ -1,3 +1,4 @@
+@font-face{font-family:Thermal;src:url("thermal.woff") format("woff");font-display:swap}
 @font-face{font-family:TempoPrint;src:url("tempo-print.woff") format("woff");font-display:swap}
 #receipt{
  --gap-edge:max(16px,env(safe-area-inset-top),env(safe-area-inset-bottom));
@@ -53,3 +54,39 @@
 #paper .fields.timed>:last-child{justify-content:center;width:auto}
 #paper .steps input{width:6.8ch}
 #paper .commands button{font-weight:400;-webkit-text-stroke:.02em}
+
+/* Training log only. The lap slip keeps its own grid. */
+#receipt:has(.thermal){width:min(80vw,calc(100vw - 72px),390px);--cut:calc(100dvh - max(14dvh,96px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));background:#faf9f7;--ink:#3b3a3b;color:var(--ink)}
+#receipt:has(.thermal)::backdrop{background:rgba(32,26,18,.28);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+#paper:has(.thermal){
+ position:relative;isolation:isolate;padding:1.1em 5%;
+ font:400 clamp(13px,3.85vw,19px)/1.02 Thermal,monospace;
+ text-transform:none;letter-spacing:.005em;
+ background:linear-gradient(100deg,#29212805,transparent 46%,#29212803)
+}
+#paper:has(.thermal)::after{content:'';position:absolute;inset:0;pointer-events:none;
+ background:url(lcd-grain.png) repeat;opacity:.09;mix-blend-mode:multiply}
+#paper .thermal svg{display:block;margin:auto;width:94%;height:auto}
+#paper .signature{font:400 .46em/1.15 PageMono,monospace;letter-spacing:.25em;margin:.55em 0;-webkit-text-stroke:0}
+#paper .thermal~.row{border-top:2px solid;padding:.48em 4%;letter-spacing:.025em;flex-wrap:wrap}
+#paper .thermal~h2{background:var(--ink);color:#faf9f7;margin:0 0 .6em;
+ padding:.16em .1em;font:italic 740 1.04em/1.14 Saira,sans-serif;letter-spacing:.045em;text-transform:uppercase}
+#paper .thermal~.entry{margin:0 0 .34em;grid-template-columns:1.88em 1.86em minmax(0,1fr)}
+#paper .thermal~.entry .mark{position:relative;padding:0;align-self:start;margin-top:.1em;
+ width:.84em;height:.84em;box-sizing:border-box;border:max(1px,.087em) solid currentColor;border-radius:0}
+#paper .mark.done::after{content:'';position:absolute;width:.86em;height:.36em;left:.08em;top:-.03em;
+ border:solid currentColor;border-width:0 0 .145em .145em;transform:rotate(-48deg)}
+#paper .thermal~.entry .pick{gap:.1em .25em;letter-spacing:.02em;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr) auto}
+#paper .pick .amt{justify-self:end}
+#paper .pick .dose{grid-column:1/-1;justify-self:stretch;display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:.35em;padding-left:.9em;font-size:.93em}
+#paper .summary{margin:.65em 0 .35em;padding:.4em 11% 0;border-top:1px solid}
+#paper .summary .row{padding:0 .32em;letter-spacing:.045em;line-height:1.1}
+#paper .summary .total{font:740 .89em/1.25 Saira,sans-serif;margin-top:.22em;padding-top:.28em;border-top:1px solid}
+#paper .recordEnd{text-align:center;white-space:pre;letter-spacing:.05em;font-size:.9em}
+#paper .runnerLine{display:flex;align-items:center;justify-content:center;gap:1.5em;margin:.38em 0}
+#paper .runnerLine::before,#paper .runnerLine::after{content:'';width:30%;border-top:2px solid}
+#paper .receiptRunner{width:2.4em;height:2.4em}
+#paper .sharePreview{display:grid;grid-template-columns:24% 1fr;gap:10%;margin:1em 0 0;padding:1em 2.45% 0;border-top:1px dashed}
+#paper .sharePreview canvas{display:block;width:100%;image-rendering:pixelated;align-self:center}
+#paper .copy{display:grid;align-content:center;border-left:1px solid;padding-left:12%;letter-spacing:.045em;line-height:1.2}
+#paper .copy small{font-size:.78em;letter-spacing:0;margin-top:.2em}
