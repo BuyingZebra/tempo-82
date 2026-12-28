@@ -36,6 +36,7 @@ function wrapTitle(text){
   }
   return [...lines,line];
 }
+// A tap on it opens the log (receipt-workout.js).
 const nameKey=$('workoutName');
 let nameStep;
 function showTitle(){
@@ -44,9 +45,7 @@ function showTitle(){
   const pace=title.match(/^(.+) ([0-9.-]+ MPH)$/);
   const lines=pace&&title.length>titleCapacity?pace.slice(1):wrapTitle(title);
   const overflow=lines.length>2;
-  nameKey.tabIndex=overflow?0:-1;
-  nameKey.setAttribute('aria-disabled',!overflow);
-  nameKey.setAttribute('aria-label',title+(overflow?', advance exercise name':''));
+  nameKey.setAttribute('aria-label',title+', view workout log');
   let offset=0;
   function draw(){
     clearTimeout(nameStep);
@@ -58,7 +57,6 @@ function showTitle(){
     offset=(offset+1)%(lines.length-1);
     draw();
   }
-  nameKey.onclick=overflow?advance:null;
   draw();
 }
 reduceMotion.addEventListener('change',showTitle);
@@ -145,7 +143,8 @@ function showDay(fresh){
   panel.sets(ex.checkOnly?'':pad(ex.sets),'SETS');
   panel.amount(Plan.amountDigits(ex),Plan.unitLabel(ex));
   panel.weight(ex.load?String(ex.load):'','WEIGHT');
-  $('nextExercise').setAttribute('aria-label','Next exercise, '+Days.following().title);
+  for(const [id,label,delta] of [['previousExercise','Previous',-1],['nextExercise','Next',1]])
+    $(id).setAttribute('aria-label',label+' exercise, '+workout.exercises[Days.beside(delta)].title);
   // Another exercise leaves a running rest alone. Another day does not.
   if(fresh||!Rest.running()){
     Rest.prepare(ex.rest*1000);
@@ -166,7 +165,8 @@ resumeRest();
 
 $('dayMinus').onclick=()=>Days.step(-1);
 $('dayPlus').onclick=()=>Days.step(1);
-$('nextExercise').onclick=()=>Days.selectNext();
+$('previousExercise').onclick=()=>Days.selectBeside(-1);
+$('nextExercise').onclick=()=>Days.selectBeside(1);
 $('restMinus').onclick=()=>adjustRest(-15000);
 $('restPlus').onclick=()=>adjustRest(15000);
 restToggle.onclick=()=>pressRest(wall=>Rest.toggle(wall));

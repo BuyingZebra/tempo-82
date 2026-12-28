@@ -8,10 +8,11 @@ Store.onFail=()=>{
   else alert('Unable to save on this device. Changes are temporary.');
 };
 function printHeader({date,day}){
-  const logo=document.querySelector('#face header svg').cloneNode(true);
+  const logo=$('print').content.querySelector('svg').cloneNode(true);
   logo.setAttribute('viewBox','83 265 1630 188');
   logo.querySelector('rect:last-child').remove();
   logo.lastElementChild.remove();
+  logo.querySelector(':scope>path').remove();
   logo.querySelector('g[fill-rule]').setAttribute('transform','translate(-54 -137) scale(1.04 1.38)');
   logo.querySelectorAll('rect,g[fill-rule]').forEach(n=>n.setAttribute('fill','currentColor'));
   const model=document.createElementNS(logo.namespaceURI,'path');
@@ -84,12 +85,12 @@ function printFooter({date}){
     txt(dateLabel(date)),el('small','','Sharing preview only')));
 }
 function endRecord(){
-  const runner=document.querySelector('#face .runner').cloneNode(true);
+  const runner=$('print').content.querySelector('.runner').cloneNode(true);
   runner.setAttribute('class','receiptRunner');
   return group('recordEnd',group('runnerLine',runner),txt('P-82   END OF RECORD'));
 }
-$('openLog').onclick=event=>{
-  // Touch and mouse dismissal should not restore a keyboard ring to LOG.
+$('workoutName').onclick=event=>{
+  // Touch and mouse dismissal should not restore a keyboard ring to the name.
   if(event.detail>0)event.currentTarget.blur();
   Days.refresh();
   const workout=Days.current();

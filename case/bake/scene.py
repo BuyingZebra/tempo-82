@@ -1,0 +1,169 @@
+"""The front of TEMPO-82 in 3D, made in Blender: case, clear front, printed frame, keys.
+
+  pip install bpy pillow numpy
+  python3 case/bake/print.py <folder>                       the flat prints, first
+  python3 case/bake/scene.py <folder> chrono|train 1200 40  the pictures, about 5 minutes each
+  python3 case/bake/pack.py <folder>                        what the app loads, into case/
+
+1 unit is half a rem of the app. The lamp stands where the LCD's own digit shadows say it does.
+Shapes, plastics and light follow the owner's reference pictures, chosen by eye and not measured.
+"""
+import bpy,math,sys,os,numpy as np
+from PIL import Image,ImageDraw,ImageFont
+OUT,which,W,SPP=sys.argv[1].rstrip('/')+'/',sys.argv[2],int(sys.argv[3]),int(sys.argv[4]);KEYS={};SSS,SC=.7,.25
+LAMP=(-.289,.687,.667);GL=(1.2,1.9,.05,.34);FONT=os.path.dirname(os.path.abspath(__file__))+'/../../saira-keys.woff'
+bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
+lin=lambda c:tuple((v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4) for v in (x/255 for x in c))+(1,)
+def ring(cx,cy,w,h,r,z,n=24):
+    r=min(r,w/2-1e-4,h/2-1e-4);p=[]
+    for (sx,sy,a0) in((1,1,0),(-1,1,90),(-1,-1,180),(1,-1,270)):
+        for i in range(n+1):
+            a=math.radians(a0+90*i/n);p.append((cx+sx*(w/2-r)+r*math.cos(a),cy+sy*(h/2-r)+r*math.sin(a),z))
+    return p
+def loft(name,rings,mat,cap=True,flip=False):
+    n=len(rings[0]);v=[q for r in rings for q in r];f=[]
+    for k in range(len(rings)-1):
+        for i in range(n):
+            j=(i+1)%n;q=(k*n+i,k*n+j,(k+1)*n+j,(k+1)*n+i);f.append(q[::-1] if flip else q)
+    if cap:
+        b=(len(rings)-1)*n;f.append(tuple(range(b,b+n)))
+    m=bpy.data.meshes.new(name);m.from_pydata(v,[],f);m.validate();o=bpy.data.objects.new(name,m);sc.collection.objects.link(o);o.data.materials.append(mat)
+    for p in m.polygons:p.use_smooth=True
+    return o
+def material(name,rgb,rough=.42,sss=0,label=None,ink=None,box=None,grain=.012,spec=.5,glow=None):
+    m=bpy.data.materials.new(name);m.use_nodes=True;t=m.node_tree;N,L=t.nodes,t.links;b=N['Principled BSDF']
+    b.inputs['Base Color'].default_value=lin(rgb);b.inputs['Roughness'].default_value=rough;b.inputs['Specular IOR Level'].default_value=spec
+    if rgb[0]>rgb[2]*3:b.inputs['Specular Tint'].default_value=(1,.5,.2,1);b.inputs['Specular IOR Level'].default_value=1
+    if sss:
+        b.inputs['Subsurface Weight'].default_value=min(1,sss*SSS*5);b.inputs['Subsurface Radius'].default_value=(1,.32,.12) if rgb[0]>rgb[2]*2 else (1,.88,.76);b.inputs['Subsurface Scale'].default_value=SC
+    g=N.new('ShaderNodeNewGeometry')
+    if grain:
+        n=N.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=14;n.inputs['Detail'].default_value=3;L.new(g.outputs['Position'],n.inputs['Vector'])
+        u=N.new('ShaderNodeBump');u.inputs['Strength'].default_value=.12;u.inputs['Distance'].default_value=grain;L.new(n.outputs['Fac'],u.inputs['Height']);L.new(u.outputs['Normal'],b.inputs['Normal'])
+    if label:
+        cx,cy,w,h=box;im=bpy.data.images.load(label);im.colorspace_settings.name='Non-Color'
+        mp=N.new('ShaderNodeMapping');mp.vector_type='POINT';mp.inputs['Location'].default_value=(.5-cx/w,.5-cy/h,0);mp.inputs['Scale'].default_value=(1/w,1/h,1);L.new(g.outputs['Position'],mp.inputs['Vector'])
+        ti=N.new('ShaderNodeTexImage');ti.image=im;ti.extension='CLIP';L.new(mp.outputs['Vector'],ti.inputs['Vector'])
+        mx=N.new('ShaderNodeMix');mx.data_type='RGBA';mx.inputs['A'].default_value=lin(rgb);mx.inputs['B'].default_value=lin(ink);L.new(ti.outputs['Color'],mx.inputs['Factor']);L.new(mx.outputs['Result'],b.inputs['Base Color'])
+        mr=N.new('ShaderNodeMix');mr.data_type='FLOAT';mr.inputs['A'].default_value=rough;mr.inputs['B'].default_value=.6;L.new(ti.outputs['Color'],mr.inputs['Factor']);L.new(mr.outputs['Result'],b.inputs['Roughness'])
+    # Drawn touch, not physics: edges turned towards the lamp lean to a second colour.
+    if glow:
+        src=b.inputs['Base Color'].links;d=N.new('ShaderNodeVectorMath');d.operation='DOT_PRODUCT';d.inputs[1].default_value=LAMP;L.new(g.outputs['Normal'],d.inputs[0])
+        ra=N.new('ShaderNodeMapRange');ra.interpolation_type='SMOOTHSTEP';ra.inputs['From Min'].default_value=.70;ra.inputs['From Max'].default_value=.99;ra.inputs['To Max'].default_value=glow[1];L.new(d.outputs['Value'],ra.inputs['Value'])
+        q=N.new('ShaderNodeMix');q.data_type='RGBA';q.inputs['B'].default_value=lin(glow[0]);L.new(ra.outputs['Result'],q.inputs['Factor'])
+        if src:L.new(src[0].from_socket,q.inputs['A'])
+        else:q.inputs['A'].default_value=lin(rgb)
+        L.new(q.outputs['Result'],b.inputs['Base Color'])
+    return m
+def label(name,w,h,items,font):
+    k=140;im=Image.new('L',(int(w*k),int(h*k)),0);d=ImageDraw.Draw(im)
+    for t,x,y,size,track in items:
+        X,Y=(.5+x/w)*w*k,(.5-y/h)*h*k
+        if t in('+','-'):
+            a,b=size*k/2,.075*k
+            d.rounded_rectangle((X-a,Y-b,X+a,Y+b),.02*k,fill=255)
+            if t=='+':d.rounded_rectangle((X-b,Y-a,X+b,Y+a),.02*k,fill=255)
+            continue
+        f=ImageFont.truetype(font,int(size*k));ws=[f.getlength(c)+track*size*k for c in t];x0=X-(sum(ws)-track*size*k)/2;asc=f.getbbox('H',anchor='ls');mid=-(asc[1])/2
+        for c,a in zip(t,ws):d.text((x0,Y+mid),c,font=f,fill=255,anchor='ls');x0+=a
+    p=f'{OUT}label-{which}-{name}.png';im.save(p);return p
+# One key: a plate with rounded edges, a slope rising from it, a rounded top with a slight dish.
+def key(name,x,y,w,h,rgb,inkc,items,font,sss,inset=(.72,.72,.68),r0=.42,r1=1.05,H=1.2):
+    ix,it,ib=inset;cy=y+(ib-it)/2;tw,th=w-2*ix,h-it-ib;dz=0;KEYS[name]=dict(box=(x,y,w,h),parts=[])
+    m=material(name,rgb,.27,sss,label(name,w,h,items,font),inkc,(x,y,w,h),glow=((255,140,62),.75) if rgb[0]>rgb[2]*3 else ((120,117,112),.35) if rgb[0]<90 else None)
+    R=[ring(x,y,w-.02,h-.02,r0,-1.6+dz),ring(x,y,w,h,r0,-.16+dz)]
+    for i in range(1,9):
+        a=math.pi/2*i/8;e=.14*(1-math.cos(a));R.append(ring(x,y,w-2*e,h-2*e,r0-e*.6,-.16+.16*math.sin(a)+dz))
+    # from the plate up the slope: an S curve, plate outline turning into the top outline
+    s0=min(.5,min(inset)-.17)
+    for i in range(0,29):
+        t=i/28;out=1-t;zz=H*(t*t*t*(t*(6*t-15)+10))
+        ex=ix-s0+(s0)*0
+        ax,at,ab=ix+.0-s0*out,it-s0*out,ib-s0*out
+        ww,hh=w-2*ax,h-at-ab;R.append(ring(x,y+(ab-at)/2,ww,hh,r1+s0*out*.75,zz+dz))
+    for i in range(1,15):  # gentle dish
+        t=i/15;q=1-t;R.append(ring(x,cy,tw*q,th*q,r1*q,H-.075*(1-q*q)*1.0+dz))
+    KEYS[name]['parts'].append(loft(name,R,m))
+def area(loc,size,power,target=(0,0,0),col=(1,1,1)):
+    from mathutils import Vector
+    l=bpy.data.lights.new('a','AREA');l.shape='DISK';l.size=size;l.energy=power;l.color=col;o=bpy.data.objects.new('a',l);sc.collection.objects.link(o);o.location=loc;o.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
+def outline(cv,x0,y0,x1,y1,r):
+    p=ring((x0+x1)/2,(y0+y1)/2,abs(x1-x0),abs(y1-y0),r,0,16);s=cv.splines.new('POLY');s.points.add(len(p)-1);s.use_cyclic_u=True
+    for q,k in zip(s.points,p):q.co=(k[0],k[1],0,1)
+# A flat part with openings and rounded edges, its top at z.
+def plate(name,outer,holes,z,thick,bevel,mat):
+    cv=bpy.data.curves.new(name,'CURVE');cv.dimensions='2D';cv.fill_mode='BOTH';cv.extrude=thick/2-bevel;cv.bevel_depth=bevel;cv.bevel_resolution=6;cv.offset=-bevel
+    for o in [outer]+holes:outline(cv,*o)
+    o=bpy.data.objects.new(name,cv);sc.collection.objects.link(o);cv.materials.append(mat);o.location.z=z-thick/2;return o
+def printed(name,file,size,rough,spec,rest,edge=None):
+    m=material(name,rest,rough,0,grain=.004,spec=spec);N,L=m.node_tree.nodes,m.node_tree.links;g=N.new('ShaderNodeNewGeometry');mp=N.new('ShaderNodeMapping');mp.inputs['Location'].default_value=(.5,.5,0);mp.inputs['Scale'].default_value=(1/size[0],1/size[1],1)
+    ti=N.new('ShaderNodeTexImage');ti.image=bpy.data.images.load(OUT+file);ti.extension='EXTEND';ti.interpolation='Cubic';L.new(g.outputs['Position'],mp.inputs['Vector']);L.new(mp.outputs['Vector'],ti.inputs['Vector']);c=ti.outputs['Color']
+    if edge:  # drawn touch: the edge turned to the lamp is a little paler, as worn moulded plastic is
+        d=N.new('ShaderNodeVectorMath');d.operation='DOT_PRODUCT';d.inputs[1].default_value=(-.62,.62,.48);L.new(g.outputs['Normal'],d.inputs[0]);ra=N.new('ShaderNodeMapRange');ra.interpolation_type='SMOOTHSTEP';ra.inputs['From Min'].default_value=.6;ra.inputs['From Max'].default_value=.86;ra.inputs['To Max'].default_value=edge[1];L.new(d.outputs['Value'],ra.inputs['Value'])
+        q=N.new('ShaderNodeMix');q.data_type='RGBA';q.inputs['B'].default_value=lin(edge[0]);L.new(ra.outputs['Result'],q.inputs['Factor']);L.new(c,q.inputs['A']);c=q.outputs['Result']
+    L.new(c,N['Principled BSDF'].inputs['Base Color']);return m
+def window(y,outer,holes,z,thick,bevel):
+    m=bpy.data.materials.new('window');m.use_nodes=True;N,L=m.node_tree.nodes,m.node_tree.links;a=N.new('ShaderNodeBsdfTransparent');a.inputs['Color'].default_value=(.97,.975,.97,1);b=N.new('ShaderNodeBsdfGlossy');b.inputs['Roughness'].default_value=.12;f=N.new('ShaderNodeFresnel');bk=N.new('ShaderNodeNewGeometry');io=N.new('ShaderNodeMapRange');io.inputs['To Min'].default_value=1.49;io.inputs['To Max'].default_value=1/1.49;L.new(bk.outputs['Backfacing'],io.inputs['Value']);L.new(io.outputs[0],f.inputs['IOR'])
+    q=N.new('ShaderNodeMixShader');L.new(f.outputs[0],q.inputs[0]);L.new(a.outputs[0],q.inputs[1]);L.new(b.outputs[0],q.inputs[2]);L.new(q.outputs[0],N['Material Output'].inputs['Surface'])
+    # Drawn touch: the rounded edge turned to the lamp is paler, along the left and the top.
+    g=N.new('ShaderNodeNewGeometry');d=N.new('ShaderNodeVectorMath');d.operation='DOT_PRODUCT';d.inputs[1].default_value=(-.62,.62,.48);L.new(g.outputs['Normal'],d.inputs[0]);ra=N.new('ShaderNodeMapRange');ra.interpolation_type='SMOOTHSTEP';ra.inputs['From Min'].default_value=.6;ra.inputs['From Max'].default_value=.88;ra.inputs['To Max'].default_value=.6;L.new(d.outputs['Value'],ra.inputs['Value'])
+    df=N.new('ShaderNodeBsdfDiffuse');df.inputs['Color'].default_value=lin((206,204,198));e=N.new('ShaderNodeMixShader');L.new(ra.outputs[0],e.inputs[0]);L.new(q.outputs[0],e.inputs[1]);L.new(df.outputs[0],e.inputs[2]);L.new(e.outputs[0],N['Material Output'].inputs['Surface'])
+    x=0;plate('window',outer,holes,z,thick,bevel,m)
+    # What the window mirrors: a pale room, brighter to the upper left. Seen by reflections only.
+    e=loft('room',[ring(x,y+3,60,60,1,60),ring(x,y+3,.1,.1,.02,60)],bpy.data.materials.new('room'));m=e.data.materials[0];m.use_nodes=True;N,L=m.node_tree.nodes,m.node_tree.links;g=N.new('ShaderNodeNewGeometry');d=N.new('ShaderNodeVectorMath');d.operation='DOT_PRODUCT';d.inputs[1].default_value=(-.52,.85,0);s=N.new('ShaderNodeMapRange');s.interpolation_type='SMOOTHSTEP'
+    k=y*.85;s.inputs['From Min'].default_value=k+GL[0];s.inputs['From Max'].default_value=k+GL[1];s.inputs['To Min'].default_value=GL[2];s.inputs['To Max'].default_value=GL[3];em=N.new('ShaderNodeEmission');L.new(g.outputs['Position'],d.inputs[0]);L.new(d.outputs['Value'],s.inputs['Value']);L.new(s.outputs['Result'],em.inputs['Strength']);L.new(em.outputs[0],N['Material Output'].inputs['Surface'])
+    e.visible_camera=e.visible_diffuse=e.visible_shadow=e.visible_transmission=False
+DARK=(52,51,49)
+# The app's own card, in its own measures: 1 unit is half a rem, 0,0 the middle of the card.
+FW,FH=20.4,34;X=lambda v:(v-4.31)*2;Y=lambda v:(7.63-v)*2;box=lambda x,y,w,h:(X(x),Y(y),X(x+w),Y(y+h));mid=lambda x,y,w,h:(X(x+w/2),Y(y+h/2),2*w,2*h)
+OR,INK,CR=(207,58,24),(48,46,44),(246,240,228);F=FONT
+# One layout for both pages. All in rem, as in the app.
+SCREEN=(0,1.42,8.62,7.78);LCDBOX=(.36,2.08,7.9,5.9);O=[(0,9.62,4.2,1.76),(4.42,9.62,4.2,1.76),(0,11.6,4.2,3.6),(4.42,11.6,4.2,3.6)];m=.05;K=[(x+m,y+m,w-2*m,h-2*m) for x,y,w,h in O]
+RUB=[('dayMinus',.45,'-'),('dayPlus',2.69,'+'),('restMinus',5.16,'-'),('restPlus',7.40,'+')] if which=='train' else []
+top=dict(inset=(.62,.58,.56),r0=.7,r1=1.05,H=.95);big=dict(inset=(.72,.7,.72),r0=.7,r1=1.25,H=1.1)
+one=lambda w:[(w,0,0,.92,.07)];big1=lambda w:[(w,0,0,1.16,.06)];big2=lambda a,b:[(a,0,.68,1.16,.06),(b,0,-.68,1.16,.06)]
+L4=[('reset',one('RESET')),('recall',one('RECALL')),('split',big2('LAP','RELEASE')),('start',big2('START','STOP'))] if which=='chrono' else [('previousExercise',one('PREV')),('nextExercise',one('NEXT')),('restReset',big1('RESET')),('restToggle',big2('START','STOP'))]
+IV=(230,224,212)
+for (n,l),k,(c,i,s,st) in zip(L4,K,((IV,INK,.1,top),(IV,INK,.1,top),(DARK,CR,.03,big),(OR,CR,.2,big))):key(n,*mid(*k),c,i,l,F,s,**st)
+card=(18.76,32.2);plate('case',(*box(-.38,-.42,9.38,16.1),1.2),[(*box(*SCREEN),.8)]+[(*box(*o),.8) for o in O],.14,2.8,.15,printed('case','print-case.png',card,.33,.5,(241,237,228)))
+dark=material('well',(20,19,18),.7,grain=0);loft('well',[ring(0,Y(12.3),18.2,13.2,.5,-2.5),ring(0,Y(12.3),.1,.1,.02,-2.5)],dark)
+# The screen, from the top: one clear piece with holes for the buttons; the frame, printed behind it; a gap; the LCD.
+s,g=SCREEN,.035;out=box(s[0]+g,s[1]+g,s[2]-2*g,s[3]-2*g);cuts=[(*box(x-.03,8.41-.03,.77+.06,.51+.06),.3) for _,x,_ in RUB]
+window(Y(5.03),(*out,.74),cuts,.15,.25,.14)
+plate('frame',(*out,.74),[(*box(*LCDBOX),.2)]+cuts,-.11,.03,0,printed('frame',f'print-{which}.png',card,.5,.3,(54,53,51)))
+loft('back',[ring(0,Y(5.31),17,15.2,.5,-.7),ring(0,Y(5.31),.1,.1,.02,-.7)],dark)
+# Calculator-watch buttons: matt rubber, a little domed, through holes in the frame.
+for n,x,sign in RUB:
+    q=mid(x,8.41,.77,.51);KEYS[n]=dict(box=q,parts=[],rubber=True);rm=material(n,(104,102,99),.62,.06,label(n,q[2],q[3],[(sign,0,0,.54,0)],F),(238,235,228),q,grain=.02,spec=.35);b=rm.node_tree.nodes['Principled BSDF'];b.inputs['Sheen Weight'].default_value=.25;b.inputs['Sheen Roughness'].default_value=.5
+    R=[ring(*q,.27,-.68),ring(*q,.27,.2)]
+    for i in range(1,11):k=math.pi/2*i/10;e=.15*(1-math.cos(k));R.append(ring(q[0],q[1],q[2]-2*e,q[3]-2*e,.27-e*.8,.2+.15*math.sin(k)))
+    for i in range(1,10):w=1-i/10;R.append(ring(q[0],q[1],(q[2]-.3)*w,(q[3]-.3)*w,.15*w,.35+.045*(1-w*w)))
+    KEYS[n]['parts'].append(loft(n,R,rm))
+GLASS=mid(*LCDBOX);lcd=material('lcd',(196,204,188),.95,grain=0,spec=0);loft('lcd',[ring(0,Y(5.03),16.3,12.2,.5,-.52),ring(0,Y(5.03),.1,.1,.02,-.52)],lcd)
+bg=(222,217,208)
+p=loft('table',[ring(0,0,200,200,1,-2.6),ring(0,0,.1,.1,.02,-2.6)],material('table',bg,.8,grain=.02));
+
+f=3;EX=.55;area(tuple(94*f*v for v in LAMP),52*f,205000*f*f*EX,(0,0,0),(1,.988,.97));area((60*f,-40*f,60*f),60*f,14000*f*f*EX,(0,0,0),(.95,.97,1))
+w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1);w.node_tree.nodes['Background'].inputs[1].default_value=.10
+c=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',c);sc.collection.objects.link(co);sc.camera=co;D=400;co.location=(0,0,D);c.sensor_width=36;c.sensor_fit='HORIZONTAL';c.lens=36*(D-.6)/FW;c.clip_end=900
+sc.render.engine='CYCLES';cy=sc.cycles;cy.samples=SPP;cy.use_denoising=True;cy.denoiser='OPENIMAGEDENOISE';cy.max_bounces=6;sc.render.threads_mode='AUTO'
+sc.render.resolution_x=W;sc.render.resolution_y=H=round(W*FH/FW);sc.view_settings.view_transform='Standard';sc.render.image_settings.file_format='PNG';sc.render.use_persistent_data=True
+def shoot(file,box=None,pad=.15):
+    sc.render.filepath=OUT+file
+    sc.render.use_border=sc.render.use_crop_to_border=bool(box)
+    if box:
+        x,y,w,h=box;sc.render.border_min_x=max(0,(x-w/2-pad+FW/2)/FW);sc.render.border_max_x=min(1,(x+w/2+pad+FW/2)/FW);sc.render.border_min_y=max(0,(y-h/2-pad+FH/2)/FH);sc.render.border_max_y=min(1,(y+h/2+pad+FH/2)/FH)
+    bpy.ops.render.render(write_still=True)
+def sink(name,d):
+    for o in KEYS[name]['parts']:o.location.z=-d
+# The front at rest. Then the window over a pale LCD and over a black one: from the two, pack.py
+# works out how much light it lets through and how much shine it adds.
+shoot(which+'-up.png')
+if which=='chrono':
+    shoot('lcd1.png',GLASS,0);lcd.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(0,0,0,1);shoot('lcd0.png',GLASS,0)
+# Each key alone at three depths, its neighbours up. Both pages share the START STOP key.
+for n in [k for k in KEYS if k!='restToggle']:
+    for i,d in enumerate((.16,.32,.48) if KEYS[n].get('rubber') else (.6,1.2,1.5)):
+        for o in KEYS[n]['parts']:o.location.z=-d
+        shoot(f'{n}-{i+1}.png',KEYS[n]['box'],.12)
+    for o in KEYS[n]['parts']:o.location.z=0

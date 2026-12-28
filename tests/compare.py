@@ -35,7 +35,7 @@ def shots(url, view):
     g.evaluate("document.querySelector('#start').classList.add('held')"); g.wait_for_timeout(200); out['key down'] = g.screenshot()
     g.evaluate("document.querySelector('#start').classList.remove('held')")
     g.evaluate("$('goTraining').click()"); g.wait_for_timeout(1200); out['training'] = g.screenshot()
-    g.evaluate("$('openLog').click()"); g.wait_for_timeout(400); out['log'] = g.screenshot()
+    g.evaluate("$('workoutName').click()"); g.wait_for_timeout(400); out['log'] = g.screenshot()
     c.close()
     return {k: np.asarray(Image.open(io.BytesIO(v)).convert('RGB')).astype(int) for k, v in out.items()}
 
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     long = "for(let i=0;i<4;i++)$('restPlus').click();$('restToggle').click()"
     for name, steps in {'stopwatch running': ["$('start').click()"], 'rest running': [go, long],
                         'rest after swiping away and back': [go, long, back, go],
-                        'rest after opening the log': [go, long, "$('openLog').click()", "slip.close()"]}.items():
+                        'rest after opening the log': [go, long, "$('workoutName').click()", "slip.close()"]}.items():
         v = cost(new, steps); bad += v >= 1
         print(f"{'OK   ' if v < 1 else 'HIGH '}{name}: {v:.1f}% repainting", flush=True)
     b.close()

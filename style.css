@@ -1,11 +1,11 @@
 /* The look of the case, the glass and the keys. training.css and receipt.css add
-   their own parts. The grain is in texture.css. */
+   their own parts. */
 @font-face{font-family:PageMono;src:url('page-mono.woff') format('woff');font-display:swap}
-/* Saira by Omnibus-Type, Google Fonts OFL. Fixed instance wdth 112, wght 740. */
+/* Saira by Omnibus-Type, Google Fonts OFL. The first is on the receipts, the second on the LCD. */
 @font-face{font-family:Saira;src:url('saira-keys.woff') format('woff');font-weight:740;font-display:swap}
 @font-face{font-family:SairaLegends;src:url("saira-legends.woff") format("woff");font-weight:700;font-display:swap}
-.instrument{--legends:SairaLegends,Saira,"Helvetica Neue",Arial,sans-serif}
-:root{--key-font:Saira,"Helvetica Neue",Arial,sans-serif;--gap:.32rem;--radius:.2rem;--key-height:4.08rem;--key-width:calc((100% - var(--gap))/2);--paper:#f2eee6;--ink:#2a2927;--charcoal:#363533;--rule:#c3bdb2;--muted:#615d56;--red:#cf4424;--lcd:#1f3140;--off:0;--projection:drop-shadow(.0281rem .0669rem .0142rem rgb(0 64 101/.144)) drop-shadow(0 0 .0725rem rgb(0 64 101/.032));
+.instrument{--legends:SairaLegends,"Helvetica Neue",Arial,sans-serif}
+:root{--ink:#2a2927;--muted:#615d56;--red:#cf4424;--lcd:#1f3140;--off:0;--projection:drop-shadow(.0281rem .0669rem .0142rem rgb(0 64 101/.144)) drop-shadow(0 0 .0725rem rgb(0 64 101/.032));
  /* The crystal darkening and clearing, as in fade.js. */
  --darken:linear(0,0,0,.001,.002,.005,.013,.037,.134,.438,.705,.862,.937,.971,.985,.992,.996,.998,.999,.999,1);--clear:linear(0,.096,.179,.346,.589,.78,.892,.949,.977,.991,.998,1,1);--mono:PageMono,ui-monospace,monospace;color-scheme:light}
 *{box-sizing:border-box}
@@ -16,37 +16,19 @@ main{position:fixed;inset:0;overflow:hidden;overflow:clip;padding:env(safe-area-
    size on the screen. A larger card scaled down is cut into tiles by Safari, which leaves
    out the ones off the screen, so the other card is missing as it slides in. */
 .instrument{width:8.62rem;height:15.2rem;position:relative;flex:none;isolation:isolate;font-size:.32rem}
-.instrument:before,.instrument:after{content:"";position:absolute;inset:-.42rem -.38rem -.48rem;border-radius:.6rem;pointer-events:none;z-index:-2}
-.instrument:before{background:linear-gradient(135deg,#fffefa,#f5f2ea 48%,#ebe7dd);
-box-shadow:inset .05rem .08rem .1rem #fff,inset -.06rem -.1rem .13rem #958d7852,
- inset 0 0 0 .02rem #c1bcb0,0 .05rem .02rem #b7b0a6,.03rem .09rem .08rem #39261530,.09rem .22rem .3rem -.09rem #45260944}
-.instrument:after{z-index:-1;background:var(--grain);background-size:1.68rem;opacity:.085;mix-blend-mode:multiply}
-.instrument>header{height:1.12rem;border-bottom:.02rem solid var(--rule)}
-.instrument>header svg{display:block;width:100%;height:auto}
-/* The dark insert sits inside a narrow rebate in the ivory case. */
-.mount{position:absolute;top:1.44rem;left:0;width:100%;height:7.52rem;background:var(--charcoal);border-radius:.32rem;padding:.64rem .36rem 0;
-box-shadow:0 0 0 .02rem #171612,0 -.03rem .04rem .05rem #645e54,
- 0 0 0 .08rem #c8c2b7,0 .05rem .04rem .08rem #fffffc}
-.mount:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
- background:linear-gradient(119deg,#ffffff0c,#ffffff04 31%,transparent 33%,transparent 67%,#ffffff06);
- box-shadow:inset .02rem .03rem .03rem #ffffff62,inset -.03rem -.04rem .06rem #120f0b66,
- inset .05rem .08rem .13rem #ffffff0e,inset -.05rem -.09rem .15rem #120f0b22}
-.mount:before{content:"";position:absolute;inset:.32rem .16rem .48rem;border:.06rem solid #d1cbb8;border-radius:var(--radius)}
-.legends{position:absolute;inset:0 .48rem auto;display:flex;align-items:center;justify-content:space-between;height:.66rem;font:740 .28rem/1 var(--key-font);letter-spacing:.06em;color:#efba56}
-.legends>span{display:flex;align-items:center;gap:.1rem;padding:0 .16rem;background:var(--charcoal)}
-.functions span{font-size:.22rem;letter-spacing:.06em;line-height:.36rem;padding:0 .14rem;color:#fcf8f1;background:#5d5c59;border-radius:.05rem}
-.runner{position:absolute;left:50%;bottom:.1rem;transform:translateX(-50%);width:1.24rem;height:.76rem;padding:.04rem .22rem;background:var(--charcoal);color:#efba56}
-/* The reflector: grain, the frame's shadow from each side, and paper. All measured from the reference LCD. */
-.glass{outline:.02rem solid #171913;position:relative;z-index:1;width:7.9rem;height:5.9rem;color:var(--lcd);overflow:hidden;border-radius:.1rem;
- background:linear-gradient(#000000a5 .004rem,#000000a1 .038rem,#0000009d .071rem,#0000009a .104rem,#0000008d .121rem,#00000071 .138rem,#00000057 .155rem,#00000042 .171rem,#0000002f .188rem,#0000001d .205rem,#00000011 .222rem,#00000007 .238rem,#00000003 .255rem,#0000 .5rem),
- linear-gradient(90deg,#000000a4 .004rem,#00000098 .021rem,#0000007d .038rem,#00000060 .054rem,#00000045 .071rem,#0000002e .088rem,#0000001d .104rem,#00000010 .121rem,#00000007 .138rem,#00000004 .171rem,#0000 .5rem),
- linear-gradient(0deg,#0000000a .004rem,#00000006 .09rem,#0000 .45rem),
- linear-gradient(270deg,#0000000a .004rem,#00000006 .09rem,#0000 .45rem),
- url(lcd-grain.png) 0 0/2.8727rem #b9c1b2}
-/* The rim's soft shadows sit on a separate element beneath the glass. On the
-   glass itself they were blurred again with every change of a digit. */
-.rim{position:absolute;top:.64rem;left:.36rem;width:7.9rem;height:5.9rem;border-radius:.1rem;pointer-events:none;
- box-shadow:0 -.03rem .04rem #11110eaa,0 .04rem .03rem #ffffff38}
+/* The case, its print and the keys at rest are one picture for each page, made in 3D
+   (case/bake). It is cut at the edge of the case, and the shadow around it is drawn here. */
+.instrument:before{content:"";position:absolute;z-index:-1;left:-.382rem;top:-.4195rem;width:9.384rem;height:16.099rem;border-radius:.6rem;pointer-events:none;
+ background:#f1ede4 0 0/100% 100%;box-shadow:0 .05rem .02rem #b7b0a6,.03rem .09rem .08rem #39261530,.09rem .22rem .3rem -.09rem #45260944}
+#face:before{background-image:url(case/chronograph.webp)}
+#trainer:before{background-image:url(case/training.webp)}
+.instrument>header{height:1.12rem}
+.screen{position:absolute;top:1.42rem;left:0;width:100%;height:7.78rem}
+/* The reflector. Everything between it and the eye is in the window's picture. */
+.glass{position:absolute;left:.36rem;top:.66rem;width:7.9rem;height:5.9rem;color:var(--lcd);overflow:hidden;clip-path:inset(.03rem);
+ background:url(lcd-grain.png) 0 0/2.8727rem #b9c1b2}
+/* The frame's shadow on the LCD and the shine of the clear front, from the same 3D scene. */
+.window{position:absolute;left:.3575rem;top:.668rem;width:7.8965rem;height:5.899rem;background:url(case/window.webp) 0 0/100% 100%;pointer-events:none}
 .status{position:absolute;top:.45rem;left:.38rem;right:.35rem;display:flex;align-items:center;justify-content:space-between}
 #run{flex:none;width:1.81rem;height:.6rem}
 /* Inactive electrodes cannot be seen, as on a real one. Switching takes the crystal's time. */
@@ -73,48 +55,37 @@ box-shadow:0 0 0 .02rem #171612,0 -.03rem .04rem .05rem #645e54,
 #divider,.trainingRules{filter:var(--projection)}
 #divider{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #memory,#restReadout{position:static;width:4.18rem;height:1rem;min-width:0;flex-shrink:0}
-/* Four keys share the same column tracks, spacing, typeface and corner radius. */
-.keys{position:absolute;inset:9.28rem 0 0;display:grid;grid-template-columns:repeat(2,var(--key-width));grid-template-rows:1.52rem var(--key-height);gap:var(--gap)}
-button{position:relative;margin:0;padding:0;color:inherit;border:0;border-radius:var(--radius);cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;outline-offset:.07rem;display:grid;place-items:center;transition:background-color 90ms;font:740 .44rem/1 var(--key-font);letter-spacing:.065em;text-indent:.065em}
+.keys{position:absolute;inset:9.6rem 0 0}
+button{position:relative;margin:0;padding:0;color:inherit;border:0;border-radius:.2rem;cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;outline-offset:.07rem;display:grid;place-items:center;transition:background-color 90ms;font:inherit;letter-spacing:.065em;text-indent:.065em}
 button:focus-visible{outline:.05rem solid #b63517}
-/* Ivory keycaps use the same 862-unit scale as the LCD. */
-.keycap{background:none;text-indent:0;-webkit-touch-callout:none}
-.cap{pointer-events:none}
-#reset:disabled{--ink:var(--muted);cursor:default}
-.keycap{position:relative;--base:#e3ded3;--ink:#302e2c;--depth:.13rem;--radius:.26rem;--spec:.68;--travel:0;color:var(--ink);border-radius:var(--radius);isolation:isolate}
-.big{--base:#383735;--ink:#faf5e9;--radius:.36rem;--depth:.18rem;--spec:.28}
-.hot{--base:#d3441e;--spec:.42}
-.adjustGroup .keycap{--depth:.09rem;--radius:.21rem}
-.keycap:before,.keycap:after{content:"";pointer-events:none;position:absolute;border-radius:inherit;inset:.0552rem .0448rem .0172rem;background:#27180e38;box-shadow:.01rem .06rem .06rem #1b0d0055,.08rem .21rem .19rem -.05rem #3d21065c,.14rem .32rem .32rem -.08rem #3d210632;transition:opacity 76ms}
-/* Keep the sidewall and contact shadow beneath the cap even at full travel. */
-.keycap:before{top:calc(var(--depth) + .03rem);}
-.keycap:after{inset:calc(var(--depth) + .02rem) .028rem .0017rem .0388rem;background:linear-gradient(90deg,#fff1,transparent 8%,#0001 94%,#0004),linear-gradient(#0002,#0004),var(--base);box-shadow:inset 0 -.0103rem .0215rem #16090066,0 .0172rem .0215rem #1e0e045c}
-.cap{position:absolute;inset:.0086rem .0397rem var(--depth) .0155rem;z-index:1;display:grid;place-items:center;overflow:hidden;border-radius:inherit;transform:translateY(var(--travel));transition:transform 76ms cubic-bezier(.18,.76,.32,1);line-height:1.14;letter-spacing:.057em;font-size:.4181rem;
-background:radial-gradient(ellipse at 70% 94%,#fff2,transparent 71%),
- linear-gradient(140deg,#0000000f,transparent 60%),var(--base);
- box-shadow:inset .01rem .02rem .02rem #fff8,
- inset .04rem .07rem .07rem rgb(255 255 255 / var(--spec)),
- inset -.04rem -.08rem .09rem #1a0b003a,inset 0 0 .04rem #0002,
- inset .08rem .16rem .32rem #2717011c}
-.cap:before,.cap:after{content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit}
-.cap:before{background:var(--grain);background-size:2.7584rem;mix-blend-mode:overlay;opacity:.24}
-.cap:after{background:var(--grain);background-size:1.68rem;mix-blend-mode:multiply;opacity:.11}
-.cap>span:first-child{position:relative;text-shadow:0 .0086rem .0103rem #ffffff48}
-.big .cap{font-size:.556rem;padding-bottom:.7844rem}
-.big span{text-shadow:0 .0069rem .0138rem #330b0038}
-.adjust .big .cap{padding-bottom:.4655rem;font-size:.4982rem}
-.adjustGroup .cap{font-size:.5862rem}
-.grip{position:absolute;bottom:14%;left:23%;right:23%;height:13%;display:flex;flex-direction:column;justify-content:space-between}
-.grip i{height:.0776rem;border-radius:.0862rem;background:var(--base);box-shadow:inset .01rem .03rem .03rem #fff4,inset -.02rem -.03rem .02rem #0003,0 .03rem .04rem #0005}
-
-/* Move the pre-painted face immediately. Only the return eases. */
-.keycap:enabled:is(.down,.held) .cap{transform:translateY(calc(var(--depth) - .0138rem));transition:none}
-.keycap:enabled:is(.down,.held):before{opacity:.32;transition:none}
-@media(prefers-reduced-motion:reduce){.cap,.keycap:before{transition:none}}
+/* A key at rest is part of the case's picture. Pressed, it plays through three pictures of
+   itself further down, taken alone in the 3D scene, so its shadows are the scene's own.
+   They lie ready on top of each other, clear, and each fades in over the one before. */
+.keycap{position:absolute;width:4.2245rem;height:1.785rem;background:none;border-radius:.42rem;-webkit-touch-callout:none}
+.keycap i{position:absolute;inset:0;background:var(--shots) 0 0/100% 300%;border-radius:inherit;opacity:0;will-change:opacity;pointer-events:none}
+.keycap i:nth-child(2){background-position:0 50%}
+.keycap i:nth-child(3){background-position:0 100%}
+/* Up: the spring pushes hardest at the start. */
+.keycap i{transition:opacity 70ms 40ms ease-out}
+.keycap i:nth-child(2){transition:opacity 28ms 12ms linear}
+.keycap i:nth-child(3){transition:opacity 12ms linear}
+/* Down: it gives way, then meets the stop after 70 ms. Controls holds it at least that long. */
+.keycap:is(.down,.held) i{opacity:1;transition:opacity 36ms linear}
+.keycap:is(.down,.held) i:nth-child(2){transition:opacity 22ms 36ms linear}
+.keycap:is(.down,.held) i:nth-child(3){transition:opacity 12ms 58ms linear}
+/* Places and sizes are whole pixels of the pictures, .0085rem each. */
+#reset,#previousExercise,#split,#restReset{left:-.0165rem}
+#recall,#nextExercise,#start,#restToggle{left:4.4035rem}
+#reset,#previousExercise,#recall,#nextExercise{top:.0105rem}
+#split,#restReset,#start,#restToggle{top:1.991rem;height:3.621rem}
+#reset{--shots:url(case/reset.webp)}
+#recall{--shots:url(case/recall.webp)}
+#split{--shots:url(case/split.webp)}
+#start,#restToggle{--shots:url(case/start.webp)}
 #debugButton{position:absolute;right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) - 4px);min-width:64px;height:44px;background:none;color:var(--muted);font:700 12px/1 var(--mono);letter-spacing:0;text-indent:0;outline-offset:-3px}
 /* Opens the reference screen, a separate page. */
 #lcdLink{position:absolute;right:calc(72px + env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) - 4px);display:grid;place-items:center;min-width:52px;height:44px;color:var(--muted);font:700 12px/1 var(--mono);text-decoration:none;outline-offset:-3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(prefers-reduced-motion:reduce){button,.lit,.unlit,.word{transition:none}}
+@media(prefers-reduced-motion:reduce){button,.keycap i,.keycap:is(.down,.held) i,.lit,.unlit,.word{transition:none!important}}
 
 #buildVersion{position:absolute;left:calc(8px + env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) - 4px);display:grid;place-items:center;height:44px;min-width:52px;color:var(--muted);font:700 12px/1 var(--mono);letter-spacing:0;pointer-events:none}

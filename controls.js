@@ -27,17 +27,16 @@ const Controls={
       e.preventDefault();
       if(!e.repeat){
         const b=$(shortcuts[e.code]);
-        if(b.disabled)return;
         b.classList.add('down');
         action(b.id,performance.now());
-        setTimeout(()=>b.classList.remove('down'),40);
+        setTimeout(()=>b.classList.remove('down'),controls_shown);
       }
     });
   },
   // Shows a key pressed for a moment, for clicks without a touch.
   flash(key){
     key.classList.add('held');
-    controls_lift(key,40);
+    controls_lift(key,controls_shown);
   },
   releaseAll(){
     controls_held.clear();
@@ -49,6 +48,8 @@ const Controls={
 };
 // Touch browsers can defer :active during horizontal scroll recognition.
 // Move the cap immediately, leaving action dispatch to the tap handlers above.
+// How long a press is shown at least, in ms: the way down (style.css) and a moment there.
+const controls_shown=95;
 const controls_held=new Map(), controls_timers=new WeakMap();
 function controls_lift(key,delay=0){
   clearTimeout(controls_timers.get(key));
@@ -59,11 +60,11 @@ function controls_release(event){
   const hit=controls_held.get(event.pointerId);
   if(!hit)return;
   controls_held.delete(event.pointerId);
-  // A tap can arrive entirely between paints. Show it for at least one frame.
-  controls_lift(hit.key,event.type==='pointerup'?34-(performance.now()-hit.at):0);
+  // A tap can be shorter than the key's way down. Let it arrive.
+  controls_lift(hit.key,event.type==='pointerup'?controls_shown-(performance.now()-hit.at):0);
 }
 $('deck').addEventListener('pointerdown',event=>{
-  const key=event.target.closest('.keycap:enabled');
+  const key=event.target.closest('.keycap');
   if(!event.isPrimary||event.button!==0||!key)return;
   // A new primary contact supersedes a lost release from the same pointer.
   controls_release(event);

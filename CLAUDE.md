@@ -54,8 +54,8 @@ parts and names.
 Every part has its own file. `index.html` holds only the page, and loads them in
 this order. A new file also goes into `assets` in `sw.js`.
 
-The look: `style.css` (case, glass, keys), `texture.css` (their grain),
-`training.css` and `receipt.css`.
+The look: `style.css` (case, glass, keys), `training.css` and `receipt.css`. `case/` holds
+the pictures of the case and keys.
 
 Known without a screen, tested by `tests/*.test.mjs`:
 
@@ -72,7 +72,7 @@ On the screen:
 
 - `lcd.js`, `LCD`: how digits, words and marks are drawn
 - `fade.js`, `Fade`: how a segment darkens and clears, recorded from the reference LCD
-- `screen.js`: fits the instrument to the screen
+- `screen.js`: fits the instrument to the screen, and shows it once its pictures are ready
 - `controls.js`, `Controls`: how keys move and when a press counts
 - `swipe.js`, `Swipe`: moving between the two cards. A finger on the LCD uses the phone's own scrolling, the tabs slide. Starts before they do
 - `stopwatch.js`, `Stopwatch`: the stopwatch screen and its four keys
@@ -102,14 +102,32 @@ each half. Every card has its own header, because each is a whole instrument.
 - A slide is worked out once, at the tap, and then runs without the app. Do no work
   during it, or at its end. `inert` had both cards drawn again, so it is not used.
 
+## The front is made in 3D
+
+The case, the clear front with the frame printed behind it, and the keys are pictures from
+one Blender scene, `case/bake/scene.py`, whose first lines say how to make them again. Both
+pages have the same measures: the layout stands there once, and `style.css` has the places.
+
+- `case/chronograph.webp`, `case/training.webp`: each page with its keys at rest.
+- `case/window.webp` lies over the live LCD: the frame's shadow and the shine of the front.
+- One picture for each key, with three depths below each other. A press fades through them
+  in CSS, so no code runs, and `controls.js` only says when.
+- The words on the case and keys are in the pictures. A change of wording means making them
+  again. The logo and runner in `index.html` are for the receipts and for `print.html`.
+- `case/bake/` is not in `assets` in `sw.js`.
+- The plastics, light and edge highlights follow the owner's reference pictures by eye. They
+  are not measured. The lamp's direction does come from the LCD's shadows.
+- A tap on the exercise name opens the workout log. No key is left for it.
+
 ## The app's LCD is a replica
 
 The reference LCD is the workbench where the look is made. The app plays it back and
 calculates no light or crystal. Change the look there first, then measure it again:
 
 - Labels use the modern lettering. Dots are only for the exercise name.
-- Colours, shadows and the frame's edge are fixed values in `style.css` (`--lcd`,
-  `--projection`, `.glass`) and `lcd.js` (`shadows`), fitted to the reference picture.
+- Colours and the digits' shadows are fixed values in `style.css` (`--lcd`,
+  `--projection`, `.glass`) and `lcd.js` (`shadows`), fitted to the reference picture. The frame's shadow is in
+  `case/window.webp`.
 - `lcd-grain.png` is a tile of its grain.
 - `fade.js` holds its fades. While a clock counts, the darkness of every segment follows
   from the reading alone, so a late picture loses nothing. Fast digits repeat, so their

@@ -84,7 +84,6 @@ return {
     face.splitLabel.write(pad(number));
     $('split').setAttribute('aria-label',held?'Release':'Lap');
     $('split').title=held?'Show the current lap':'Record and hold the lap';
-    $('reset').disabled=!Timer.canReset();
     $('reset').title=running?'Stop before resetting':'Reset to zero';
     $('start').setAttribute('aria-label',running?'Stop':active?'Start, resume timing':'Start');
     cancelAnimationFrame(frame);

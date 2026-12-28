@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- What is printed on the case and on the frame behind the clear front: flat, without light.
+     1rem is 100 units of the card, as in the app. The logo and the runner come from index.html. -->
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Saira;src:url('../../saira-keys.woff') format('woff');font-weight:740}
+*{box-sizing:border-box}
+body{margin:0;background:#f1ede4;font-family:Saira;-webkit-text-size-adjust:100%}
+#card{position:absolute;left:.38rem;top:.42rem;width:8.62rem;height:15.2rem}
+header{height:1.12rem;border-bottom:.02rem solid #c3bdb2;--paper:#f2eee6}
+header svg{display:block;width:100%;height:auto}
+.frame{position:absolute;top:1.42rem;left:0;width:100%;height:7.78rem;background:#363533}
+.frame::before{content:"";position:absolute;inset:.32rem .16rem .98rem;border:.06rem solid #d1cbb8;border-radius:.2rem}
+.legends{position:absolute;inset:0 .48rem auto;display:flex;align-items:center;justify-content:space-between;height:.66rem;font:740 .28rem/1 Saira;letter-spacing:.06em;color:#efba56}
+.legends>span{display:flex;align-items:center;gap:.1rem;padding:0 .16rem;background:#363533}
+.functions span{font-size:.22rem;line-height:.36rem;padding:0 .14rem;color:#fcf8f1;background:#5d5c59;border-radius:.05rem}
+.runner{position:absolute;left:50%;bottom:.26rem;transform:translateX(-50%);width:1.24rem;height:.76rem;padding:.04rem .22rem;background:#363533;color:#efba56}
+.label{position:absolute;top:7.06rem;transform:translateX(-50%);font:740 .335rem/.36rem Saira;letter-spacing:.05em;color:#efba56}
+</style>
+<div id="card"><header></header></div>
+<script>
+const parts={chrono:['CHRONOGRAPH','LAP','RECALL'],train:['TRAINING','DAY','REST']};
+(async()=>{
+  const app=new DOMParser().parseFromString(await (await fetch('../../index.html')).text(),'text/html').getElementById('print').content;
+  const [logo,runner]=app.children,names=parts[location.hash.slice(1)],card=document.getElementById('card');
+  document.querySelector('header').append(logo);
+  if(names){
+    card.insertAdjacentHTML('beforeend',`<div class="frame"><div class="legends"><span>${names[0]}</span><span class="functions"><span>${names[1]}</span><span>${names[2]}</span></span></div></div>`);
+    const frame=card.lastElementChild;
+    frame.append(runner);
+    if(location.hash==='#train')for(const [x,text] of [[1.955,'DAY'],[6.665,'REST']])frame.insertAdjacentHTML('beforeend',`<span class="label" style="left:${x}rem">${text}</span>`);
+  }
+  await document.fonts.ready;document.title='ready';
+})();
+</script>

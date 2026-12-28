@@ -20,9 +20,10 @@ const Days={
     const {exercises,selected}=this.current();
     return exercises[selected];
   },
-  following(){
+  // Which exercise is `delta` further. After the last comes the first.
+  beside(delta){
     const {exercises,selected}=this.current();
-    return exercises[(selected+1)%exercises.length];
+    return (selected+delta+exercises.length)%exercises.length;
   },
 
   // Choosing.
@@ -38,10 +39,9 @@ const Days={
     this.current().selected=index;
     this.onChange(false);
   },
-  // The next exercise, or the first after the last.
-  selectNext(){
-    const {exercises,selected}=this.current();
-    this.select((selected+1)%exercises.length);
+  // The next exercise (1) or the previous one (-1).
+  selectBeside(delta){
+    this.select(this.beside(delta));
     this.save();
   },
 

@@ -10,7 +10,7 @@ main{overscroll-behavior-x:none}
    joins them as it ends, and the content pops. */
 .instrument{will-change:transform}
 .glass button{touch-action:pan-x pinch-zoom}
-.instrument>header,.keys,.adjust,.keys button,.adjust button{touch-action:pinch-zoom}
+.instrument>header,.keys,.keycap{touch-action:pinch-zoom}
 #pages{display:flex;align-items:center;justify-content:center;height:36px}
 #pages button{width:60px;height:44px;background:none;outline-offset:-3px;border-radius:10px}
 #pages button:after{content:"";width:8px;height:8px;border-radius:50%;background:#b5aea1}
@@ -25,14 +25,19 @@ main{overscroll-behavior-x:none}
  background:none;color:inherit;letter-spacing:normal;text-indent:0;outline-offset:-.03rem}
 #nameWindow{width:6.66rem}
 #nameWindow svg{width:100%;overflow:visible}
-#workoutName[aria-disabled="true"]{cursor:default}
 .targets.labels{top:2.085rem;font-size:.33rem;left:.2rem;right:.2rem;width:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .targets>div{display:flex;flex-direction:column;align-items:center;gap:.15rem;line-height:.32rem}
 .targets svg{display:block;fill:currentColor;height:1.13rem;filter:var(--projection)}
-.adjust{position:absolute;top:9.28rem;left:0;right:0;display:grid;gap:var(--gap);grid-template-columns:1fr 1fr;grid-template-rows:1.6rem 1.12rem 2.56rem}
-.adjustGroup{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:.36rem 1.08rem;column-gap:.24rem;row-gap:.16rem}
-.keyLabel{grid-column:span 2;display:flex;align-items:center;gap:.2rem;font:740 .36rem/1 var(--key-font);letter-spacing:.065em}
-.keyLabel:before,.keyLabel:after{content:"";height:.02rem;background:#726e66;flex:1}
+/* The rubber keys in the screen. They are small, as on a watch, but a finger may land well around them. */
+.screen .keycap{top:6.9325rem;width:.8925rem;height:.629rem;border-radius:.2rem}
+.screen .keycap:after{content:"";position:absolute;inset:-.33rem -.12rem}
+#dayMinus{left:.383rem;--shots:url(case/dayMinus.webp)}
+#dayPlus{left:2.627rem;--shots:url(case/dayPlus.webp)}
+#restMinus{left:5.092rem;--shots:url(case/restMinus.webp)}
+#restPlus{left:7.336rem;--shots:url(case/restPlus.webp)}
+#previousExercise{--shots:url(case/previousExercise.webp)}
+#nextExercise{--shots:url(case/nextExercise.webp)}
+#restReset{--shots:url(case/restReset.webp)}
 #record{background:none;letter-spacing:normal;text-indent:0;border-radius:0;outline-offset:0}
 
 .trainingRules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--lcd);fill:none}

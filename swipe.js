@@ -14,7 +14,7 @@ function show(next){
   cards.forEach((card,i)=>{
     if(i!==page&&card.contains(document.activeElement))document.activeElement.blur();
     card.setAttribute('aria-hidden',i!==page);
-    for(const button of card.querySelectorAll('button'))button.tabIndex=i===page&&button.ariaDisabled!=='true'?0:-1;
+    for(const button of card.querySelectorAll('button'))button.tabIndex=i===page?0:-1;
   });
 }
 const offset=()=>new DOMMatrix(getComputedStyle(cards[0]).transform).e;
@@ -70,7 +70,7 @@ window.addEventListener('keydown',e=>{
   if(next!==page)selectPage(next);
 });
 deck.addEventListener('click',e=>{
-  const key=e.target.closest('.small,.big');
+  const key=e.target.closest('.keycap');
   if(key&&!e.detail)Controls.flash(key);
 },true);
 $('receipt').addEventListener('close',()=>setTimeout(()=>{

@@ -332,7 +332,7 @@ const debug=(()=>{
           for(let i=0;i<7;i++){const day=Days.day;click('dayPlus');check('Day advances',Days.day===(day+1)%7);await wait(180)}
           for(let i=0;i<4;i++){const w=Days.current(),expected=(w.selected+1)%w.exercises.length;click('nextExercise');check('Exercise advances',Days.current().selected===expected);await wait(250)}
           click('restPlus');click('restMinus');click('alarmToggle');click('alarmToggle');
-          click('openLog');await wait(700);check('Training receipt opens',$('receipt').open);if($('receipt').open)$('receipt').close();
+          click('workoutName');await wait(700);check('Training receipt opens',$('receipt').open);if($('receipt').open)$('receipt').close();
         });
         await scene('Cycle '+cycle+' / rest countdown',async()=>{
           Rest.prepare(15000);click('restToggle');check('Rest starts',Rest.running());
@@ -370,16 +370,15 @@ const debug=(()=>{
     begin('Advanced debug report',cmd('Copy report',async()=>{try{await navigator.clipboard.writeText(text);message('Copied')}catch{const range=document.createRange();range.selectNodeContents(view);getSelection().removeAllRanges();getSelection().addRange(range);message('Select and copy report manually')}},'main'),view,cmd('Close',close));
   }
 
-  const layers=[['card','Card'],['header','Header'],['screen','Screen and reflector'],['content','Screen content (black bits)'],['buttons','Buttons']];
+  const layers=[['case','Case'],['screen','Reflector, frame shadow and shine'],['content','Screen content (black bits)'],['keys','Pressed keys']];
   const hidden=new Set();
   const isolationStyle=document.createElement('style');
   isolationStyle.textContent=`
-body.iso-card .instrument::before,body.iso-card .instrument::after{visibility:hidden}
-body.iso-header .instrument>header{visibility:hidden}
-body.iso-screen .mount,body.iso-screen .glass{background:transparent!important;box-shadow:none!important;outline:none!important}
-body.iso-screen .mount::before,body.iso-screen .mount::after,body.iso-screen .rim,body.iso-screen .legends,body.iso-screen .runner{visibility:hidden}
+body.iso-case .instrument::before{visibility:hidden}
+body.iso-screen .glass{background:transparent!important}
+body.iso-screen .window{visibility:hidden}
 body.iso-content .glass>*{visibility:hidden!important}
-body.iso-buttons .keys,body.iso-buttons .adjust{visibility:hidden}
+body.iso-keys .keycap i{visibility:hidden}
 #debugPanel input[type=checkbox]{appearance:auto;width:24px;min-height:24px;height:24px}
 `;
   document.head.append(isolationStyle);
@@ -387,7 +386,7 @@ body.iso-buttons .keys,body.iso-buttons .adjust{visibility:hidden}
   function isolation(){
     const fields=layers.map(([key,name])=>{const input=el('input');input.type='checkbox';input.checked=!hidden.has(key);input.onchange=()=>setLayer(key,input.checked);return field(name,input)});
     begin('Rendering isolation',el('p','','Toggle actual app components, then close and tap the bottom tabs. Layout and timer logic stay intact.'),...fields,
-      cmd('Card only',()=>{layers.forEach(([key])=>setLayer(key,key==='card'));isolation()}),
+      cmd('Case only',()=>{layers.forEach(([key])=>setLayer(key,key==='case'));isolation()}),
       cmd('Show everything',()=>{layers.forEach(([key])=>setLayer(key,true));isolation()}),
       cmd('Close and test',close,'main'));
   }

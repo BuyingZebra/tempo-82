@@ -5,7 +5,8 @@ const prefix = 'tempo82:' + root + ':';
 const cacheName = prefix + '98';
 const assets = [
   './', 'shared.js', 'store.js', 'timer.js', 'laps.js', 'rest.js', 'plan.js', 'days.js', 'fade.js', 'lcd.js', 'screen.js', 'controls.js', 'swipe.js', 'stopwatch.js', 'app.js', 'update.js', 'receipt.js', 'training.js', 'receipt-workout.js',
-  'debug.js', 'lcd-grain.png', 'texture.css', 'style.css', 'training.css', 'receipt.css', 'thermal.woff', 'tempo-print.woff', 'page-mono.woff', 'saira-keys.woff', 'saira-legends.woff',
+  'debug.js', 'lcd-grain.png', 'style.css', 'training.css', 'receipt.css', 'thermal.woff', 'tempo-print.woff', 'page-mono.woff', 'saira-keys.woff', 'saira-legends.woff',
+  'case/chronograph.webp', 'case/training.webp', 'case/window.webp', 'case/dayMinus.webp', 'case/dayPlus.webp', 'case/nextExercise.webp', 'case/previousExercise.webp', 'case/recall.webp', 'case/reset.webp', 'case/restMinus.webp', 'case/restPlus.webp', 'case/restReset.webp', 'case/split.webp', 'case/start.webp',
   'manifest.webmanifest', 'tempo-180.png', 'tempo-192.png', 'tempo-512.png'
 ].map(path => new URL(path, root).href);
 

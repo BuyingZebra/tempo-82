@@ -47,10 +47,10 @@ def away(g, when):
     g.evaluate(HIDE, True); g.clock.set_fixed_time(when); g.evaluate(HIDE, False); g.clock.run_for(500)
 def press(g, text): g.evaluate("t=>[...document.querySelectorAll('#paper button')].find(b=>b.textContent.includes(t)).click()", text)
 def log_sets(g, *rows):
-    g.evaluate("$('openLog').click()")
+    g.evaluate("$('workoutName').click()")
     for i in rows: g.evaluate("i=>document.querySelectorAll('.pick')[i].click()", i); press(g, 'Log sets')
 def marks(g): return g.evaluate("[...document.querySelectorAll('.mark')].map(m=>m.textContent==='[X]'?'X':'-').join('')")
-def reopened(g): g.evaluate("$('openLog').click()"); m = marks(g); press(g, 'Close'); return m
+def reopened(g): g.evaluate("$('workoutName').click()"); m = marks(g); press(g, 'Close'); return m
 def day(g): return g.evaluate("$('weekday').textContent")
 def logs(g): return g.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('tempo82.log.')).sort()")
 
@@ -94,7 +94,7 @@ def full(ctx):
     return m[:2] == 'XX' and again == m and 'Storage full' in (said or ''), f'{m}, reopened {again}, message: {said}'
 
 def shorter(ctx):
-    g = at(ctx, WED); g.evaluate("$('nextExercise').click();$('openLog').click()")
+    g = at(ctx, WED); g.evaluate("$('nextExercise').click();$('workoutName').click()")
     g.evaluate("()=>{const k='tempo82.log.2026-12-23',o=JSON.parse(localStorage[k]);o.exercises.length=2;localStorage[k]=JSON.stringify(o)}")
     g.evaluate("document.querySelectorAll('.mark')[5].click()")
     return not g.faults and marks(g)[5] == 'X', f'{marks(g)}, errors: {g.faults[:1]}'
@@ -108,7 +108,7 @@ def shapes(ctx):
     for key, value in cases:
         g = at(ctx, WED); g.evaluate("([k,v])=>{localStorage.clear();localStorage[k]=v}", [key, value]); g.close()
         g = at(ctx, WED); reopened(g); g.evaluate("$('restPlus').click()")
-        g.evaluate("$('openLog').click();document.querySelectorAll('.pick')[0].click()")
+        g.evaluate("$('workoutName').click();document.querySelectorAll('.pick')[0].click()")
         copy = g.evaluate("k=>localStorage['tempo82.damaged.'+k.slice(8)]", key)
         kept = 'Good Row' not in value or 'Good Row' in g.text_content('#paper')
         if g.faults or copy != value or not kept: bad.append((value, g.faults[:1], copy == value, kept))
@@ -132,7 +132,7 @@ def version49(ctx):
     g = at(ctx, WED); g.evaluate("o=>{localStorage.clear();for(const k in o)localStorage[k]=JSON.stringify(o[k])}", old); g.close()
     g = at(ctx, WED); left = g.evaluate("Object.fromEntries(Object.entries(localStorage).map(([k,v])=>[k,JSON.parse(v)]))")
     g.evaluate("$('dayMinus').click();$('dayMinus').click()"); d, name = day(g), g.get_attribute('#workoutName', 'aria-label')
-    g.evaluate("$('openLog').click();document.querySelectorAll('.pick')[0].click()"); m = marks(g)
+    g.evaluate("$('workoutName').click();document.querySelectorAll('.pick')[0].click()"); m = marks(g)
     sets = g.evaluate("[...document.querySelectorAll('#paper input')].map(i=>i.value)"); press(g, 'Edit routine'); load = g.input_value('[aria-label="Load LB"]')
     keep = {k: old[k] for k in ('tempo82.log.2026-12-21', 'tempo82.log.2026-12-26', 'tempo82.plans.v1', 'tempo82.visualAlarm.v1', 'other.app')}
     alarm = g.get_attribute('#alarmToggle', 'aria-pressed')
@@ -187,7 +187,7 @@ def normal(ctx):
     g = opened(ctx); g.click('#start'); g.wait_for_timeout(1000); g.click('#split'); g.wait_for_timeout(300); g.click('#split'); g.click('#start')
     a = total(g); g.evaluate(HIDE, True); g.evaluate(HIDE, False); g.click('#recall'); g.click('#reset')
     g.click('#record'); g.wait_for_timeout(200); g.keyboard.press('Escape')
-    g.click('#goTraining'); g.wait_for_timeout(900); g.click('#nextExercise'); g.click('#openLog'); g.wait_for_timeout(200)
+    g.click('#goTraining'); g.wait_for_timeout(900); g.click('#nextExercise'); g.click('#workoutName'); g.wait_for_timeout(200)
     return 1.2 < a < 2 and total(g) == 0 and not g.faults, f'timed {a:.2f} s, errors: {g.faults}'
 
 with sync_playwright() as p:

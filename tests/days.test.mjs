@@ -31,6 +31,14 @@ test('stepping onto today after midnight gives a fresh receipt',()=>{
   assert.equal(w.current().day,'WEDNESDAY');w.step(1);
   assert.equal(w.current().storage,'tempo82.log.2026-12-24');assert.equal(w.exercise().done,false);
 });
+test('previous and next go around the list, one day at a time, and are remembered',()=>{
+  const {Days,box}=open(WED),count=Days.current().exercises.length;
+  Days.selectBeside(-1);assert.equal(Days.current().selected,count-1);
+  Days.selectBeside(1);assert.equal(Days.current().selected,0);
+  Days.selectBeside(1);Days.selectBeside(1);Days.selectBeside(-1);
+  assert.equal(open(WED,box).Days.current().selected,1);
+  Days.show(0);Days.selectBeside(-1);assert.equal(Days.current().selected,0);   // Sunday has one
+});
 test('logging moves on to the next open exercise',()=>{
   const {Days}=open(WED);const seen=[];Days.onChange=fresh=>seen.push(fresh);
   Days.complete(1,true);assert.equal(Days.current().selected,0);
