@@ -8,7 +8,7 @@ PASS means the app behaves as wanted.
 S1 was turned around on the owner's decision: closing the app resets the timers.
 S2 now changes the date while the app is away, as happens on a phone.
 """
-import functools, http.server, threading, pathlib, datetime, re, shutil, tempfile
+import functools, http.server, json, os, threading, pathlib, datetime, shutil, subprocess, sys, tempfile
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -171,25 +171,60 @@ def rest(ctx):
     label = g.get_attribute('#restToggle', 'aria-label')
     return label == 'Stop rest', f'rest key after reload: {label}'
 
+def site_of(folder, number, source=ROOT):
+    """A copy of the app as release `number`."""
+    site = pathlib.Path(folder, str(number))
+    shutil.copytree(source, site, ignore=shutil.ignore_patterns('.git', 'reference', 'tests', 'bake'))
+    if (site / 'kit.json').exists():
+        app = json.loads((site / 'kit.json').read_text()); app['version'] = number
+        (site / 'kit.json').write_text(json.dumps(app)); subprocess.run([sys.executable, str(site / 'kit/stamp.py')], check=True)
+    # The server tells new from old by the time, in whole seconds.
+    for file in site.rglob('*'): os.utime(file, (number * 1e6, number * 1e6))
+    return str(site)
+class Site:
+    """Serves one release after another at the same address, or none, as without a connection."""
+    def __init__(self, root):
+        self.root, site = root, self
+        class Handler(Quiet):
+            def translate_path(self, path): return site.root + '/' + path.split('?')[0].lstrip('/')
+        self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.url = f'http://127.0.0.1:{self.server.server_port}/'
+NUMBER = "document.querySelector('#version,#buildVersion').textContent"
+def look(g): g.wait_for_timeout(2000); return g.evaluate(NUMBER)
+def back(g): g.evaluate(HIDE, True); g.evaluate(HIDE, False)
+
 def release(ctx):
     with tempfile.TemporaryDirectory() as folder:
-        site = pathlib.Path(folder, 'site')
-        shutil.copytree(ROOT, site, ignore=shutil.ignore_patterns('.git', 'reference', 'tests'))
-        def publish(number):
-            file = site / 'sw.js'; file.write_text(re.sub(r"prefix \+ '\d+'", f"prefix + '{number}'", file.read_text()))
-        publish(901)
-        own = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(site)))
-        threading.Thread(target=own.serve_forever, daemon=True).start()
-        g = page_of(ctx); g.goto(f'http://127.0.0.1:{own.server_port}/'); seen = []
-        def look(): g.wait_for_timeout(2000); seen.append(g.evaluate("$('buildVersion').textContent"))
-        def back(): g.evaluate(HIDE, True); g.evaluate(HIDE, False); look()
-        look()
-        g.wait_for_timeout(1000); publish(902); back()                     # untouched: loads
-        g.click('#start'); g.wait_for_timeout(1000); publish(903); back()  # running: waits
-        g.click('#start'); look()                                          # just touched: waits
-        back()                                                             # left and returned: loads
-        kept = total(g); own.shutdown()
-        return seen == ['V901', 'V902', 'V902', 'V902', 'V903'] and kept > 2 and not g.faults, f'shown {seen}, stopwatch kept {kept:.2f} s {g.faults}'
+        made = {n: site_of(folder, n) for n in (901, 902, 903)}
+        site = Site(made[901]); g = page_of(ctx); g.goto(site.url); seen = [look(g)]
+        site.root = made[902]; back(g); seen.append(look(g))                    # untouched: loads
+        g.click('#start'); site.root = made[903]; back(g); seen.append(look(g)) # running: waits
+        g.click('#start'); seen.append(look(g))                                 # just touched: waits
+        back(g); seen.append(look(g))                                           # left and returned: loads
+        kept = total(g); site.root = '/nowhere'; g.reload(); offline = look(g); site.server.shutdown()
+        return seen == ['V901', 'V902', 'V902', 'V902', 'V903'] and offline == 'V903' and kept > 2 and not g.faults, f'shown {seen}, stopwatch kept {kept:.2f} s, without a connection {offline} {g.faults}'
+
+def before_kit(ctx):
+    """Version 99 kept its own offline copy. The kit takes over from it, on a phone that has it installed."""
+    with tempfile.TemporaryDirectory() as folder:
+        old = pathlib.Path(folder, 'old'); old.mkdir()
+        subprocess.run(f'git -C "{ROOT}" archive e766e70 | tar x -C "{old}"', shell=True, check=True)
+        site = Site(site_of(folder, 99, old)); new = site_of(folder, 100)
+        g = page_of(ctx); g.goto(site.url); seen = [look(g)]; g.reload()
+        g.evaluate("caches.open('other-app 1')"); choose(g); tick(g, 0); g.click('#start'); g.wait_for_timeout(300)
+        saved = "JSON.stringify(Object.entries(localStorage).filter(([k])=>k.startsWith('tempo82.')).sort())"; data = g.evaluate(saved)
+        site.root = new; back(g); seen.append(look(g)); running = g.evaluate('Timer.running')   # running: stays
+        g.click('#start'); time = total(g); back(g); seen.append(look(g)); same = g.evaluate(saved) == data and total(g) == time
+        copies = g.evaluate('caches.keys()'); site.root = '/nowhere'; g.reload(); seen.append(look(g)); site.server.shutdown()
+        ok = seen == ['V99', 'V99', 'V100', 'V100'] and running and same and len(copies) == 2 and 'other-app 1' in copies and not g.faults
+        return ok, f'shown {seen}, last without a connection, saved data the same: {same}, copies {copies} {g.faults}'
+
+def boxes(ctx):
+    g = opened(ctx); g.click('#debugButton'); g.wait_for_timeout(300); g.click('text=Show layout boxes'); g.wait_for_timeout(200)
+    names = g.evaluate("[...document.querySelectorAll('.kitLabel')].map(n=>n.textContent)")
+    g.click('#debugButton'); g.click('text=Hide layout boxes'); g.wait_for_timeout(100)
+    return {'App', 'Cards', 'Stopwatch', 'LCD', 'Keys', 'Tabs'} <= set(names) and not g.evaluate("!!document.getElementById('kitOverlay')") and not g.faults, f'{names} {g.faults}'
 
 def normal(ctx):
     g = opened(ctx); g.click('#start'); g.wait_for_timeout(1000); g.click('#split'); g.wait_for_timeout(300); g.click('#split'); g.click('#start')
@@ -202,6 +237,8 @@ with sync_playwright() as p:
     browser = launch(p)
     check('basic use has no errors', normal)
     check('a new release loads by itself, but never while the app is in use', release)
+    check('a phone with version 99 moves to the kit with its data', before_kit)
+    check('the layout boxes show and go', boxes)
     check('S1 closing the app resets the timers and keeps the receipt', relaunch)
     check('S2 an app left open for a week starts a fresh receipt', rollover)
     check('S3 a failed save never rewinds the stopwatch', stale)

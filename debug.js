@@ -213,14 +213,10 @@ const debug=(()=>{
     if(stuck)issues.push(plural(stuck,'KEY')+' STUCK DOWN');
     for(const font of document.fonts)if(font.status==='error')issues.push('FONT FAILED '+font.family);
     if(costlyGlass())issues.push('GLASS SHADOW IS REDRAWN WITH THE DIGITS');
-    facts.version='NOT CACHED';
+    facts.version=$('version').textContent;
     facts.offline='NO';
     try{
-      const names=(await caches.keys()).filter(name=>name.startsWith('tempo82:'));
-      if(names.length){
-        facts.version=names.map(name=>name.split(':').pop()).join(' + ');
-        facts.offline=navigator.serviceWorker?.controller?'YES':'AFTER NEXT OPEN';
-      }
+      if((await caches.keys()).some(name=>name.startsWith('tempo-82 ')))facts.offline=navigator.serviceWorker?.controller?'YES':'AFTER NEXT OPEN';
     }catch{}
     facts.nodes=document.querySelectorAll('*').length;
     facts.heap=performance.memory?(performance.memory.usedJSHeapSize/1048576).toFixed(1)+' MB':null;
@@ -394,7 +390,7 @@ body.iso-keys .keycap i{visibility:hidden}
     if(advancedStop)return advancedStop();
     if(dialog.open)return;
     advancedSetup();
-    dialog.prepend(cmd('Rendering isolation',isolation));
+    dialog.prepend(cmd(Debug.isOn()?'Hide layout boxes':'Show layout boxes',()=>{Debug.show(!Debug.isOn());close()}),cmd('Rendering isolation',isolation));
     const last=load().advanced;
     if(last)dialog.append(cmd('Show previous report',()=>advancedPrint(last)));
   }

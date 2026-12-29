@@ -1,0 +1,7 @@
+{
+ "name": "tempo-82",
+ "version": 100,
+ "label": "V{number}",
+ "before": "tempo82:",
+ "files": ["index.html", "*.js", "*.css", "*.woff", "*.png", "case/*.webp", "manifest.webmanifest"]
+}

@@ -2,7 +2,15 @@
 // Opening, leaving and returning to the app, and the DEBUG key.
 // Being away this long counts as closing the app.
 const closeAfter=3*3600000;
+
+// A new release takes over with a reload, but never under someone's hands: only while the app has
+// not been touched since it was opened or returned to, and nothing is running.
+let app_touched=false;
+for(const type of ['pointerdown','keydown'])window.addEventListener(type,()=>{app_touched=true},{capture:true,passive:true});
+Update.waitWhile(()=>app_touched||Timer.running||Rest.running()||!!document.querySelector('dialog[open]'));
+
 function app_comeBack(){
+  app_touched=false;
   if(Stopwatch.comeBack()>=closeAfter){
     Stopwatch.clear(performance.now());
     Stopwatch.save();

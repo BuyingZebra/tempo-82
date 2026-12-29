@@ -1,45 +1,55 @@
-'use strict';
-// The release number, shown at the bottom left. Raise it with every release, only here.
-const root = self.registration.scope;
-const prefix = 'tempo82:' + root + ':';
-const cacheName = prefix + '99';
-const assets = [
-  './', 'shared.js', 'store.js', 'timer.js', 'laps.js', 'rest.js', 'plan.js', 'days.js', 'fade.js', 'lcd.js', 'screen.js', 'controls.js', 'swipe.js', 'stopwatch.js', 'app.js', 'update.js', 'receipt.js', 'training.js', 'receipt-workout.js',
-  'debug.js', 'lcd-grain.png', 'style.css', 'training.css', 'receipt.css', 'thermal.woff', 'tempo-print.woff', 'page-mono.woff', 'saira-keys.woff', 'saira-legends.woff',
-  'case/chronograph.webp', 'case/training.webp', 'case/window.webp', 'case/dayMinus.webp', 'case/dayPlus.webp', 'case/nextExercise.webp', 'case/previousExercise.webp', 'case/recall.webp', 'case/reset.webp', 'case/restMinus.webp', 'case/restPlus.webp', 'case/restReset.webp', 'case/split.webp', 'case/start.webp',
-  'manifest.webmanifest', 'tempo-180.png', 'tempo-192.png', 'tempo-512.png'
-].map(path => new URL(path, root).href);
-
-self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(cacheName);
-    // Install the complete release or stay on the previous one.
-    await cache.addAll(assets.map(url => new Request(url, { cache: 'reload' })));
-    await self.skipWaiting();
-  })());
-});
-
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k.startsWith(prefix) && k !== cacheName)
-      .map(k => caches.delete(k)));
-    await self.clients.claim();
-  })());
-});
-
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET') return;
-  const url = new URL(request.url);
-  url.search = '';
-  url.hash = '';
-  const key = url.href === new URL('index.html', root).href ? root : url.href;
-  if (!assets.includes(key)) return;
-  event.respondWith((async () => {
-    // Page and code always come from the same release. update.js brings in the next one.
-    const cache = await caches.open(cacheName);
-    return await cache.match(key) || fetch(request);
-  })());
-});
-
+importScripts('kit/offline.js');
+// Written by kit/stamp.py, not by hand.
+Offline.start("tempo-82",{
+ "app.js": "c5d92fab",
+ "case/chronograph.webp": "1415529c",
+ "case/dayMinus.webp": "ef1555c0",
+ "case/dayPlus.webp": "3e4b2094",
+ "case/nextExercise.webp": "34540840",
+ "case/previousExercise.webp": "94bbb1a1",
+ "case/recall.webp": "c1a35109",
+ "case/reset.webp": "7199c8c7",
+ "case/restMinus.webp": "33253ae5",
+ "case/restPlus.webp": "bc46a1de",
+ "case/restReset.webp": "96284054",
+ "case/split.webp": "5a6daee0",
+ "case/start.webp": "c6b1eee5",
+ "case/training.webp": "9851bca8",
+ "case/window.webp": "1a5af0b7",
+ "controls.js": "e589c864",
+ "days.js": "da8fdae4",
+ "debug.js": "015f521b",
+ "fade.js": "f86f563e",
+ "index.html": "c80f0a9c",
+ "kit/debug.js": "41d22b59",
+ "kit/footer.js": "b46b5a23",
+ "kit/kit.css": "c9bb1dbe",
+ "kit/offline.js": "5404621a",
+ "kit/update.js": "44ad804c",
+ "laps.js": "96fdb25a",
+ "lcd-grain.png": "354be909",
+ "lcd.js": "3145dbe8",
+ "manifest.webmanifest": "5a5b286b",
+ "page-mono.woff": "a7b75423",
+ "plan.js": "e4f87fe3",
+ "receipt-workout.js": "5a6c5b1c",
+ "receipt.css": "6fbfc436",
+ "receipt.js": "1168adaf",
+ "rest.js": "42cf224f",
+ "saira-keys.woff": "a9927605",
+ "saira-legends.woff": "1e1b42f8",
+ "screen.js": "9b3ef8b4",
+ "shared.js": "d2116144",
+ "stopwatch.js": "1ea7f100",
+ "store.js": "5e45b4c7",
+ "style.css": "ff9e3aee",
+ "swipe.js": "cfe0df33",
+ "tempo-180.png": "c5af9ded",
+ "tempo-192.png": "80aa33be",
+ "tempo-512.png": "779dcb53",
+ "tempo-print.woff": "b1f613cf",
+ "thermal.woff": "d5a27447",
+ "timer.js": "18cd3cfa",
+ "training.css": "a943974c",
+ "training.js": "981f99e1"
+},"tempo82:");

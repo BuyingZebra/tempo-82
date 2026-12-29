@@ -30,6 +30,8 @@ def shots(url, view):
     w, h, dpr = VIEWS[view]
     c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr, service_workers='block')
     g = c.new_page(); g.clock.set_fixed_time('2026-12-23T18:00:00'); g.goto(url); g.wait_for_timeout(900)
+    # The number differs with every release, and version 99 and before only showed it once stored.
+    g.evaluate("document.querySelector('#version,#buildVersion').textContent='V00'")
     out = {'stopwatch': g.screenshot()}
     g.evaluate(HELD); g.wait_for_timeout(300); out['held lap'] = g.screenshot()
     g.evaluate("document.querySelector('#start').classList.add('held')"); g.wait_for_timeout(200); out['key down'] = g.screenshot()

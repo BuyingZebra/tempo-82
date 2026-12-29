@@ -32,8 +32,8 @@ workout and track time. Keep it simple. Work in progress.
   `tempo82.damaged.*` before anything may replace it.
 - Work directly on `main`. No branches for ordinary changes, the app is small.
 - Do not push to `main` without a yes. The site is built from it.
-- Raise the number in `cacheName` in `sw.js` with every release, and list any new
-  file in `assets`. The number is typed only there, the label at the bottom left reads it.
+- For every release, raise `version` in `kit.json` by one and run `python3 kit/stamp.py`. It
+  writes the label at the bottom left, the marks in `index.html`, and `sw.js`. Never edit those by hand.
 
 ## Structure
 
@@ -53,7 +53,7 @@ parts and names.
 ## Files
 
 Every part has its own file. `index.html` holds only the page, and loads them in
-this order. A new file also goes into `assets` in `sw.js`.
+this order. New files are taken into the offline copy by the patterns in `kit.json`.
 
 The look: `style.css` (case, glass, keys), `training.css` and `receipt.css`. `case/` holds
 the pictures of the case and keys.
@@ -77,9 +77,8 @@ On the screen:
 - `controls.js`, `Controls`: how keys move and when a press counts
 - `swipe.js`, `Swipe`: moving between the two cards. A finger on the LCD uses the phone's own scrolling, the tabs slide. Starts before they do
 - `stopwatch.js`, `Stopwatch`: the stopwatch screen and its four keys
-- `app.js`: opening, leaving, returning, the DEBUG key
-- `update.js`, `Update`: the offline copy, the version label, and when a new release may
-  take over: only before the app has been touched, with nothing running
+- `app.js`: opening, leaving, returning, the DEBUG key, and when a new release may take
+  over: only before the app has been touched, with nothing running
 - `receipt.js`, `slip`: the paper and the lap record
 - `training.js`, `Training`: the training screen
 - `receipt-workout.js`: the workout receipt, for viewing only
@@ -89,7 +88,13 @@ Loaded on request:
 - `debug.js`: the DEBUG panel, loaded only when opened. It uses the parts'
   main functions and replaces `Stopwatch.paint` during a battery test, so update it when
   those change.
-- `sw.js`: offline copy
+
+Shared with the owner's other apps, the same folder in each:
+
+- `kit/`: the offline copy, updating, the version, and the layout boxes (in the DEBUG panel).
+  Change it in `staccato-65` as well, or not at all. Its `README.md` says how it works.
+  `footer.js` is not used: the owner wants the labels at the bottom as they are.
+- `before` in `kit.json` hands over from the offline copy of version 99 and earlier. Keep it.
 
 ## The two cards
 
@@ -115,7 +120,7 @@ pages have the same measures: the layout stands there once, and `style.css` has 
   in CSS, so no code runs, and `controls.js` only says when.
 - The words on the case and keys are in the pictures. A change of wording means making them
   again. The logo and runner in `index.html` are for the receipts and for `print.html`.
-- `case/bake/` is not in `assets` in `sw.js`.
+- `case/bake/` is not in the offline copy.
 - The plastics, light and edge highlights follow the owner's reference pictures by eye. They
   are not measured. The lamp's direction does come from the LCD's shadows.
 - A tap on the exercise name opens the workout log. No key is left for it.
@@ -140,7 +145,7 @@ calculates no light or crystal. Change the look there first, then measure it aga
 an LCD like that of the Seiko M159 chronograph (1977) would show our content. In a photo
 of a real one, unlit segments cannot be seen. It is for review and measuring,
 and is too heavy for the app: the app never loads its files, and they stay out of
-`assets` in `sw.js`. Bring a result into the app only as something ready-made, and only
+the offline copy. Bring a result into the app only as something ready-made, and only
 after a yes.
 
 - `data.js`: every number with its source, marked measured, derived, assumed or ours.

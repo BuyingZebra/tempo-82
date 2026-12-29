@@ -12,11 +12,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./tempo-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./tempo-192.png">
 <title>TEMPO 82 · Quartz Chronograph</title>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="training.css">
-<link rel="stylesheet" href="receipt.css">
-<link rel="preload" as="font" type="font/woff" crossorigin href="page-mono.woff">
-<link rel="preload" as="font" type="font/woff" crossorigin href="saira-legends.woff">
+<link rel="stylesheet" href="style.css?v=ff9e3aee">
+<link rel="stylesheet" href="training.css?v=a943974c">
+<link rel="stylesheet" href="receipt.css?v=6fbfc436">
+<link rel="stylesheet" href="kit/kit.css?v=c9bb1dbe">
+<!-- With ./, kit/stamp.py leaves these addresses as they are in style.css. Otherwise the fonts load twice. -->
+<link rel="preload" as="font" type="font/woff" crossorigin href="./page-mono.woff">
+<link rel="preload" as="font" type="font/woff" crossorigin href="./saira-legends.woff">
 <script>
 // Keep the last few faults for the debug report.
 window.tempoErrors=[];
@@ -26,38 +28,40 @@ for(const type of ['error','unhandledrejection'])window.addEventListener(type,ev
   if(tempoErrors.length>20)tempoErrors.shift();
 });
 </script>
+<!-- What all apps share: the layout view and updating. -->
+<script defer blocking="render" src="kit/debug.js?v=41d22b59"></script>
+<script defer blocking="render" src="kit/update.js?v=44ad804c"></script>
 <!-- One file for each part. In order: what is known, how it is drawn, the screens. -->
-<script defer blocking="render" src="shared.js"></script>
-<script defer blocking="render" src="store.js"></script>
-<script defer blocking="render" src="timer.js"></script>
-<script defer blocking="render" src="laps.js"></script>
-<script defer blocking="render" src="rest.js"></script>
-<script defer blocking="render" src="plan.js"></script>
-<script defer blocking="render" src="days.js"></script>
-<script defer blocking="render" src="fade.js"></script>
-<script defer blocking="render" src="lcd.js"></script>
-<script defer blocking="render" src="screen.js"></script>
-<script defer blocking="render" src="controls.js"></script>
-<script defer blocking="render" src="swipe.js"></script>
-<script defer blocking="render" src="stopwatch.js"></script>
-<script defer blocking="render" src="app.js"></script>
-<script defer blocking="render" src="receipt.js"></script>
-<script defer blocking="render" src="training.js"></script>
-<script defer blocking="render" src="receipt-workout.js"></script>
-<script defer blocking="render" src="update.js"></script>
+<script defer blocking="render" src="shared.js?v=d2116144"></script>
+<script defer blocking="render" src="store.js?v=5e45b4c7"></script>
+<script defer blocking="render" src="timer.js?v=18cd3cfa"></script>
+<script defer blocking="render" src="laps.js?v=96fdb25a"></script>
+<script defer blocking="render" src="rest.js?v=42cf224f"></script>
+<script defer blocking="render" src="plan.js?v=e4f87fe3"></script>
+<script defer blocking="render" src="days.js?v=da8fdae4"></script>
+<script defer blocking="render" src="fade.js?v=f86f563e"></script>
+<script defer blocking="render" src="lcd.js?v=3145dbe8"></script>
+<script defer blocking="render" src="screen.js?v=9b3ef8b4"></script>
+<script defer blocking="render" src="controls.js?v=e589c864"></script>
+<script defer blocking="render" src="swipe.js?v=cfe0df33"></script>
+<script defer blocking="render" src="stopwatch.js?v=1ea7f100"></script>
+<script defer blocking="render" src="app.js?v=c5d92fab"></script>
+<script defer blocking="render" src="receipt.js?v=1168adaf"></script>
+<script defer blocking="render" src="training.js?v=981f99e1"></script>
+<script defer blocking="render" src="receipt-workout.js?v=5a6c5b1c"></script>
 </head>
 <body>
-<main aria-label="TEMPO 82">
-<div id="stage">
-<div id="deck"><div id="cardTrack"><div class="tray"><section id="face" class="instrument" aria-label="Quartz chronograph">
-<header role="img" aria-label="TEMPO-82 · Quartz Chronograph"></header>
-<div class="screen">
-<div class="glass">
+<main aria-label="TEMPO 82" data-debug-label="App" data-debug-outer>
+<div id="stage" data-debug-label="Stage">
+<div id="deck" data-debug-label="Cards"><div id="cardTrack"><div class="tray"><section id="face" class="instrument" data-debug-label="Stopwatch" aria-label="Quartz chronograph">
+<header data-debug-label="Header" role="img" aria-label="TEMPO-82 · Quartz Chronograph"></header>
+<div class="screen" data-debug-label="Screen">
+<div class="glass" data-debug-label="LCD">
 <div class="status"><span id="run" aria-hidden="true"></span></div>
 <svg id="scale" viewBox="0 0 319 35" aria-hidden="true"></svg>
-<svg class="time" id="total" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+<svg class="time" id="total" data-debug-label="Time" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
 <div class="labels" aria-hidden="true"><span id="hoursUnit">H</span><span id="minutesUnit">MIN</span><span id="secondsUnit">SEC</span></div>
-<button class="lower" type="button" id="record" aria-label="View lap record" aria-haspopup="dialog" title="View lap record"><span id="tag" role="img" aria-label="LAP 00">
+<button class="lower" type="button" id="record" data-debug-label="Lap" aria-label="View lap record" aria-haspopup="dialog" title="View lap record"><span id="tag" role="img" aria-label="LAP 00">
   <span id="lapWindow"><svg id="splitNumber" aria-hidden="true"></svg></span>
 </span>
 <svg class="time" id="memory" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></button>
@@ -67,7 +71,7 @@ for(const type of ['error','unhandledrejection'])window.addEventListener(type,ev
 </div>
 <div class="window" aria-hidden="true"></div>
 </div>
-<div class="keys">
+<div class="keys" data-debug-label="Keys">
 <button class="keycap" id="reset" aria-label="Reset" title="Reset to zero"><i></i><i></i><i></i></button>
 <button class="keycap" id="recall" aria-label="Recall" title="Review saved intervals, newest first"><i></i><i></i><i></i></button>
 <button class="keycap" id="split" aria-label="Lap"><i></i><i></i><i></i></button>
@@ -77,22 +81,22 @@ for(const type of ['error','unhandledrejection'])window.addEventListener(type,ev
 <div id="live" class="sr" role="status"></div>
 </section></div>
 <div class="tray">
-<section class="instrument" id="trainer" aria-hidden="true" aria-label="Training system">
-<header role="img" aria-label="TEMPO-82 · Quartz Chronograph"></header>
-<div class="screen">
-<div class="glass">
+<section class="instrument" id="trainer" data-debug-label="Training" aria-hidden="true" aria-label="Training system">
+<header data-debug-label="Header" role="img" aria-label="TEMPO-82 · Quartz Chronograph"></header>
+<div class="screen" data-debug-label="Screen">
+<div class="glass" data-debug-label="LCD">
  <div class="status">
   <span id="weekday" role="img"></span>
  </div>
- <button id="workoutName" type="button" class="matrix" aria-haspopup="dialog" title="View workout log">
+ <button id="workoutName" type="button" data-debug-label="Exercise" class="matrix" aria-haspopup="dialog" title="View workout log">
   <span id="nameWindow" aria-hidden="true"></span>
  </button>
- <div class="targets labels">
+ <div class="targets labels" data-debug-label="Targets">
   <div id="setsTarget"></div>
   <div id="amountTarget"></div>
   <div id="weightTarget"></div>
  </div>
- <div class="lower">
+ <div class="lower" data-debug-label="Rest">
   <span id="restCaption" role="img" aria-label="REST"></span>
   <svg class="time" id="restReadout" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" role="timer" aria-live="off"></svg>
  </div>
@@ -114,7 +118,7 @@ for(const type of ['error','unhandledrejection'])window.addEventListener(type,ev
  <button class="keycap" id="restPlus" aria-label="Increase rest by 15 seconds"><i></i><i></i><i></i></button>
 </div>
 </div>
-<div class="keys">
+<div class="keys" data-debug-label="Keys">
 <button class="keycap" id="previousExercise" aria-label="Previous exercise"><i></i><i></i><i></i></button>
 <button class="keycap" id="nextExercise" aria-label="Next exercise"><i></i><i></i><i></i></button>
 <button class="keycap" id="restReset" aria-label="Reset rest timer"><i></i><i></i><i></i></button>
@@ -127,11 +131,11 @@ for(const type of ['error','unhandledrejection'])window.addEventListener(type,ev
 </div>
 </div>
 </div>
-<nav id="pages" aria-label="TEMPO screens">
+<nav id="pages" data-debug-label="Tabs" aria-label="TEMPO screens">
  <button id="goChrono" aria-label="Stopwatch" title="Stopwatch (←)" aria-current="page"></button>
  <button id="goTraining" aria-label="Training" title="Training (→)"></button>
 </nav>
-<span id="buildVersion"></span>
+<span data-debug-label="Version" id="version">V100</span>
 <a id="lcdLink" href="reference/">LCD</a>
 <button id="debugButton" type="button">DEBUG</button>
 </main>
