@@ -1,3 +1,8 @@
+/* The ground: what lies behind everything, on every screen from edge to edge. An app only says what it is, in :root:
+   --ground-color, and if it likes --ground, a gradient or several. It belongs to the page itself and to no part of it,
+   because only that reaches under the clock, the camera and the bars of a phone. It has no size of its own: it is
+   stretched over the largest that the screen can be, and grows with a longer page. */
+html{min-height:100%;background-color:var(--ground-color);background-image:var(--ground,none);background-size:100% max(100%,100vh);background-size:100% max(100%,100lvh);background-repeat:no-repeat}
 /* The footer and the debug view. An app sets where its footer goes. The debug button always has the colour of the footer's text. */
 #footer{display:flex;align-items:center;justify-content:space-between;font:11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.04em}
 #debug{position:relative;flex:none;width:1.6em;height:1.6em;margin:-.3em 0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}

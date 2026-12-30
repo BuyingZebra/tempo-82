@@ -16,6 +16,10 @@ function look(){
   apply();
   copy?.update().catch(()=>{});   // no connection: next time
 }
+function follow(){
+  const next=copy.installing;
+  next?.addEventListener('statechange',()=>{if(next.state==='installed')apply()});
+}
 async function start(){
   try{
     const worker=navigator.serviceWorker;
@@ -25,7 +29,8 @@ async function start(){
       if(first)first=false;else{taken=true;apply()}
     });
     copy=await worker.register('sw.js',{updateViaCache:'none'});
-    copy.addEventListener('updatefound',()=>{const next=copy.installing;next?.addEventListener('statechange',()=>{if(next.state==='installed')apply()})});
+    copy.addEventListener('updatefound',follow);
+    follow();   // the browser may have found one by itself already
     apply();
     document.addEventListener('visibilitychange',look);
     addEventListener('pageshow',e=>{if(e.persisted)look()});

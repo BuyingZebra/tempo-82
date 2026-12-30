@@ -226,6 +226,23 @@ def boxes(ctx):
     g.click('#debugButton'); g.click('text=Hide layout boxes'); g.wait_for_timeout(100)
     return {'App', 'Cards', 'Stopwatch', 'LCD', 'Keys', 'Tabs'} <= set(names) and not g.evaluate("!!document.getElementById('kitOverlay')") and not g.faults, f'{names} {g.faults}'
 
+def ground(ctx):
+    """The background covers every screen, and no shadow on it is cut off, as the case's was at the labels below."""
+    import io; import numpy as np; from PIL import Image
+    bad = []
+    for w, h in ((393, 793), (393, 660), (375, 553), (852, 393), (1280, 900), (1912, 948)):
+        g = page_of(ctx); g.set_viewport_size({'width': w, 'height': h}); g.goto(URL); g.wait_for_timeout(500)
+        g.add_style_tag(content='.instrument>*,#pages,#version,#lcdLink,#debugButton{visibility:hidden!important}.instrument:before{background:none!important}')
+        for page in (0, 1):
+            if page: g.evaluate("$('goTraining').click()"); g.wait_for_timeout(900)
+            a = np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB')).astype(int)
+            stage = round(g.evaluate("$('stage').getBoundingClientRect().bottom") * 2)
+            near = a[stage - 5:stage + 5]; step = abs(near[2:] - 2 * near[1:-1] + near[:-2]).max()   # a line is a sudden break
+            edges = max(abs(a[k] - [223, 219, 211]).max() for k in (0, -1))
+            if step > 6 or edges > 1: bad.append((w, h, page, int(step), int(edges)))
+        g.close()
+    return not bad, f'lines found: {bad}'
+
 def normal(ctx):
     g = opened(ctx); g.click('#start'); g.wait_for_timeout(1000); g.click('#split'); g.wait_for_timeout(300); g.click('#split'); g.click('#start')
     a = total(g); g.evaluate(HIDE, True); g.evaluate(HIDE, False); g.click('#recall'); g.click('#reset')
@@ -239,6 +256,7 @@ with sync_playwright() as p:
     check('a new release loads by itself, but never while the app is in use', release)
     check('a phone with version 99 moves to the kit with its data', before_kit)
     check('the layout boxes show and go', boxes)
+    check('the background has no line anywhere', ground)
     check('S1 closing the app resets the timers and keeps the receipt', relaunch)
     check('S2 an app left open for a week starts a fresh receipt', rollover)
     check('S3 a failed save never rewinds the stopwatch', stale)

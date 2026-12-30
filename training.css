@@ -1,10 +1,11 @@
 main{overscroll-behavior-x:none}
 /* Two pages side by side, scrolled by the phone itself. A finger scrolls them only from
    the LCD, never from the keys. */
-#deck{position:relative;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+/* The window reaches down behind the labels at the bottom, or it would cut off the shadow of the case. */
+#deck{position:relative;width:100%;height:calc(100% + 36px);padding-bottom:36px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
  overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pinch-zoom}
 #deck::-webkit-scrollbar{display:none}
-#cardTrack{width:200%;height:100%;display:flex;overflow:clip}
+#cardTrack{width:200%;height:100%;display:flex;overflow-x:clip}
 .tray{width:50%;height:100%;flex:none;display:flex;align-items:center;justify-content:center;scroll-snap-align:start;scroll-snap-stop:always}
 /* Always ready to move. Otherwise the browser takes the cards apart as a slide begins and
    joins them as it ends, and the content pops. */

@@ -6,8 +6,14 @@ What every app has in common. The same folder goes into each app, unchanged: wha
 - `debug.js`, `Debug`: a coloured box with a name around every part of the screen.
 - `offline.js`, `Offline`: the app works without a connection.
 - `update.js`, `Update`: the app takes a new release by itself.
-- `kit.css`: how the footer and the debug view look.
+- `kit.css`: the ground behind everything, and how the footer and the debug view look.
 - `stamp.py`: run before each release.
+
+## The ground
+
+An app says what its ground is, in `:root`: `--ground-color`, and `--ground` for a gradient. The kit fills the screen with
+it, whatever its size. Nothing else may have a ground of its own, or show an edge on it: a shadow must never be cut
+off, neither by a part of the page (`overflow`), nor by the edge of the page below the clock of a phone.
 
 ## Adding it to an app
 

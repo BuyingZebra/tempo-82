@@ -5,11 +5,11 @@
 @font-face{font-family:Saira;src:url('saira-keys.woff') format('woff');font-weight:740;font-display:swap}
 @font-face{font-family:SairaLegends;src:url("saira-legends.woff") format("woff");font-weight:700;font-display:swap}
 .instrument{--legends:SairaLegends,"Helvetica Neue",Arial,sans-serif}
-:root{--ink:#2a2927;--muted:#615d56;--red:#cf4424;--lcd:#1f3140;--off:0;--projection:drop-shadow(.0281rem .0669rem .0142rem rgb(0 64 101/.144)) drop-shadow(0 0 .0725rem rgb(0 64 101/.032));
+:root{--ground-color:#dfdbd3;--ink:#2a2927;--muted:#615d56;--red:#cf4424;--lcd:#1f3140;--off:0;--projection:drop-shadow(.0281rem .0669rem .0142rem rgb(0 64 101/.144)) drop-shadow(0 0 .0725rem rgb(0 64 101/.032));
  /* The crystal darkening and clearing, as in fade.js. */
  --darken:linear(0,0,0,.001,.002,.005,.013,.037,.134,.438,.705,.862,.937,.971,.985,.992,.996,.998,.999,.999,1);--clear:linear(0,.096,.179,.346,.589,.78,.892,.949,.977,.991,.998,1,1);--mono:PageMono,ui-monospace,monospace;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:#dfdbd3;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{margin:0;color:var(--ink);font:700 32px "Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 main{position:fixed;inset:0;overflow:hidden;overflow:clip;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #stage{position:relative;width:100%;height:calc(100% - 36px)}
 /* The card is 862 x 1520 units, and 1rem is 100 of them (screen.js). Everything has its real
