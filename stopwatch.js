@@ -1,14 +1,14 @@
 'use strict';
 // The stopwatch screen: shows the timer and the laps, and handles its four keys.
 const Stopwatch=(()=>{
-// Fixed legends and divider are each a single shaped element on the glass.
+// Fixed legends are each a single shaped element on the glass.
 const face={
   run:LCD.tag($('run'),'RUN'),
   splitLabel:LCD.lapWindow($('tag'),$('splitNumber')),
   total:LCD.clock($('total'),[$('hoursUnit'),$('minutesUnit'),$('secondsUnit')]),
   interval:LCD.clock($('memory')),
   scale:LCD.scale($('scale')),
-  fixed:Object.fromEntries(['hoursUnit','minutesUnit','secondsUnit','divider']
+  fixed:Object.fromEntries(['hoursUnit','minutesUnit','secondsUnit']
     .map(id=>[id,LCD.part($(id))]))
 };
 Object.values(face.fixed).forEach(part=>part.drive(true));

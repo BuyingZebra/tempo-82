@@ -101,18 +101,44 @@ each half. Every card has its own header, because each is a whole instrument.
 - A slide is worked out once, at the tap, and then runs without the app. Do no work
   during it, or at its end. `inert` had both cards drawn again, so it is not used.
 
+## Parts within parts
+
+The debug button shows them. Each part has its place in the one it belongs to, so moving a part moves all that is
+on it. Its box is as large as what is seen of it, and its middle is the pivot. `tests/stability.py` checks this.
+
+    App                     the page. The background is no part of it, but lies behind everything
+      Stopwatch             the case, edge to edge
+        Header              the print on the case
+        Screen              the dark frame with the clear front
+          LCD
+            Status          RUN and the marks of the seconds
+            Time            Digits, Units
+            Lap
+        Keys                Reset, Recall, Lap, Start
+      Training              the same, but
+          LCD               Exercise, Day, Targets, Rest
+          Day keys, Rest keys   in the screen
+      Tabs, Footer
+
+A key is the last container: its pictures always move together. `#stage`, `#deck`, `#cardTrack` and `.tray` only
+make the swiping work, and show nothing. The words DAY and REST under the LCD are printed on the frame.
+
 ## The front is made in 3D
 
-The case, the clear front with the frame printed behind it, and the keys are pictures from
+The case, the print on it, the clear front with the frame printed behind it, and the keys are pictures from
 one Blender scene, `case/bake/scene.py`, whose first lines say how to make them again. Both
 pages have the same measures: the layout stands there once, and `style.css` has the places.
 
-- `case/chronograph.webp`, `case/training.webp`: each page with its keys at rest.
+- `case/case.webp`: the case with nothing on it. `case/header.webp`: the print, clear around it.
+- `case/screen-*.webp`: the screens. They and the keys bring along the edge of their opening and the shadow around it,
+  so nothing stays behind.
 - `case/window.webp` lies over the live LCD: the frame's shadow and the shine of the front.
-- One picture for each key, with three depths below each other. A press fades through them
-  in CSS, so no code runs, and `controls.js` only says when.
+- `case/*-up.webp`: each key at rest. The same name without `-up`: three depths going down, below each other. A press
+  fades through them in CSS, so no code runs, and `controls.js` only says when.
 - The words on the case and keys are in the pictures. A change of wording means making them
   again. The logo and runner in `index.html` are for the receipts and for `print.html`.
+- The screens and the keys at rest were cut from the pictures of version 98. Its flat print was a little older: made
+  again, `print.html` puts the printed line on the frame .025rem further in on the left. Put that right with the next render.
 - `case/bake/` is not in the offline copy.
 - The plastics, light and edge highlights follow the owner's reference pictures by eye. They
   are not measured. The lamp's direction does come from the LCD's shadows.

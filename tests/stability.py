@@ -225,14 +225,41 @@ def footer(ctx):
     bad = []; names = []
     for w, h in ((393, 793), (393, 660), (320, 568), (852, 393), (1280, 900), (1912, 948)):
         g = page_of(ctx); g.set_viewport_size({'width': w, 'height': h}); g.goto(URL); g.wait_for_timeout(500)
-        ok = g.evaluate("""()=>{const at=s=>document.querySelector(s).getBoundingClientRect(),v=at('#version'),l=at('#lcdLink'),d=at('#debug'),c=at('#face');
+        ok = g.evaluate("""()=>{const at=s=>document.querySelector(s).getBoundingClientRect(),v=at('#version'),l=at('#lcdLink'),d=at('#debug'),c=at('#face .screen');
           return Math.abs(l.left+l.right-innerWidth)<1.5&&v.right<l.left&&l.right<d.left&&(c.width<240||Math.abs(v.left-c.left)<1.5)&&Math.abs(v.left+d.right-innerWidth)<1.5&&at('#goChrono').bottom<=l.top+.5
             &&Math.abs(v.top+v.bottom-d.top-d.bottom)<2&&v.top>at('.keys').bottom&&d.bottom<=innerHeight&&getComputedStyle($('debug')).color===getComputedStyle($('version')).color}""")
         g.click('#debug'); g.wait_for_timeout(150); names = g.evaluate("[...document.querySelectorAll('.kitLabel')].map(n=>n.textContent)")
         g.click('#debug'); g.wait_for_timeout(100)
-        if not ok or not {'App', 'Cards', 'Stopwatch', 'LCD', 'Keys', 'Tabs', 'Footer'} <= set(names) or g.evaluate("!!document.getElementById('kitOverlay')") or g.faults: bad.append((w, h, ok, g.faults))
+        if not ok or not {'App', 'Stopwatch', 'LCD', 'Keys', 'Tabs', 'Footer'} <= set(names) or g.evaluate("!!document.getElementById('kitOverlay')") or g.faults: bad.append((w, h, ok, g.faults))
         g.close()
     return not bad, f'wrong at: {bad}, names {names}'
+
+def parts(ctx):
+    """Every part lies inside the one it belongs to. Moved, it takes along all that is on it, and leaves nothing behind."""
+    import io; import numpy as np; from PIL import Image, ImageFilter
+    g = page_of(ctx); g.set_viewport_size({'width': 900, 'height': 900}); g.goto(URL); g.wait_for_timeout(700); bad = []
+    see = lambda: np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB')).astype(int)
+    # Averages of 9 x 9 pixels: the browser may draw an edge half a pixel further while a part is away.
+    soft = lambda a: np.asarray(Image.fromarray(a.astype('uint8')).filter(ImageFilter.BoxBlur(4))).astype(int)
+    for page, card in enumerate(('#face', '#trainer')):
+        if page: g.evaluate("$('goTraining').click()"); g.wait_for_timeout(1000)
+        bad += g.evaluate("""card=>[...document.querySelectorAll(card+' [data-debug-label]')].flatMap(n=>{
+          const a=n.getBoundingClientRect(),b=n.parentElement.closest('[data-debug-label]').getBoundingClientRect(),o=.6;
+          return a.left>=b.left-o&&a.top>=b.top-o&&a.right<=b.right+o&&a.bottom<=b.bottom+o&&a.width&&a.height?[]:[n.dataset.debugLabel+' is outside '+n.parentElement.closest('[data-debug-label]').dataset.debugLabel]})""", card)
+        rest = see(); case = g.evaluate("c=>{const r=document.querySelector(c).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(v=>Math.round(v*2))}", card)
+        for part in ('.instrument>header', '.screen', '.keys', '.keys .keycap:nth-child(4)') + (('#dayKeys .keycap',) if page else ()):
+            sel = part.replace('.instrument', '') if part[0] == '.' and 'header' in part else part
+            sel = card + (sel if sel[0] == '>' else ' ' + sel)
+            box = g.evaluate("s=>{const n=document.querySelector(s),r=n.getBoundingClientRect();n.style.translate='-600px 0';LCD.relayout();return [r.left,r.top,r.right,r.bottom].map(v=>Math.round(v*2))}", sel)
+            g.wait_for_timeout(200); gone = see(); x0, y0, x1, y1 = box
+            left = gone[y0 + 2:y1 - 2, x0 + 2:x1 - 2]; plain = np.median(left.reshape(-1, 3), 0); spots = int((abs(left - plain).max(2) > 14).sum())
+            # The rest of the card stays as it was, but for the shadow around the part, which goes along.
+            off = abs(soft(gone) - soft(rest)).max(2) > 10; off[y0 - 36:y1 + 36, x0 - 36:x1 + 36] = False; off[:, :case[0]] = False
+            if spots or off.sum(): bad.append((card, part, 'left behind', spots, 'changed elsewhere', int(off.sum())))
+            g.evaluate("s=>{document.querySelector(s).style.translate='';LCD.relayout()}", sel); g.wait_for_timeout(150)
+        back = int((abs(see() - rest).max(2) > 14).sum())
+        if back: bad.append((card, 'not as before', back))
+    return not bad and not g.faults, f'wrong: {bad} {g.faults}'
 
 def ground(ctx):
     """The background covers every screen, and no shadow on it is cut off, as the case's was at the labels below."""
@@ -240,7 +267,7 @@ def ground(ctx):
     bad = []
     for w, h in ((393, 793), (393, 660), (375, 553), (852, 393), (1280, 900), (1912, 948)):
         g = page_of(ctx); g.set_viewport_size({'width': w, 'height': h}); g.goto(URL); g.wait_for_timeout(500)
-        g.add_style_tag(content='.instrument>*,#pages,#footer{visibility:hidden!important}.instrument:before{background:none!important}')
+        g.add_style_tag(content='.instrument>*,#pages,#footer{visibility:hidden!important}.instrument{background:none!important}')
         for page in (0, 1):
             if page: g.evaluate("$('goTraining').click()"); g.wait_for_timeout(900)
             a = np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB')).astype(int)
@@ -264,6 +291,7 @@ with sync_playwright() as p:
     check('a new release loads by itself, but never while the app is in use', release)
     check('a phone with version 99 moves to the kit with its data', before_kit)
     check('the footer is in place, and its button shows the layout', footer)
+    check('every part lies in its parent and takes along what is on it', parts)
     check('the background has no line anywhere', ground)
     check('S1 closing the app resets the timers and keeps the receipt', relaunch)
     check('S2 an app left open for a week starts a fresh receipt', rollover)

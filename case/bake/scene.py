@@ -125,12 +125,15 @@ one=lambda w:[(w,0,0,.92,.07)];big1=lambda w:[(w,0,0,1.16,.06)];big2=lambda a,b:
 L4=[('reset',one('RESET')),('recall',one('RECALL')),('split',big2('LAP','RELEASE')),('start',big2('START','STOP'))] if which=='chrono' else [('previousExercise',one('PREV')),('nextExercise',one('NEXT')),('restReset',big1('RESET')),('restToggle',big2('START','STOP'))]
 IV=(230,224,212)
 for (n,l),k,(c,i,s,st) in zip(L4,K,((IV,INK,.1,top),(IV,INK,.1,top),(DARK,CR,.03,big),(OR,CR,.2,big))):key(n,*mid(*k),c,i,l,F,s,**st)
-card=(18.76,32.2);plate('case',(*box(-.38,-.42,9.38,16.1),1.2),[(*box(*SCREEN),.8)]+[(*box(*o),.8) for o in O],.14,2.8,.15,printed('case','print-case.png',card,.33,.5,(241,237,228)))
+card=(18.76,32.2);case=lambda file,holes:plate('case',(*box(-.38,-.42,9.38,16.1),1.2),holes,.14,2.8,.15,printed('case',file,card,.33,.5,(241,237,228)))
+case('print-case.png',[(*box(*SCREEN),.8)]+[(*box(*o),.8) for o in O])
 dark=material('well',(20,19,18),.7,grain=0);loft('well',[ring(0,Y(12.3),18.2,13.2,.5,-2.5),ring(0,Y(12.3),.1,.1,.02,-2.5)],dark)
 # The screen, from the top: one clear piece with holes for the buttons; the frame, printed behind it; a gap; the LCD.
-s,g=SCREEN,.035;out=box(s[0]+g,s[1]+g,s[2]-2*g,s[3]-2*g);cuts=[(*box(x-.03,8.41-.03,.77+.06,.51+.06),.3) for _,x,_ in RUB]
-window(Y(5.03),(*out,.74),cuts,.15,.25,.14)
-plate('frame',(*out,.74),[(*box(*LCDBOX),.2)]+cuts,-.11,.03,0,printed('frame',f'print-{which}.png',card,.5,.3,(54,53,51)))
+s,g=SCREEN,.035;out=box(s[0]+g,s[1]+g,s[2]-2*g,s[3]-2*g)
+def front(cuts):
+    window(Y(5.03),(*out,.74),cuts,.15,.25,.14)
+    plate('frame',(*out,.74),[(*box(*LCDBOX),.2)]+cuts,-.11,.03,0,printed('frame',f'print-{which}.png',card,.5,.3,(54,53,51)))
+front([(*box(x-.03,8.41-.03,.77+.06,.51+.06),.3) for _,x,_ in RUB])
 loft('back',[ring(0,Y(5.31),17,15.2,.5,-.7),ring(0,Y(5.31),.1,.1,.02,-.7)],dark)
 # Calculator-watch buttons: matt rubber, a little domed, through holes in the frame.
 for n,x,sign in RUB:
@@ -148,9 +151,9 @@ w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Backgr
 c=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',c);sc.collection.objects.link(co);sc.camera=co;D=400;co.location=(0,0,D);c.sensor_width=36;c.sensor_fit='HORIZONTAL';c.lens=36*(D-.6)/FW;c.clip_end=900
 sc.render.engine='CYCLES';cy=sc.cycles;cy.samples=SPP;cy.use_denoising=True;cy.denoiser='OPENIMAGEDENOISE';cy.max_bounces=6;sc.render.threads_mode='AUTO'
 sc.render.resolution_x=W;sc.render.resolution_y=H=round(W*FH/FW);sc.view_settings.view_transform='Standard';sc.render.image_settings.file_format='PNG';sc.render.use_persistent_data=True
-def shoot(file,box=None,pad=.15):
+def shoot(file,box=None,pad=.15,crop=True):
     sc.render.filepath=OUT+file
-    sc.render.use_border=sc.render.use_crop_to_border=bool(box)
+    sc.render.use_border=bool(box);sc.render.use_crop_to_border=crop
     if box:
         x,y,w,h=box;sc.render.border_min_x=max(0,(x-w/2-pad+FW/2)/FW);sc.render.border_max_x=min(1,(x+w/2+pad+FW/2)/FW);sc.render.border_min_y=max(0,(y-h/2-pad+FH/2)/FH);sc.render.border_max_y=min(1,(y+h/2+pad+FH/2)/FH)
     bpy.ops.render.render(write_still=True)
@@ -167,3 +170,11 @@ for n in [k for k in KEYS if k!='restToggle']:
         for o in KEYS[n]['parts']:o.location.z=-d
         shoot(f'{n}-{i+1}.png',KEYS[n]['box'],.12)
     for o in KEYS[n]['parts']:o.location.z=0
+# What lies behind the parts, so that each can move: the case with nothing on it, and the screen without its buttons.
+def remove(*names):
+    for o in list(sc.objects):
+        if o.name in names:bpy.data.objects.remove(o)
+if which=='chrono':
+    remove('case','well','window','room','frame','back','lcd',*KEYS);case('print-blank.png',[]);shoot('case.png')
+else:
+    remove('window','room','frame',*(n for n,*_ in RUB));front([]);shoot('train-screen.png',mid(*SCREEN),.3,False)

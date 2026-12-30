@@ -13,38 +13,38 @@ main{overscroll-behavior-x:none}
 .glass button{touch-action:pan-x pinch-zoom}
 .instrument>header,.keys,.keycap{touch-action:pinch-zoom}
 /* The dots have a row of their own above the footer. Their room for a finger reaches up, not over the link below. */
-#pages{display:flex;align-items:flex-end;justify-content:center;height:24px}
-#pages button{width:60px;height:40px;padding:16px 0 0;background:none;outline-offset:-3px;border-radius:10px}
-#pages button:after{content:"";width:8px;height:8px;border-radius:50%;background:#b5aea1}
-#pages button:first-child:after{margin-left:28px}
-#pages button:last-child:after{margin-right:28px}
-#pages button[aria-current]:after{background:var(--red)}
-#trainer .status{top:1.41rem;left:3.17rem;right:auto}
-#weekday{position:relative;width:1.56rem;height:.48rem}
+#pages{display:flex;justify-content:space-between;width:40px;height:8px;margin:8px auto 0}
+#pages button{width:8px;height:8px;border-radius:50%;background:#b5aea1}
+#pages button[aria-current]{background:var(--red)}
+#pages button:after{content:"";position:absolute;inset:-24px -12px -8px -40px}
+#pages button:last-child:after{inset:-24px -40px -8px -12px}
+#trainer .status{left:.2rem;top:1.41rem;width:7.5rem;height:.48rem}
+#weekday{position:absolute;left:2.97rem;top:0;width:1.56rem;height:.48rem}
 .matrix{display:flex;align-items:center;filter:var(--projection)}
 .matrix svg{fill:currentColor;display:block;max-width:100%}
 #workoutName{position:absolute;top:.15rem;left:.2rem;width:7.5rem;height:1.26rem;padding:0;justify-content:center;
  background:none;color:inherit;letter-spacing:normal;text-indent:0;outline-offset:-.03rem}
 #nameWindow{width:6.66rem}
 #nameWindow svg{width:100%;overflow:visible}
-.targets.labels{top:2.085rem;font-size:.33rem;left:.2rem;right:.2rem;width:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.targets.labels{left:.2rem;top:2.01rem;width:7.5rem;height:1.84rem;padding-top:.075rem;font-size:.33rem;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .targets>div{display:flex;flex-direction:column;align-items:center;gap:.15rem;line-height:.32rem}
-.targets svg{display:block;fill:currentColor;height:1.13rem;filter:var(--projection)}
+.targets>div svg{display:block;fill:currentColor;height:1.13rem;filter:var(--projection)}
 /* The rubber keys in the screen. They are small, as on a watch, but a finger may land well around them. */
-.screen .keycap{top:6.9325rem;width:.8925rem;height:.629rem;border-radius:.2rem}
-.screen .keycap:after{content:"";position:absolute;inset:-.33rem -.12rem}
-#dayMinus{left:.383rem;--shots:url(case/dayMinus.webp)}
-#dayPlus{left:2.627rem;--shots:url(case/dayPlus.webp)}
-#restMinus{left:5.092rem;--shots:url(case/restMinus.webp)}
-#restPlus{left:7.336rem;--shots:url(case/restPlus.webp)}
-#previousExercise{--shots:url(case/previousExercise.webp)}
-#nextExercise{--shots:url(case/nextExercise.webp)}
-#restReset{--shots:url(case/restReset.webp)}
+.pair{position:absolute;top:6.9445rem;width:3.1365rem;height:.629rem}
+#dayKeys{left:.391rem}
+#restKeys{left:5.1rem}
+.pair .keycap{--around:-.204rem;width:.8925rem;height:.629rem;border-radius:.2rem}
+.pair .keycap+.keycap{left:2.244rem}
+.pair .keycap:after{content:"";position:absolute;inset:-.33rem -.12rem}
+#dayMinus{--rest:url(case/dayMinus-up.webp);--shots:url(case/dayMinus.webp)}
+#dayPlus{--rest:url(case/dayPlus-up.webp);--shots:url(case/dayPlus.webp)}
+#restMinus{--rest:url(case/restMinus-up.webp);--shots:url(case/restMinus.webp)}
+#restPlus{--rest:url(case/restPlus-up.webp);--shots:url(case/restPlus.webp)}
+#previousExercise{--rest:url(case/previousExercise-up.webp);--shots:url(case/previousExercise.webp)}
+#nextExercise{--rest:url(case/nextExercise-up.webp);--shots:url(case/nextExercise.webp)}
+#restReset{--rest:url(case/restReset-up.webp);--shots:url(case/restReset.webp)}
 #record{background:none;letter-spacing:normal;text-indent:0;border-radius:0;outline-offset:0}
-
-.trainingRules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--lcd);fill:none}
-#trainer #restReadout{margin-left:auto}
-#alarmToggle{position:absolute;top:4.44rem;left:1.75rem;background:none;width:1.08rem;height:1.08rem;border-radius:.12rem;color:var(--lcd)}
+#alarmToggle{position:absolute;left:1.55rem;top:.32rem;background:none;width:1.08rem;height:1.08rem;border-radius:.12rem;color:var(--lcd)}
 #alarmToggle::before{content:"";position:absolute;inset:-.08rem}
 #alarmToggle[aria-pressed=false] #alarmIcon{opacity:var(--off)}
 @media(prefers-reduced-motion:reduce){

@@ -13,8 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./tempo-192.png">
 <title>TEMPO 82 · Quartz Chronograph</title>
 <link rel="stylesheet" href="kit/kit.css?v=c329fc13">
-<link rel="stylesheet" href="style.css?v=1d5e0727">
-<link rel="stylesheet" href="training.css?v=2ab8e3eb">
+<link rel="stylesheet" href="style.css?v=3e8df893">
+<link rel="stylesheet" href="training.css?v=45479514">
 <link rel="stylesheet" href="receipt.css?v=6fbfc436">
 <!-- With ./, kit/stamp.py leaves these addresses as they are in style.css. Otherwise the fonts load twice. -->
 <link rel="preload" as="font" type="font/woff" crossorigin href="./page-mono.woff">
@@ -33,10 +33,10 @@
 <script defer blocking="render" src="days.js?v=da8fdae4"></script>
 <script defer blocking="render" src="fade.js?v=f86f563e"></script>
 <script defer blocking="render" src="lcd.js?v=477c220b"></script>
-<script defer blocking="render" src="screen.js?v=9b3ef8b4"></script>
+<script defer blocking="render" src="screen.js?v=a05f1482"></script>
 <script defer blocking="render" src="controls.js?v=e589c864"></script>
 <script defer blocking="render" src="swipe.js?v=6e0baa14"></script>
-<script defer blocking="render" src="stopwatch.js?v=1ea7f100"></script>
+<script defer blocking="render" src="stopwatch.js?v=6bd0f29a"></script>
 <script defer blocking="render" src="app.js?v=c55bb18e"></script>
 <script defer blocking="render" src="receipt.js?v=1168adaf"></script>
 <script defer blocking="render" src="training.js?v=981f99e1"></script>
@@ -44,30 +44,33 @@
 </head>
 <body>
 <main aria-label="TEMPO 82" data-debug-label="App" data-debug-outer>
-<div id="stage" data-debug-label="Stage">
-<div id="deck" data-debug-label="Cards"><div id="cardTrack"><div class="tray"><section id="face" class="instrument" data-debug-label="Stopwatch" aria-label="Quartz chronograph">
+<div id="stage">
+<div id="deck"><div id="cardTrack"><div class="tray"><section id="face" class="instrument" data-debug-label="Stopwatch" aria-label="Quartz chronograph">
 <header data-debug-label="Header" role="img" aria-label="TEMPO-82 · Quartz Chronograph"></header>
 <div class="screen" data-debug-label="Screen">
 <div class="glass" data-debug-label="LCD">
-<div class="status"><span id="run" aria-hidden="true"></span></div>
-<svg id="scale" viewBox="0 0 319 35" aria-hidden="true"></svg>
-<svg class="time" id="total" data-debug-label="Time" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
-<div class="labels" aria-hidden="true"><span id="hoursUnit">H</span><span id="minutesUnit">MIN</span><span id="secondsUnit">SEC</span></div>
+<div class="status" data-debug-label="Status">
+ <span id="run" aria-hidden="true"></span>
+ <svg id="scale" viewBox="0 0 319 35" aria-hidden="true"></svg>
+</div>
+<div id="clock" data-debug-label="Time">
+ <svg class="time" id="total" data-debug-label="Digits" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+ <div class="labels" data-debug-label="Units" aria-hidden="true"><span id="hoursUnit">H</span><span id="minutesUnit">MIN</span><span id="secondsUnit">SEC</span></div>
+</div>
 <button class="lower" type="button" id="record" data-debug-label="Lap" aria-label="View lap record" aria-haspopup="dialog" title="View lap record"><span id="tag" role="img" aria-label="LAP 00">
   <span id="lapWindow"><svg id="splitNumber" aria-hidden="true"></svg></span>
 </span>
-<svg class="time" id="memory" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></button>
-<svg id="divider" viewBox="0 0 790 590" aria-hidden="true">
- <path stroke="currentColor" stroke-width="3" fill="none" d="M20 412H770V556A12 12 0 0 1 758 568H328A12 12 0 0 1 316 556V412"/>
-</svg>
+<svg class="time" id="memory" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+<svg class="rules" viewBox="0 0 750 156" aria-hidden="true"><path stroke-width="3" d="M0 0H750V144A12 12 0 0 1 738 156H308A12 12 0 0 1 296 144V0"/></svg>
+</button>
 </div>
 <div class="window" aria-hidden="true"></div>
 </div>
 <div class="keys" data-debug-label="Keys">
-<button class="keycap" id="reset" aria-label="Reset" title="Reset to zero"><i></i><i></i><i></i></button>
-<button class="keycap" id="recall" aria-label="Recall" title="Review saved intervals, newest first"><i></i><i></i><i></i></button>
-<button class="keycap" id="split" aria-label="Lap"><i></i><i></i><i></i></button>
-<button class="keycap" id="start" aria-label="Start"><i></i><i></i><i></i></button>
+<button class="keycap" id="reset" data-debug-label="Reset" aria-label="Reset" title="Reset to zero"><i></i><i></i><i></i></button>
+<button class="keycap" id="recall" data-debug-label="Recall" aria-label="Recall" title="Review saved intervals, newest first"><i></i><i></i><i></i></button>
+<button class="keycap" id="split" data-debug-label="Lap" aria-label="Lap"><i></i><i></i><i></i></button>
+<button class="keycap" id="start" data-debug-label="Start" aria-label="Start"><i></i><i></i><i></i></button>
 </div>
 <output id="timeText" class="sr" role="timer" aria-live="off"></output>
 <div id="live" class="sr" role="status"></div>
@@ -77,8 +80,9 @@
 <header data-debug-label="Header" role="img" aria-label="TEMPO-82 · Quartz Chronograph"></header>
 <div class="screen" data-debug-label="Screen">
 <div class="glass" data-debug-label="LCD">
- <div class="status">
+ <div class="status" data-debug-label="Day">
   <span id="weekday" role="img"></span>
+  <svg class="rules" viewBox="0 0 750 48" aria-hidden="true"><path stroke-width="3" d="M0 24H287M463 24H750"/></svg>
  </div>
  <button id="workoutName" type="button" data-debug-label="Exercise" class="matrix" aria-haspopup="dialog" title="View workout log">
   <span id="nameWindow" aria-hidden="true"></span>
@@ -87,34 +91,32 @@
   <div id="setsTarget"></div>
   <div id="amountTarget"></div>
   <div id="weightTarget"></div>
+  <svg class="rules" viewBox="0 0 750 184" aria-hidden="true"><path stroke-width="3" d="M250 0V184M500 0V184"/></svg>
  </div>
  <div class="lower" data-debug-label="Rest">
   <span id="restCaption" role="img" aria-label="REST"></span>
   <svg class="time" id="restReadout" viewBox="0 0 752 180" preserveAspectRatio="xMidYMid meet" role="timer" aria-live="off"></svg>
- </div>
- <svg class="trainingRules" viewBox="0 0 790 590" aria-hidden="true">
-  <path stroke-width="3" d="M270 201V385M520 201V385"/>
-  <path stroke-width="3" d="M20 165H307M483 165H770M20 412H770V556A12 12 0 0 1 758 568H328A12 12 0 0 1 316 556V412"/>
- </svg>
   <button id="alarmToggle" type="button" aria-label="Visual rest alarm" aria-pressed="true">
    <svg viewBox="0 0 58 52" fill="currentColor" aria-hidden="true" id="alarmIcon"><path d="M26 6a3 3 0 0 1 6 0v3q12 3 12 17v5l5 6v3H9v-3l5-6v-5Q14 12 26 9zM23 43h12a6 6 0 0 1-12 0"/><path stroke="currentColor" stroke-width="4" fill="none" d="M13 7Q4 13 4 25M45 7q9 6 9 18"/></svg>
   </button>
+  <svg class="rules" viewBox="0 0 750 156" aria-hidden="true"><path stroke-width="3" d="M0 0H750V144A12 12 0 0 1 738 156H308A12 12 0 0 1 296 144V0"/></svg>
+ </div>
 </div>
 <div class="window" aria-hidden="true"></div>
-<div role="group" aria-label="Day">
+<div class="pair" id="dayKeys" role="group" aria-label="Day" data-debug-label="Day keys">
  <button class="keycap" id="dayMinus" aria-label="Previous day"><i></i><i></i><i></i></button>
  <button class="keycap" id="dayPlus" aria-label="Next day"><i></i><i></i><i></i></button>
 </div>
-<div role="group" aria-label="Rest">
+<div class="pair" id="restKeys" role="group" aria-label="Rest" data-debug-label="Rest keys">
  <button class="keycap" id="restMinus" aria-label="Decrease rest by 15 seconds"><i></i><i></i><i></i></button>
  <button class="keycap" id="restPlus" aria-label="Increase rest by 15 seconds"><i></i><i></i><i></i></button>
 </div>
 </div>
 <div class="keys" data-debug-label="Keys">
-<button class="keycap" id="previousExercise" aria-label="Previous exercise"><i></i><i></i><i></i></button>
-<button class="keycap" id="nextExercise" aria-label="Next exercise"><i></i><i></i><i></i></button>
-<button class="keycap" id="restReset" aria-label="Reset rest timer"><i></i><i></i><i></i></button>
-<button class="keycap" id="restToggle" aria-label="Start rest"><i></i><i></i><i></i></button>
+<button class="keycap" id="previousExercise" data-debug-label="Prev" aria-label="Previous exercise"><i></i><i></i><i></i></button>
+<button class="keycap" id="nextExercise" data-debug-label="Next" aria-label="Next exercise"><i></i><i></i><i></i></button>
+<button class="keycap" id="restReset" data-debug-label="Reset" aria-label="Reset rest timer"><i></i><i></i><i></i></button>
+<button class="keycap" id="restToggle" data-debug-label="Start" aria-label="Start rest"><i></i><i></i><i></i></button>
 </div>
 
 <div id="trainingNotice" class="sr" role="status"></div>
@@ -127,7 +129,7 @@
  <button id="goChrono" aria-label="Stopwatch" title="Stopwatch (←)" aria-current="page"></button>
  <button id="goTraining" aria-label="Training" title="Training (→)"></button>
 </nav>
-<footer id="footer" data-debug-label="Footer"><span id="version">Version: 1.0.2</span><a id="lcdLink" href="reference/">LCD</a></footer>
+<footer id="footer" data-debug-label="Footer"><span id="version">Version: 1.0.3</span><a id="lcdLink" href="reference/">LCD</a></footer>
 </main>
 <dialog id="receipt" aria-labelledby="slipTitle">
  <div id="paper" tabindex="-1" autofocus></div>

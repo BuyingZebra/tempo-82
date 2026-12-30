@@ -10,9 +10,10 @@ function fit(){
 }
 fit();
 const refit=()=>{fit();LCD.relayout()};
-// Digits without a case around them would look broken, so wait until its pictures are ready.
+// Parts of it alone would look broken, so wait until all its pictures are ready.
 stage.style.visibility='hidden';
-Promise.allSettled(['chronograph','training','window'].map(name=>{
+const keys='reset recall split start previousExercise nextExercise restReset dayMinus dayPlus restMinus restPlus'.split(' ');
+Promise.allSettled(['case','header','screen-chronograph','screen-training','window',...keys,...keys.map(key=>key+'-up')].map(name=>{
   const picture=new Image();
   picture.src='case/'+name+'.webp';
   return picture.decode();

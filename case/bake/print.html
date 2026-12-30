@@ -23,7 +23,7 @@ const parts={chrono:['CHRONOGRAPH','LAP','RECALL'],train:['TRAINING','DAY','REST
 (async()=>{
   const app=new DOMParser().parseFromString(await (await fetch('../../index.html')).text(),'text/html').getElementById('print').content;
   const [logo,runner]=app.children,names=parts[location.hash.slice(1)],card=document.getElementById('card');
-  document.querySelector('header').append(logo);
+  if(location.hash==='#blank')document.querySelector('header').remove();else document.querySelector('header').append(logo);
   if(names){
     card.insertAdjacentHTML('beforeend',`<div class="frame"><div class="legends"><span>${names[0]}</span><span class="functions"><span>${names[1]}</span><span>${names[2]}</span></span></div></div>`);
     const frame=card.lastElementChild;
