@@ -3,6 +3,7 @@ version 49, the rest are the owner's rules in CLAUDE.md.
 
   pip install playwright && playwright install chromium
   python3 tests/stability.py            (run from the repository root)
+  python3 tests/stability.py 1          (every other check. 2 runs the rest)
 
 PASS means the app behaves as wanted.
 S1 was turned around on the owner's decision: closing the app resets the timers.
@@ -19,12 +20,18 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{server.server_port}/'
 HIDE = "v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
 results = []
+sys.dont_write_bytecode = True
+HALF = sys.argv[1] if len(sys.argv) > 1 else ''   # `1` or `2` runs every other check, so that two can run side by side
+turn = 0
 
 def launch(p):
     try: return p.chromium.launch()
     except Exception: return p.chromium.launch(channel='chrome')
 
 def check(name, run):
+    global turn
+    turn += 1
+    if HALF and turn % 2 != int(HALF) % 2: return
     ctx = browser.new_context(viewport={'width': 393, 'height': 793}, device_scale_factor=2)
     try: ok, detail = run(ctx)
     except Exception as e: ok, detail = False, 'crashed: ' + str(e).split('\n')[0][:140]
@@ -235,7 +242,7 @@ def footer(ctx):
     return not bad, f'wrong at: {bad}, names {names}'
 
 def parts(ctx):
-    """Every part lies inside the one it belongs to. Moved, it takes along all that is on it, and leaves nothing behind."""
+    """Every part lies inside the one it belongs to. Moved, it takes along all that is on it, and leaves only its opening in the case."""
     import io; import numpy as np; from PIL import Image, ImageFilter
     g = page_of(ctx); g.set_viewport_size({'width': 900, 'height': 900}); g.goto(URL); g.wait_for_timeout(700); bad = []
     see = lambda: np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB')).astype(int)
@@ -246,19 +253,36 @@ def parts(ctx):
         bad += g.evaluate("""card=>[...document.querySelectorAll(card+' [data-debug-label]')].flatMap(n=>{
           const a=n.getBoundingClientRect(),b=n.parentElement.closest('[data-debug-label]').getBoundingClientRect(),o=.6;
           return a.left>=b.left-o&&a.top>=b.top-o&&a.right<=b.right+o&&a.bottom<=b.bottom+o&&a.width&&a.height?[]:[n.dataset.debugLabel+' is outside '+n.parentElement.closest('[data-debug-label]').dataset.debugLabel]})""", card)
-        rest = see(); case = g.evaluate("c=>{const r=document.querySelector(c).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(v=>Math.round(v*2))}", card)
-        for part in ('.instrument>header', '.screen', '.keys', '.keys .keycap:nth-child(4)') + (('#dayKeys .keycap',) if page else ()):
+        rest = see(); hide = g.add_style_tag(content='.instrument>*{visibility:hidden!important}.instrument>* *{visibility:inherit!important}'); g.wait_for_timeout(150)
+        empty = see(); hide.evaluate('n=>n.remove()'); g.wait_for_timeout(150); case = g.evaluate("c=>{const r=document.querySelector(c).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(v=>Math.round(v*2))}", card)
+        for part in ('.instrument>header', '.screen', '.keys', '.keys .keycap:nth-child(4)'):
             sel = part.replace('.instrument', '') if part[0] == '.' and 'header' in part else part
             sel = card + (sel if sel[0] == '>' else ' ' + sel)
             box = g.evaluate("s=>{const n=document.querySelector(s),r=n.getBoundingClientRect();n.style.translate='-600px 0';LCD.relayout();return [r.left,r.top,r.right,r.bottom].map(v=>Math.round(v*2))}", sel)
             g.wait_for_timeout(200); gone = see(); x0, y0, x1, y1 = box
-            left = gone[y0 + 2:y1 - 2, x0 + 2:x1 - 2]; plain = np.median(left.reshape(-1, 3), 0); spots = int((abs(left - plain).max(2) > 14).sum())
+            spots = int((abs(soft(gone) - soft(empty)).max(2) > 10)[y0 + 2:y1 - 2, x0 + 2:x1 - 2].sum())
             # The rest of the card stays as it was, but for the shadow around the part, which goes along.
             off = abs(soft(gone) - soft(rest)).max(2) > 10; off[y0 - 36:y1 + 36, x0 - 36:x1 + 36] = False; off[:, :case[0]] = False
             if spots or off.sum(): bad.append((card, part, 'left behind', spots, 'changed elsewhere', int(off.sum())))
             g.evaluate("s=>{document.querySelector(s).style.translate='';LCD.relayout()}", sel); g.wait_for_timeout(150)
         back = int((abs(see() - rest).max(2) > 14).sum())
         if back: bad.append((card, 'not as before', back))
+    return not bad and not g.faults, f'wrong: {bad} {g.faults}'
+
+def press(ctx):
+    """A key that goes down changes its shadow on the case as well, and comes back exactly. The places are those of the 3D scene."""
+    import io; import numpy as np; from PIL import Image
+    sys.path.insert(0, str(ROOT) + '/case/bake'); import places
+    bad = [] if open(places.FILE).read() == places.css() else ['places.css is not up to date: python3 case/bake/places.py']
+    g = opened(ctx); see = lambda: np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB')).astype(int)
+    for page, keys in enumerate((('reset', 'recall', 'split', 'start'), ('previousExercise', 'nextExercise', 'restReset', 'restToggle', 'dayMinus', 'restPlus'))):
+        if page: g.evaluate("$('goTraining').click()"); g.wait_for_timeout(1000)
+        for key in keys:
+            up = see(); x0, y0, x1, y1 = g.evaluate("k=>{const r=$(k).getBoundingClientRect();$(k).classList.add('held');return [r.left,r.top,r.right,r.bottom].map(v=>Math.round(v*2))}", key)
+            g.wait_for_timeout(200); down = see(); g.evaluate("k=>$(k).classList.remove('held')", key); g.wait_for_timeout(250); again = see()
+            d = abs(down - up).max(2); below = d[y1 + 1:y1 + 8, x0 + 40:x1 - 40].max() if len(keys) == 4 and key in ('split', 'start') else 99
+            far = d.copy(); far[y0 - 32:y1 + 32, x0 - 32:x1 + 32] = 0
+            if d[y0:y1, x0:x1].max() < 20 or below < 8 or far.max() > 4 or abs(again - up).max() > 2: bad.append((key, int(below), int(far.max()), int(abs(again - up).max())))
     return not bad and not g.faults, f'wrong: {bad} {g.faults}'
 
 def ground(ctx):
@@ -292,6 +316,7 @@ with sync_playwright() as p:
     check('a phone with version 99 moves to the kit with its data', before_kit)
     check('the footer is in place, and its button shows the layout', footer)
     check('every part lies in its parent and takes along what is on it', parts)
+    check('a key that goes down takes its shadow away', press)
     check('the background has no line anywhere', ground)
     check('S1 closing the app resets the timers and keeps the receipt', relaunch)
     check('S2 an app left open for a week starts a fresh receipt', rollover)

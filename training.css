@@ -30,19 +30,16 @@ main{overscroll-behavior-x:none}
 .targets>div{display:flex;flex-direction:column;align-items:center;gap:.15rem;line-height:.32rem}
 .targets>div svg{display:block;fill:currentColor;height:1.13rem;filter:var(--projection)}
 /* The rubber keys in the screen. They are small, as on a watch, but a finger may land well around them. */
-.pair{position:absolute;top:6.9445rem;width:3.1365rem;height:.629rem}
-#dayKeys{left:.391rem}
-#restKeys{left:5.1rem}
-.pair .keycap{--around:-.204rem;width:.8925rem;height:.629rem;border-radius:.2rem}
-.pair .keycap+.keycap{left:2.244rem}
+.pair{position:absolute}
+.pair .keycap{border-radius:.2rem}
 .pair .keycap:after{content:"";position:absolute;inset:-.33rem -.12rem}
-#dayMinus{--rest:url(case/dayMinus-up.webp);--shots:url(case/dayMinus.webp)}
-#dayPlus{--rest:url(case/dayPlus-up.webp);--shots:url(case/dayPlus.webp)}
-#restMinus{--rest:url(case/restMinus-up.webp);--shots:url(case/restMinus.webp)}
-#restPlus{--rest:url(case/restPlus-up.webp);--shots:url(case/restPlus.webp)}
-#previousExercise{--rest:url(case/previousExercise-up.webp);--shots:url(case/previousExercise.webp)}
-#nextExercise{--rest:url(case/nextExercise-up.webp);--shots:url(case/nextExercise.webp)}
-#restReset{--rest:url(case/restReset-up.webp);--shots:url(case/restReset.webp)}
+#dayMinus{--picture:url(case/key-dayMinus.webp)}
+#dayPlus{--picture:url(case/key-dayPlus.webp)}
+#restMinus{--picture:url(case/key-restMinus.webp)}
+#restPlus{--picture:url(case/key-restPlus.webp)}
+#previousExercise{--picture:url(case/key-previousExercise.webp)}
+#nextExercise{--picture:url(case/key-nextExercise.webp)}
+#restReset{--picture:url(case/key-restReset.webp)}
 #record{background:none;letter-spacing:normal;text-indent:0;border-radius:0;outline-offset:0}
 #alarmToggle{position:absolute;left:1.55rem;top:.32rem;background:none;width:1.08rem;height:1.08rem;border-radius:.12rem;color:var(--lcd)}
 #alarmToggle::before{content:"";position:absolute;inset:-.08rem}

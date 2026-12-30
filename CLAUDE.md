@@ -55,7 +55,7 @@ parts and names.
 Every part has its own file. `index.html` holds only the page, and loads them in
 this order. New files are taken into the offline copy by the patterns in `kit.json`.
 
-The look: `style.css` (case, glass, keys), `training.css` and `receipt.css`. `case/` holds
+The look: `places.css` (written by `case/bake/places.py`), `style.css` (case, glass, keys), `training.css` and `receipt.css`. `case/` holds
 the pictures of the case and keys.
 
 Known without a screen, tested by `tests/*.test.mjs`:
@@ -129,16 +129,16 @@ The case, the print on it, the clear front with the frame printed behind it, and
 one Blender scene, `case/bake/scene.py`, whose first lines say how to make them again. Both
 pages have the same measures: the layout stands there once, and `style.css` has the places.
 
-- `case/case.webp`: the case with nothing on it. `case/header.webp`: the print, clear around it.
-- `case/screen-*.webp`: the screens. They and the keys bring along the edge of their opening and the shadow around it,
-  so nothing stays behind.
+- `case/bake/places.py` is the one list of places, for the scene and for the app. It writes `places.css`. The openings in
+  the case are real, so to move or resize a part, change the list, run it, and make the pictures again.
+- `case/case.webp`: the case with its openings, empty. `case/header.webp`: the print, clear around it.
+- `case/screen-*.webp`: the screens. They and the keys fill their opening. Around it they are clear, but for the shadow
+  and the light they give the case, calculated so that all together is exactly the finished picture of the scene.
 - `case/window.webp` lies over the live LCD: the frame's shadow and the shine of the front.
-- `case/*-up.webp`: each key at rest. The same name without `-up`: three depths going down, below each other. A press
-  fades through them in CSS, so no code runs, and `controls.js` only says when.
+- `case/key-*.webp`: each key at its four depths, at rest and going down, below each other, each with its own shadow on
+  the case. A press fades through them in CSS, so no code runs, and `controls.js` only says when.
 - The words on the case and keys are in the pictures. A change of wording means making them
   again. The logo and runner in `index.html` are for the receipts and for `print.html`.
-- The screens and the keys at rest were cut from the pictures of version 98. Its flat print was a little older: made
-  again, `print.html` puts the printed line on the frame .025rem further in on the left. Put that right with the next render.
 - `case/bake/` is not in the offline copy.
 - The plastics, light and edge highlights follow the owner's reference pictures by eye. They
   are not measured. The lamp's direction does come from the LCD's shadows.
@@ -201,7 +201,7 @@ drop in 20. What made the difference, and must stay true:
 Run all three before proposing a release. The first needs only Node, the others Playwright, numpy and Pillow.
 
     node --test tests/*.test.mjs
-    python3 tests/stability.py
+    python3 tests/stability.py        # with 1 or 2 behind it: half of the checks, to run both halves side by side
     git worktree add /tmp/base <last approved commit>
     python3 tests/compare.py /tmp/base .
 

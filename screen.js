@@ -13,7 +13,7 @@ const refit=()=>{fit();LCD.relayout()};
 // Parts of it alone would look broken, so wait until all its pictures are ready.
 stage.style.visibility='hidden';
 const keys='reset recall split start previousExercise nextExercise restReset dayMinus dayPlus restMinus restPlus'.split(' ');
-Promise.allSettled(['case','header','screen-chronograph','screen-training','window',...keys,...keys.map(key=>key+'-up')].map(name=>{
+Promise.allSettled(['case','header','screen-chronograph','screen-training','window',...keys.map(key=>'key-'+key)].map(name=>{
   const picture=new Image();
   picture.src='case/'+name+'.webp';
   return picture.decode();

@@ -1,0 +1,18 @@
+/* Written by case/bake/places.py, not by hand. */
+.instrument>header{left:.3655rem;top:.408rem;width:8.653rem;height:1.1475rem}
+.screen{left:.3655rem;top:1.8275rem;width:8.653rem;height:7.803rem}
+.keys{left:.3655rem;top:10.03rem;width:8.653rem;height:5.6015rem}
+#reset,#previousExercise{left:0;top:0;width:4.233rem;height:1.785rem}
+#recall,#nextExercise{left:4.42rem;top:0;width:4.233rem;height:1.785rem}
+#split,#restReset{left:0;top:1.9805rem;width:4.233rem;height:3.621rem}
+#start,#restToggle{left:4.42rem;top:1.9805rem;width:4.233rem;height:3.621rem}
+.glass{left:.3765rem;top:.672rem;width:7.9rem;height:5.9rem}
+.window{left:.374rem;top:.6715rem;width:7.905rem;height:5.9075rem}
+#dayKeys{left:.408rem;top:6.9445rem;width:3.128rem;height:.629rem}
+#dayMinus{left:0;top:0;width:.884rem;height:.629rem}
+#dayPlus{left:2.2355rem;top:0;width:.8925rem;height:.629rem}
+#restKeys{left:5.117rem;top:6.9445rem;width:3.128rem;height:.629rem}
+#restMinus{left:0;top:0;width:.8925rem;height:.629rem}
+#restPlus{left:2.2355rem;top:0;width:.8925rem;height:.629rem}
+.screen:before,.keycap:before,.keycap i{inset:-.34rem}
+.pair .keycap:before,.pair .keycap i{inset:-.204rem}

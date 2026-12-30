@@ -9,6 +9,8 @@
 Shapes, plastics and light follow the owner's reference pictures, chosen by eye and not measured.
 """
 import bpy,math,sys,os,numpy as np
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import places
 from PIL import Image,ImageDraw,ImageFont
 OUT,which,W,SPP=sys.argv[1].rstrip('/')+'/',sys.argv[2],int(sys.argv[3]),int(sys.argv[4]);KEYS={};SSS,SC=.7,.25
 LAMP=(-.289,.687,.667);GL=(1.2,1.9,.05,.34);FONT=os.path.dirname(os.path.abspath(__file__))+'/../../saira-keys.woff'
@@ -117,27 +119,28 @@ DARK=(52,51,49)
 # The app's own card, in its own measures: 1 unit is half a rem, 0,0 the middle of the card.
 FW,FH=20.4,34;X=lambda v:(v-4.31)*2;Y=lambda v:(7.63-v)*2;box=lambda x,y,w,h:(X(x),Y(y),X(x+w),Y(y+h));mid=lambda x,y,w,h:(X(x+w/2),Y(y+h/2),2*w,2*h)
 OR,INK,CR=(207,58,24),(48,46,44),(246,240,228);F=FONT
-# One layout for both pages. All in rem, as in the app.
-SCREEN=(0,1.42,8.62,7.78);LCDBOX=(.36,2.08,7.9,5.9);O=[(0,9.62,4.2,1.76),(4.42,9.62,4.2,1.76),(0,11.6,4.2,3.6),(4.42,11.6,4.2,3.6)];m=.05;K=[(x+m,y+m,w-2*m,h-2*m) for x,y,w,h in O]
-RUB=[('dayMinus',.45,'-'),('dayPlus',2.69,'+'),('restMinus',5.16,'-'),('restPlus',7.40,'+')] if which=='train' else []
+# One layout for both pages, from places.py. Here the card begins inside the rim of the case.
+card_=lambda b:(b[0]-.382,b[1]-.4195,b[2],b[3]);SCREEN,LCDBOX=card_(places.SCREEN),card_(places.LCD);O=[card_(b) for b in places.KEYS.values()];m=.05;K=[(x+m,y+m,w-2*m,h-2*m) for x,y,w,h in O]
+RUB=[(n,card_(b),'-' if n.endswith('Minus') else '+') for n,b in places.SMALL.items()] if which=='train' else []
 top=dict(inset=(.62,.58,.56),r0=.7,r1=1.05,H=.95);big=dict(inset=(.72,.7,.72),r0=.7,r1=1.25,H=1.1)
 one=lambda w:[(w,0,0,.92,.07)];big1=lambda w:[(w,0,0,1.16,.06)];big2=lambda a,b:[(a,0,.68,1.16,.06),(b,0,-.68,1.16,.06)]
 L4=[('reset',one('RESET')),('recall',one('RECALL')),('split',big2('LAP','RELEASE')),('start',big2('START','STOP'))] if which=='chrono' else [('previousExercise',one('PREV')),('nextExercise',one('NEXT')),('restReset',big1('RESET')),('restToggle',big2('START','STOP'))]
 IV=(230,224,212)
 for (n,l),k,(c,i,s,st) in zip(L4,K,((IV,INK,.1,top),(IV,INK,.1,top),(DARK,CR,.03,big),(OR,CR,.2,big))):key(n,*mid(*k),c,i,l,F,s,**st)
+HOLES=[(*box(*b),2*places.ROUND) for b in [SCREEN]+O]
 card=(18.76,32.2);case=lambda file,holes:plate('case',(*box(-.38,-.42,9.38,16.1),1.2),holes,.14,2.8,.15,printed('case',file,card,.33,.5,(241,237,228)))
-case('print-case.png',[(*box(*SCREEN),.8)]+[(*box(*o),.8) for o in O])
+case('print-case.png',HOLES)
 dark=material('well',(20,19,18),.7,grain=0);loft('well',[ring(0,Y(12.3),18.2,13.2,.5,-2.5),ring(0,Y(12.3),.1,.1,.02,-2.5)],dark)
 # The screen, from the top: one clear piece with holes for the buttons; the frame, printed behind it; a gap; the LCD.
 s,g=SCREEN,.035;out=box(s[0]+g,s[1]+g,s[2]-2*g,s[3]-2*g)
 def front(cuts):
     window(Y(5.03),(*out,.74),cuts,.15,.25,.14)
     plate('frame',(*out,.74),[(*box(*LCDBOX),.2)]+cuts,-.11,.03,0,printed('frame',f'print-{which}.png',card,.5,.3,(54,53,51)))
-front([(*box(x-.03,8.41-.03,.77+.06,.51+.06),.3) for _,x,_ in RUB])
+front([(*box(*b),2*places.ROUND_SMALL) for _,b,_ in RUB])
 loft('back',[ring(0,Y(5.31),17,15.2,.5,-.7),ring(0,Y(5.31),.1,.1,.02,-.7)],dark)
 # Calculator-watch buttons: matt rubber, a little domed, through holes in the frame.
-for n,x,sign in RUB:
-    q=mid(x,8.41,.77,.51);KEYS[n]=dict(box=q,parts=[],rubber=True);rm=material(n,(104,102,99),.62,.06,label(n,q[2],q[3],[(sign,0,0,.54,0)],F),(238,235,228),q,grain=.02,spec=.35);b=rm.node_tree.nodes['Principled BSDF'];b.inputs['Sheen Weight'].default_value=.25;b.inputs['Sheen Roughness'].default_value=.5
+for n,b,sign in RUB:
+    q=mid(b[0]+.03,b[1]+.03,b[2]-.06,b[3]-.06);KEYS[n]=dict(box=q,parts=[],rubber=True);rm=material(n,(104,102,99),.62,.06,label(n,q[2],q[3],[(sign,0,0,.54,0)],F),(238,235,228),q,grain=.02,spec=.35);b=rm.node_tree.nodes['Principled BSDF'];b.inputs['Sheen Weight'].default_value=.25;b.inputs['Sheen Roughness'].default_value=.5
     R=[ring(*q,.27,-.68),ring(*q,.27,.2)]
     for i in range(1,11):k=math.pi/2*i/10;e=.15*(1-math.cos(k));R.append(ring(q[0],q[1],q[2]-2*e,q[3]-2*e,.27-e*.8,.2+.15*math.sin(k)))
     for i in range(1,10):w=1-i/10;R.append(ring(q[0],q[1],(q[2]-.3)*w,(q[3]-.3)*w,.15*w,.35+.045*(1-w*w)))
@@ -151,30 +154,28 @@ w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Backgr
 c=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',c);sc.collection.objects.link(co);sc.camera=co;D=400;co.location=(0,0,D);c.sensor_width=36;c.sensor_fit='HORIZONTAL';c.lens=36*(D-.6)/FW;c.clip_end=900
 sc.render.engine='CYCLES';cy=sc.cycles;cy.samples=SPP;cy.use_denoising=True;cy.denoiser='OPENIMAGEDENOISE';cy.max_bounces=6;sc.render.threads_mode='AUTO'
 sc.render.resolution_x=W;sc.render.resolution_y=H=round(W*FH/FW);sc.view_settings.view_transform='Standard';sc.render.image_settings.file_format='PNG';sc.render.use_persistent_data=True
-def shoot(file,box=None,pad=.15,crop=True):
-    sc.render.filepath=OUT+file
-    sc.render.use_border=bool(box);sc.render.use_crop_to_border=crop
+def shoot(file,box=None):   # the whole picture, or a part of it, in its pixels from the corner of the case
+    sc.render.filepath=OUT+file;sc.render.use_border=sc.render.use_crop_to_border=bool(box)
     if box:
-        x,y,w,h=box;sc.render.border_min_x=max(0,(x-w/2-pad+FW/2)/FW);sc.render.border_max_x=min(1,(x+w/2+pad+FW/2)/FW);sc.render.border_min_y=max(0,(y-h/2-pad+FH/2)/FH);sc.render.border_max_y=min(1,(y+h/2+pad+FH/2)/FH)
+        x,y,w,h=box;x+=48;y+=53;q=.25;sc.render.border_min_x=(x+q)/W;sc.render.border_max_x=(x+w+q)/W;sc.render.border_min_y=1-(y+h-q)/H;sc.render.border_max_y=1-(y-q)/H
     bpy.ops.render.render(write_still=True)
-def sink(name,d):
-    for o in KEYS[name]['parts']:o.location.z=-d
 # The front at rest. Then the window over a pale LCD and over a black one: from the two, pack.py
 # works out how much light it lets through and how much shine it adds.
 shoot(which+'-up.png')
 if which=='chrono':
-    shoot('lcd1.png',GLASS,0);lcd.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(0,0,0,1);shoot('lcd0.png',GLASS,0)
-# Each key alone at three depths, its neighbours up. Both pages share the START STOP key.
+    g=places.pixels(places.LCD,0);shoot('lcd1.png',g);lcd.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(0,0,0,1);shoot('lcd0.png',g);lcd.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(*lin((196,204,188))[:3],1)
+# Each key at three depths, its neighbours up, with all that its shadow and its light can reach. Both pages share START STOP.
 for n in [k for k in KEYS if k!='restToggle']:
-    for i,d in enumerate((.16,.32,.48) if KEYS[n].get('rubber') else (.6,1.2,1.5)):
+    small=n in places.SMALL;b=places.pixels(places.SMALL[n],3) if small else places.pixels({**places.KEYS,**places.TRAINING}[n]);a=places.AROUND_SMALL if small else places.AROUND
+    for i,d in enumerate((.16,.32,.48) if small else (.6,1.2,1.5)):
         for o in KEYS[n]['parts']:o.location.z=-d
-        shoot(f'{n}-{i+1}.png',KEYS[n]['box'],.12)
+        shoot(f'{n}-{i+1}.png',(b[0]-a,b[1]-a,b[2]+2*a,b[3]+2*a))
     for o in KEYS[n]['parts']:o.location.z=0
-# What lies behind the parts, so that each can move: the case with nothing on it, and the screen without its buttons.
+# What lies behind the parts, with its real openings: the case with nothing on it or in it, and the screen without its buttons.
 def remove(*names):
     for o in list(sc.objects):
         if o.name in names:bpy.data.objects.remove(o)
 if which=='chrono':
-    remove('case','well','window','room','frame','back','lcd',*KEYS);case('print-blank.png',[]);shoot('case.png')
+    remove('case','window','room','frame','lcd',*KEYS);case('print-blank.png',HOLES);shoot('case.png')
 else:
-    remove('window','room','frame',*(n for n,*_ in RUB));front([]);shoot('train-screen.png',mid(*SCREEN),.3,False)
+    remove(*(n for n,*_ in RUB));shoot('train-screen.png')
