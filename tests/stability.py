@@ -203,7 +203,7 @@ def release(ctx):
         g.click('#start'); seen.append(look(g))                                 # just touched: waits
         back(g); seen.append(look(g))                                           # left and returned: loads
         kept = total(g); site.root = '/nowhere'; g.reload(); offline = look(g); site.server.shutdown()
-        return seen == ['V901', 'V902', 'V902', 'V902', 'V903'] and offline == 'V903' and kept > 2 and not g.faults, f'shown {seen}, stopwatch kept {kept:.2f} s, without a connection {offline} {g.faults}'
+        return seen == ['Version: 9.0.' + n for n in '12223'] and offline == 'Version: 9.0.3' and kept > 2 and not g.faults, f'shown {seen}, stopwatch kept {kept:.2f} s, without a connection {offline} {g.faults}'
 
 def before_kit(ctx):
     """Version 99 kept its own offline copy. The kit takes over from it, on a phone that has it installed."""
@@ -217,14 +217,22 @@ def before_kit(ctx):
         site.root = new; back(g); seen.append(look(g)); running = g.evaluate('Timer.running')   # running: stays
         g.click('#start'); time = total(g); back(g); seen.append(look(g)); same = g.evaluate(saved) == data and total(g) == time
         copies = g.evaluate('caches.keys()'); site.root = '/nowhere'; g.reload(); seen.append(look(g)); site.server.shutdown()
-        ok = seen == ['V99', 'V99', 'V100', 'V100'] and running and same and len(copies) == 2 and 'other-app 1' in copies and not g.faults
+        ok = seen == ['V99', 'V99', 'Version: 1.0.0', 'Version: 1.0.0'] and running and same and len(copies) == 2 and 'other-app 1' in copies and not g.faults
         return ok, f'shown {seen}, last without a connection, saved data the same: {same}, copies {copies} {g.faults}'
 
-def boxes(ctx):
-    g = opened(ctx); g.click('#debugButton'); g.wait_for_timeout(300); g.click('text=Show layout boxes'); g.wait_for_timeout(200)
-    names = g.evaluate("[...document.querySelectorAll('.kitLabel')].map(n=>n.textContent)")
-    g.click('#debugButton'); g.click('text=Hide layout boxes'); g.wait_for_timeout(100)
-    return {'App', 'Cards', 'Stopwatch', 'LCD', 'Keys', 'Tabs'} <= set(names) and not g.evaluate("!!document.getElementById('kitOverlay')") and not g.faults, f'{names} {g.faults}'
+def footer(ctx):
+    """The version, the LCD link in the middle and the debug button, all under the case and the dots, and whole. The button shows the layout boxes."""
+    bad = []; names = []
+    for w, h in ((393, 793), (393, 660), (320, 568), (852, 393), (1280, 900), (1912, 948)):
+        g = page_of(ctx); g.set_viewport_size({'width': w, 'height': h}); g.goto(URL); g.wait_for_timeout(500)
+        ok = g.evaluate("""()=>{const at=s=>document.querySelector(s).getBoundingClientRect(),v=at('#version'),l=at('#lcdLink'),d=at('#debug'),c=at('#face');
+          return Math.abs(l.left+l.right-innerWidth)<1.5&&v.right<l.left&&l.right<d.left&&(c.width<240||Math.abs(v.left-c.left)<1.5)&&Math.abs(v.left+d.right-innerWidth)<1.5&&at('#goChrono').bottom<=l.top+.5
+            &&Math.abs(v.top+v.bottom-d.top-d.bottom)<2&&v.top>at('.keys').bottom&&d.bottom<=innerHeight&&getComputedStyle($('debug')).color===getComputedStyle($('version')).color}""")
+        g.click('#debug'); g.wait_for_timeout(150); names = g.evaluate("[...document.querySelectorAll('.kitLabel')].map(n=>n.textContent)")
+        g.click('#debug'); g.wait_for_timeout(100)
+        if not ok or not {'App', 'Cards', 'Stopwatch', 'LCD', 'Keys', 'Tabs', 'Footer'} <= set(names) or g.evaluate("!!document.getElementById('kitOverlay')") or g.faults: bad.append((w, h, ok, g.faults))
+        g.close()
+    return not bad, f'wrong at: {bad}, names {names}'
 
 def ground(ctx):
     """The background covers every screen, and no shadow on it is cut off, as the case's was at the labels below."""
@@ -232,7 +240,7 @@ def ground(ctx):
     bad = []
     for w, h in ((393, 793), (393, 660), (375, 553), (852, 393), (1280, 900), (1912, 948)):
         g = page_of(ctx); g.set_viewport_size({'width': w, 'height': h}); g.goto(URL); g.wait_for_timeout(500)
-        g.add_style_tag(content='.instrument>*,#pages,#version,#lcdLink,#debugButton{visibility:hidden!important}.instrument:before{background:none!important}')
+        g.add_style_tag(content='.instrument>*,#pages,#footer{visibility:hidden!important}.instrument:before{background:none!important}')
         for page in (0, 1):
             if page: g.evaluate("$('goTraining').click()"); g.wait_for_timeout(900)
             a = np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB')).astype(int)
@@ -255,7 +263,7 @@ with sync_playwright() as p:
     check('basic use has no errors', normal)
     check('a new release loads by itself, but never while the app is in use', release)
     check('a phone with version 99 moves to the kit with its data', before_kit)
-    check('the layout boxes show and go', boxes)
+    check('the footer is in place, and its button shows the layout', footer)
     check('the background has no line anywhere', ground)
     check('S1 closing the app resets the timers and keeps the receipt', relaunch)
     check('S2 an app left open for a week starts a fresh receipt', rollover)

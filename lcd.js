@@ -504,7 +504,6 @@ return {
   tab:node=>wordPlate(node,small),
   scale:secondScale,        // 60 marks
   part:electrode,           // any single shape, on or off
-  canDraw:letter=>!!glyphs[letter],
   relayout(forceLayer=false){clocks.forEach(clock=>clock.layout(forceLayer))}
 };
 })();

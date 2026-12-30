@@ -1,7 +1,7 @@
 importScripts('kit/offline.js');
 // Written by kit/stamp.py, not by hand.
 Offline.start("tempo-82",{
- "app.js": "c5d92fab",
+ "app.js": "c55bb18e",
  "case/chronograph.webp": "1415529c",
  "case/dayMinus.webp": "ef1555c0",
  "case/dayPlus.webp": "3e4b2094",
@@ -18,9 +18,8 @@ Offline.start("tempo-82",{
  "case/window.webp": "1a5af0b7",
  "controls.js": "e589c864",
  "days.js": "da8fdae4",
- "debug.js": "015f521b",
  "fade.js": "f86f563e",
- "index.html": "39bb4150",
+ "index.html": "dacdbb57",
  "kit/debug.js": "41d22b59",
  "kit/footer.js": "b46b5a23",
  "kit/kit.css": "c329fc13",
@@ -28,7 +27,7 @@ Offline.start("tempo-82",{
  "kit/update.js": "dccfcba8",
  "laps.js": "96fdb25a",
  "lcd-grain.png": "354be909",
- "lcd.js": "3145dbe8",
+ "lcd.js": "477c220b",
  "manifest.webmanifest": "b09968dd",
  "page-mono.woff": "a7b75423",
  "plan.js": "e4f87fe3",
@@ -42,14 +41,14 @@ Offline.start("tempo-82",{
  "shared.js": "d2116144",
  "stopwatch.js": "1ea7f100",
  "store.js": "5e45b4c7",
- "style.css": "abb574cd",
- "swipe.js": "cfe0df33",
+ "style.css": "1d5e0727",
+ "swipe.js": "6e0baa14",
  "tempo-180.png": "c5af9ded",
  "tempo-192.png": "80aa33be",
  "tempo-512.png": "779dcb53",
  "tempo-print.woff": "b1f613cf",
  "thermal.woff": "d5a27447",
  "timer.js": "18cd3cfa",
- "training.css": "ece94b8e",
+ "training.css": "2ab8e3eb",
  "training.js": "981f99e1"
 },"tempo82:");

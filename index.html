@@ -12,25 +12,17 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./tempo-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./tempo-192.png">
 <title>TEMPO 82 · Quartz Chronograph</title>
-<link rel="stylesheet" href="style.css?v=abb574cd">
-<link rel="stylesheet" href="training.css?v=ece94b8e">
-<link rel="stylesheet" href="receipt.css?v=6fbfc436">
 <link rel="stylesheet" href="kit/kit.css?v=c329fc13">
+<link rel="stylesheet" href="style.css?v=1d5e0727">
+<link rel="stylesheet" href="training.css?v=2ab8e3eb">
+<link rel="stylesheet" href="receipt.css?v=6fbfc436">
 <!-- With ./, kit/stamp.py leaves these addresses as they are in style.css. Otherwise the fonts load twice. -->
 <link rel="preload" as="font" type="font/woff" crossorigin href="./page-mono.woff">
 <link rel="preload" as="font" type="font/woff" crossorigin href="./saira-legends.woff">
-<script>
-// Keep the last few faults for the debug report.
-window.tempoErrors=[];
-for(const type of ['error','unhandledrejection'])window.addEventListener(type,event=>{
-  const fault=event.error||event.reason;
-  tempoErrors.push((String(fault?.message||event.message||fault)+' '+(event.filename?event.filename.split('/').pop()+':'+event.lineno:'')).trim().slice(0,160));
-  if(tempoErrors.length>20)tempoErrors.shift();
-});
-</script>
-<!-- What all apps share: the layout view and updating. -->
+<!-- What all apps share: the layout view, updating and the footer. -->
 <script defer blocking="render" src="kit/debug.js?v=41d22b59"></script>
 <script defer blocking="render" src="kit/update.js?v=dccfcba8"></script>
+<script defer blocking="render" src="kit/footer.js?v=b46b5a23"></script>
 <!-- One file for each part. In order: what is known, how it is drawn, the screens. -->
 <script defer blocking="render" src="shared.js?v=d2116144"></script>
 <script defer blocking="render" src="store.js?v=5e45b4c7"></script>
@@ -40,12 +32,12 @@ for(const type of ['error','unhandledrejection'])window.addEventListener(type,ev
 <script defer blocking="render" src="plan.js?v=e4f87fe3"></script>
 <script defer blocking="render" src="days.js?v=da8fdae4"></script>
 <script defer blocking="render" src="fade.js?v=f86f563e"></script>
-<script defer blocking="render" src="lcd.js?v=3145dbe8"></script>
+<script defer blocking="render" src="lcd.js?v=477c220b"></script>
 <script defer blocking="render" src="screen.js?v=9b3ef8b4"></script>
 <script defer blocking="render" src="controls.js?v=e589c864"></script>
-<script defer blocking="render" src="swipe.js?v=cfe0df33"></script>
+<script defer blocking="render" src="swipe.js?v=6e0baa14"></script>
 <script defer blocking="render" src="stopwatch.js?v=1ea7f100"></script>
-<script defer blocking="render" src="app.js?v=c5d92fab"></script>
+<script defer blocking="render" src="app.js?v=c55bb18e"></script>
 <script defer blocking="render" src="receipt.js?v=1168adaf"></script>
 <script defer blocking="render" src="training.js?v=981f99e1"></script>
 <script defer blocking="render" src="receipt-workout.js?v=5a6c5b1c"></script>
@@ -135,9 +127,7 @@ for(const type of ['error','unhandledrejection'])window.addEventListener(type,ev
  <button id="goChrono" aria-label="Stopwatch" title="Stopwatch (←)" aria-current="page"></button>
  <button id="goTraining" aria-label="Training" title="Training (→)"></button>
 </nav>
-<span data-debug-label="Version" id="version">V101</span>
-<a id="lcdLink" href="reference/">LCD</a>
-<button id="debugButton" type="button">DEBUG</button>
+<footer id="footer" data-debug-label="Footer"><span id="version">Version: 1.0.2</span><a id="lcdLink" href="reference/">LCD</a></footer>
 </main>
 <dialog id="receipt" aria-labelledby="slipTitle">
  <div id="paper" tabindex="-1" autofocus></div>

@@ -11,7 +11,8 @@ test('every mark is up to date (if not: python3 kit/stamp.py)',()=>{
   for(const [file,given] of Object.entries(files))assert.equal(given,mark(file),file);
   for(const [,file,given] of page.matchAll(/"([\w./-]+\.(?:css|js))(?:\?v=(\w+))?"/g))assert.equal(given,mark(file),file);
 });
-test('the version is the one in kit.json',()=>assert.ok(page.includes(`id="version">V${app.version}<`)));
+const shown=String(app.version).padStart(3,'0').replace(/(\d)(\d)$/,'.$1.$2');
+test('the version is the one in kit.json',()=>assert.ok(page.includes(`id="version">Version: ${shown}<`)));
 test('every file of the app is in the offline copy, and the reference LCD is not',()=>{
   const inside=folder=>readdirSync(at(folder||'.')).filter(file=>/\.(css|js|webp|woff|png|webmanifest)$/.test(file)).map(file=>folder+file);
   assert.deepEqual(Object.keys(files).sort(),['index.html',...['','kit/','case/'].flatMap(inside).filter(file=>file!=='sw.js')].sort());

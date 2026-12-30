@@ -76,5 +76,5 @@ deck.addEventListener('click',e=>{
 $('receipt').addEventListener('close',()=>setTimeout(()=>{
   if(!$('receipt').open)LCD.relayout(true);
 },150));
-return {selectPage,page:()=>page};
+return {page:()=>page};
 })();

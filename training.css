@@ -2,7 +2,7 @@ main{overscroll-behavior-x:none}
 /* Two pages side by side, scrolled by the phone itself. A finger scrolls them only from
    the LCD, never from the keys. */
 /* The window reaches down behind the labels at the bottom, or it would cut off the shadow of the case. */
-#deck{position:relative;width:100%;height:calc(100% + 36px);padding-bottom:36px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+#deck{position:relative;width:100%;height:calc(100% + var(--below));padding-bottom:var(--below);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
  overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pinch-zoom}
 #deck::-webkit-scrollbar{display:none}
 #cardTrack{width:200%;height:100%;display:flex;overflow-x:clip}
@@ -12,8 +12,9 @@ main{overscroll-behavior-x:none}
 .instrument{will-change:transform}
 .glass button{touch-action:pan-x pinch-zoom}
 .instrument>header,.keys,.keycap{touch-action:pinch-zoom}
-#pages{display:flex;align-items:center;justify-content:center;height:36px}
-#pages button{width:60px;height:44px;background:none;outline-offset:-3px;border-radius:10px}
+/* The dots have a row of their own above the footer. Their room for a finger reaches up, not over the link below. */
+#pages{display:flex;align-items:flex-end;justify-content:center;height:24px}
+#pages button{width:60px;height:40px;padding:16px 0 0;background:none;outline-offset:-3px;border-radius:10px}
 #pages button:after{content:"";width:8px;height:8px;border-radius:50%;background:#b5aea1}
 #pages button:first-child:after{margin-left:28px}
 #pages button:last-child:after{margin-right:28px}

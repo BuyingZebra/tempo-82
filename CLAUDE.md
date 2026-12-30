@@ -33,7 +33,7 @@ workout and track time. Keep it simple. Work in progress.
 - Work directly on `main`. No branches for ordinary changes, the app is small.
 - Do not push to `main` without a yes. The site is built from it.
 - For every release, raise `version` in `kit.json` by one and run `python3 kit/stamp.py`. It
-  writes the label at the bottom left, the marks in `index.html`, and `sw.js`. Never edit those by hand.
+  writes the version in the footer (102 is shown as 1.0.2), the marks in `index.html`, and `sw.js`. Never edit those by hand.
 
 ## Structure
 
@@ -61,8 +61,8 @@ the pictures of the case and keys.
 Known without a screen, tested by `tests/*.test.mjs`:
 
 - `shared.js`: tiny helpers (`$`, `pad`, `format`, `mmss`)
-- `store.js`, `Store`: saving, loading, damaged records. Only `debug.js` also reads
-  storage itself
+- `store.js`, `Store`: saving, loading, damaged records. No other part
+  touches storage itself
 - `timer.js`, `Timer`: how much time has passed
 - `laps.js`, `Laps`: what was marked along the way, holding and recalling laps
 - `rest.js`, `Rest`: the rest countdown
@@ -77,23 +77,16 @@ On the screen:
 - `controls.js`, `Controls`: how keys move and when a press counts
 - `swipe.js`, `Swipe`: moving between the two cards. A finger on the LCD uses the phone's own scrolling, the tabs slide. Starts before they do
 - `stopwatch.js`, `Stopwatch`: the stopwatch screen and its four keys
-- `app.js`: opening, leaving, returning, the DEBUG key, and when a new release may take
+- `app.js`: opening, leaving, returning, and when a new release may take
   over: only before the app has been touched, with nothing running
 - `receipt.js`, `slip`: the paper and the lap record
 - `training.js`, `Training`: the training screen
 - `receipt-workout.js`: the workout receipt, for viewing only
 
-Loaded on request:
-
-- `debug.js`: the DEBUG panel, loaded only when opened. It uses the parts'
-  main functions and replaces `Stopwatch.paint` during a battery test, so update it when
-  those change.
-
 Shared with the owner's other apps, the same folder in each:
 
-- `kit/`: the offline copy, updating, the version, and the layout boxes (in the DEBUG panel).
+- `kit/`: the offline copy, updating, and the footer with the version and the debug button.
   Change it in `staccato-65` as well, or not at all. Its `README.md` says how it works.
-  `footer.js` is not used: the owner wants the labels at the bottom as they are.
 - `before` in `kit.json` hands over from the offline copy of version 99 and earlier. Keep it.
 
 ## The two cards
@@ -141,7 +134,7 @@ calculates no light or crystal. Change the look there first, then measure it aga
 
 ## The reference LCD
 
-`reference/` is a separate page, opened by the LCD link beside DEBUG. It calculates how
+`reference/` is a separate page, opened by the LCD link in the middle of the footer. It calculates how
 an LCD like that of the Seiko M159 chronograph (1977) would show our content. In a photo
 of a real one, unlit segments cannot be seen. It is for review and measuring,
 and is too heavy for the app: the app never loads its files, and they stay out of
@@ -186,5 +179,4 @@ Run all three before proposing a release. The first needs only Node, the others 
     git worktree add /tmp/base <last approved commit>
     python3 tests/compare.py /tmp/base .
 
-They run in Chrome. The iPhone is the real test: DEBUG, then Run test and make
-report, then Copy report.
+They run in Chrome. The iPhone is the real test.
