@@ -35,7 +35,7 @@ def parts(seen,behind,places,r,rim,reach,pressed):
         # Going down: as it is seen then, with the case around it, fading out towards its neighbours.
         if pressed(n):
             soft=np.maximum(inside,np.minimum(((others-far[k])/6).clip(0,1),((reach-far[k])/8).clip(0,1)))
-            for i in(1,2,3):
+            for i in range(1,STEPS):
                 a=load(f'{n}-{i}');assert a.shape[:2]==(box[3],box[2]),(n,a.shape,box);sheet.append(rgba(a,crop(soft,*box)))
         yield n,np.concatenate(sheet)
 both=lambda screen,keys:{screen:SCREEN,**keys}

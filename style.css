@@ -62,23 +62,12 @@ main{position:fixed;inset:0;overflow:hidden;overflow:clip;padding:env(safe-area-
 .keys{position:absolute}
 button{position:relative;margin:0;padding:0;color:inherit;border:0;border-radius:.2rem;cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;outline-offset:.07rem;display:grid;place-items:center;transition:background-color 90ms;font:inherit;letter-spacing:.065em;text-indent:.065em}
 button:focus-visible{outline:.05rem solid #b63517}
-/* A key has one picture with its four depths, one below the other: at rest, and three on the way down. Each was taken
-   in the 3D scene with its own shadow and light on the case around it. The last three lie ready on top of the first,
-   clear, and each fades in over the one before. */
+/* A key has one picture with all its depths, one below the other: at rest, and on the way down. Each was taken in the 3D
+   scene with its own shadow and light on the case around it. The key at rest stays, and the step that press.js picks lies
+   on top of it. */
 .keycap{position:absolute;background:none;border-radius:.42rem;-webkit-touch-callout:none}
-.keycap:before,.keycap i{content:"";position:absolute;background:var(--picture) 0 0/100% 400%;pointer-events:none}
-.keycap i{opacity:0;will-change:opacity}
-.keycap i:nth-child(1){background-position:0 33.3333%}
-.keycap i:nth-child(2){background-position:0 66.6667%}
-.keycap i:nth-child(3){background-position:0 100%}
-/* Up: the spring pushes hardest at the start. */
-.keycap i{transition:opacity 70ms 40ms ease-out}
-.keycap i:nth-child(2){transition:opacity 28ms 12ms linear}
-.keycap i:nth-child(3){transition:opacity 12ms linear}
-/* Down: it gives way, then meets the stop after 70 ms. Controls holds it at least that long. */
-.keycap:is(.down,.held) i{opacity:1;transition:opacity 36ms linear}
-.keycap:is(.down,.held) i:nth-child(2){transition:opacity 22ms 36ms linear}
-.keycap:is(.down,.held) i:nth-child(3){transition:opacity 12ms 58ms linear}
+.keycap:before,.keycap i{content:"";position:absolute;background:var(--picture) 0 0/100% calc(100%*var(--steps));pointer-events:none}
+.keycap i{--step:0;background-position:0 calc(100%*var(--step)/(var(--steps) - 1));opacity:var(--step);will-change:opacity}
 /* Places and sizes are whole pixels of the pictures, .0085rem each. */
 #reset{--picture:url(case/key-reset.webp)}
 #recall{--picture:url(case/key-recall.webp)}
@@ -90,4 +79,4 @@ button:focus-visible{outline:.05rem solid #b63517}
 #lcdLink{display:grid;place-items:center;min-width:52px;height:36px;color:inherit;text-decoration:none;outline-offset:-3px}
 #debug{justify-self:end}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(prefers-reduced-motion:reduce){button,.keycap i,.keycap:is(.down,.held) i,.lit,.unlit,.word{transition:none!important}}
+@media(prefers-reduced-motion:reduce){button,.lit,.unlit,.word{transition:none!important}}

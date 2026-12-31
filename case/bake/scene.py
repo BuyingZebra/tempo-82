@@ -164,12 +164,12 @@ def shoot(file,box=None):   # the whole picture, or a part of it, in its pixels 
 shoot(which+'-up.png')
 if which=='chrono':
     g=places.pixels(places.LCD,0);shoot('lcd1.png',g);lcd.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(0,0,0,1);shoot('lcd0.png',g);lcd.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(*lin((196,204,188))[:3],1)
-# Each key at three depths, its neighbours up, with all that its shadow and its light can reach. Both pages share START STOP.
+# Each key at its depths, its neighbours up, with all that its shadow and its light can reach. Both pages share START STOP.
 for n in [k for k in KEYS if k!='restToggle']:
     small=n in places.SMALL;b=places.pixels(places.SMALL[n],3) if small else places.pixels({**places.KEYS,**places.TRAINING}[n]);a=places.AROUND_SMALL if small else places.AROUND
-    for i,d in enumerate((.16,.32,.48) if small else (.6,1.2,1.5)):
-        for o in KEYS[n]['parts']:o.location.z=-d
-        shoot(f'{n}-{i+1}.png',(b[0]-a,b[1]-a,b[2]+2*a,b[3]+2*a))
+    for i in range(1,places.STEPS):
+        for o in KEYS[n]['parts']:o.location.z=-(.48 if small else 1.5)*i/(places.STEPS-1)
+        shoot(f'{n}-{i}.png',(b[0]-a,b[1]-a,b[2]+2*a,b[3]+2*a))
     for o in KEYS[n]['parts']:o.location.z=0
 # What lies behind the parts, with its real openings: the case with nothing on it or in it, and the screen without its buttons.
 def remove(*names):

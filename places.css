@@ -1,4 +1,5 @@
 /* Written by case/bake/places.py, not by hand. */
+:root{--steps:8}
 .instrument>header{left:.3655rem;top:.408rem;width:8.653rem;height:1.1475rem}
 .screen{left:.3655rem;top:1.8275rem;width:8.653rem;height:7.803rem}
 .keys{left:.3655rem;top:10.03rem;width:8.653rem;height:5.6015rem}

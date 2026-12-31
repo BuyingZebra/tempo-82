@@ -285,6 +285,22 @@ def press(ctx):
             if d[y0:y1, x0:x1].max() < 20 or below < 8 or far.max() > 4 or abs(again - up).max() > 2: bad.append((key, int(below), int(far.max()), int(abs(again - up).max())))
     return not bad and not g.faults, f'wrong: {bad} {g.faults}'
 
+def steps(ctx):
+    """A key goes through its pictures one whole step at a time, down and up, never in between, and can turn around halfway."""
+    g = opened(ctx); bad = []
+    g.evaluate("""()=>{window.seen=k=>{const i=$(k).querySelector('i'),s=getComputedStyle(i),y=s.backgroundPositionY,o=+s.opacity;
+      return y.startsWith('calc')||y.endsWith('%')?[parseFloat(y.replace(/^calc\\(/,''))*7/100,o]:[y,o]};
+      window.watch=(k,ms,early)=>new Promise(done=>{const L=[],end=performance.now()+ms;$(k).classList.add('held');setTimeout(()=>$(k).classList.remove('held'),early);
+      (function f(){L.push(seen(k));performance.now()<end?requestAnimationFrame(f):done(L)})()})}""")
+    for page, keys in enumerate((('reset', 'recall', 'split', 'start'), ('previousExercise', 'nextExercise', 'restReset', 'restToggle', 'dayMinus', 'dayPlus', 'restMinus', 'restPlus'))):
+        if page: g.evaluate("$('goTraining').click()"); g.wait_for_timeout(1000)
+        for key in keys:
+            for early in (140, 40):
+                L = g.evaluate("([k,e])=>watch(k,e+260,e)", [key, early]); n = [round(p, 3) for p, _ in L]; top = n.index(max(n))
+                whole = all(abs(p - round(p)) < .01 for p in n) and all(o == (1 if p else 0) for p, o in L)
+                if not whole or n[-1] != 0 or n[:top] != sorted(n[:top]) or n[top:] != sorted(n[top:], reverse=True) or (early == 140 and max(n) != 7): bad.append((key, early, n))
+    return not bad and not g.faults, f'wrong: {bad[:3]} {g.faults}'
+
 def ground(ctx):
     """The background covers every screen, and no shadow on it is cut off, as the case's was at the labels below."""
     import io; import numpy as np; from PIL import Image
@@ -317,6 +333,7 @@ with sync_playwright() as p:
     check('the footer is in place, and its button shows the layout', footer)
     check('every part lies in its parent and takes along what is on it', parts)
     check('a key that goes down takes its shadow away', press)
+    check('a key moves by whole pictures, down and up', steps)
     check('the background has no line anywhere', ground)
     check('S1 closing the app resets the timers and keeps the receipt', relaunch)
     check('S2 an app left open for a week starts a fresh receipt', rollover)

@@ -48,7 +48,7 @@ const Controls={
 };
 // Touch browsers can defer :active during horizontal scroll recognition.
 // Move the cap immediately, leaving action dispatch to the tap handlers above.
-// How long a press is shown at least, in ms: the way down (style.css) and a moment there.
+// How long a press is shown at least, in ms: the way down (press.js) and a moment there.
 const controls_shown=95;
 const controls_held=new Map(), controls_timers=new WeakMap();
 function controls_lift(key,delay=0){

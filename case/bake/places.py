@@ -17,6 +17,7 @@ SMALL={n:(x,8.7995,.83,.57) for n,x in(('dayMinus',.802),('dayPlus',3.042),('res
 ROUND,ROUND_SMALL=.4,.15
 # The pictures: one pixel is .0085rem. A part's box is its opening and the little that is seen around it. The picture
 # of the part reaches further, for its shadow.
+STEPS=8   # the pictures of a key: at rest, and seven on the way down
 PX=.0085;AROUND,AROUND_SMALL=40,24
 def pixels(place,rim=1):
     x,y,w,h=(v/PX for v in place);l,t=math.floor(x-rim),math.floor(y-rim);return l,t,math.ceil(x+w+rim)-l,math.ceil(y+h+rim)-t
@@ -27,7 +28,7 @@ def css():
         t=f'{v*PX:.4f}'.rstrip('0').rstrip('.');t=t[1:] if t.startswith('0.') else t;return t+'rem' if t!='0' else '0'
     def rule(names,box,parent=(0,0)):return f"{names}{{left:{rem(box[0]-parent[0])};top:{rem(box[1]-parent[1])};width:{rem(box[2])};height:{rem(box[3])}}}\n"
     s=pixels(SCREEN);k={n:pixels(b) for n,b in KEYS.items()};keys=union(k.values());same={v:n for n,v in zip(TRAINING,KEYS)}
-    out='/* Written by case/bake/places.py, not by hand. */\n'+rule('.instrument>header',pixels(HEADER))+rule('.screen',s)+rule('.keys',keys)
+    out='/* Written by case/bake/places.py, not by hand. */\n'+f':root{{--steps:{STEPS}}}\n'+rule('.instrument>header',pixels(HEADER))+rule('.screen',s)+rule('.keys',keys)
     for n,b in k.items():out+=rule(f'#{n},#{same[n]}',b,keys)
     small={n:pixels(b,3) for n,b in SMALL.items()}
     out+=rule('.glass',[v/PX for v in LCD],s)+rule('.window',pixels(LCD,0),s)

@@ -13,8 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./tempo-192.png">
 <title>TEMPO 82 · Quartz Chronograph</title>
 <link rel="stylesheet" href="kit/kit.css?v=c329fc13">
-<link rel="stylesheet" href="places.css?v=04f8624a">
-<link rel="stylesheet" href="style.css?v=e83f3c92">
+<link rel="stylesheet" href="places.css?v=2a5340a3">
+<link rel="stylesheet" href="style.css?v=fe781ce2">
 <link rel="stylesheet" href="training.css?v=d5de663f">
 <link rel="stylesheet" href="receipt.css?v=6fbfc436">
 <!-- With ./, kit/stamp.py leaves these addresses as they are in style.css. Otherwise the fonts load twice. -->
@@ -35,7 +35,8 @@
 <script defer blocking="render" src="fade.js?v=f86f563e"></script>
 <script defer blocking="render" src="lcd.js?v=477c220b"></script>
 <script defer blocking="render" src="screen.js?v=331d2175"></script>
-<script defer blocking="render" src="controls.js?v=e589c864"></script>
+<script defer blocking="render" src="controls.js?v=928d80ba"></script>
+<script defer blocking="render" src="press.js?v=a7046a4c"></script>
 <script defer blocking="render" src="swipe.js?v=6e0baa14"></script>
 <script defer blocking="render" src="stopwatch.js?v=6bd0f29a"></script>
 <script defer blocking="render" src="app.js?v=c55bb18e"></script>
@@ -68,10 +69,10 @@
 <div class="window" aria-hidden="true"></div>
 </div>
 <div class="keys" data-debug-label="Keys">
-<button class="keycap" id="reset" data-debug-label="Reset" aria-label="Reset" title="Reset to zero"><i></i><i></i><i></i></button>
-<button class="keycap" id="recall" data-debug-label="Recall" aria-label="Recall" title="Review saved intervals, newest first"><i></i><i></i><i></i></button>
-<button class="keycap" id="split" data-debug-label="Lap" aria-label="Lap"><i></i><i></i><i></i></button>
-<button class="keycap" id="start" data-debug-label="Start" aria-label="Start"><i></i><i></i><i></i></button>
+<button class="keycap" id="reset" data-debug-label="Reset" aria-label="Reset" title="Reset to zero"><i></i></button>
+<button class="keycap" id="recall" data-debug-label="Recall" aria-label="Recall" title="Review saved intervals, newest first"><i></i></button>
+<button class="keycap" id="split" data-debug-label="Lap" aria-label="Lap"><i></i></button>
+<button class="keycap" id="start" data-debug-label="Start" aria-label="Start"><i></i></button>
 </div>
 <output id="timeText" class="sr" role="timer" aria-live="off"></output>
 <div id="live" class="sr" role="status"></div>
@@ -105,19 +106,19 @@
 </div>
 <div class="window" aria-hidden="true"></div>
 <div class="pair" id="dayKeys" role="group" aria-label="Day" data-debug-label="Day keys">
- <button class="keycap" id="dayMinus" aria-label="Previous day"><i></i><i></i><i></i></button>
- <button class="keycap" id="dayPlus" aria-label="Next day"><i></i><i></i><i></i></button>
+ <button class="keycap" id="dayMinus" aria-label="Previous day"><i></i></button>
+ <button class="keycap" id="dayPlus" aria-label="Next day"><i></i></button>
 </div>
 <div class="pair" id="restKeys" role="group" aria-label="Rest" data-debug-label="Rest keys">
- <button class="keycap" id="restMinus" aria-label="Decrease rest by 15 seconds"><i></i><i></i><i></i></button>
- <button class="keycap" id="restPlus" aria-label="Increase rest by 15 seconds"><i></i><i></i><i></i></button>
+ <button class="keycap" id="restMinus" aria-label="Decrease rest by 15 seconds"><i></i></button>
+ <button class="keycap" id="restPlus" aria-label="Increase rest by 15 seconds"><i></i></button>
 </div>
 </div>
 <div class="keys" data-debug-label="Keys">
-<button class="keycap" id="previousExercise" data-debug-label="Prev" aria-label="Previous exercise"><i></i><i></i><i></i></button>
-<button class="keycap" id="nextExercise" data-debug-label="Next" aria-label="Next exercise"><i></i><i></i><i></i></button>
-<button class="keycap" id="restReset" data-debug-label="Reset" aria-label="Reset rest timer"><i></i><i></i><i></i></button>
-<button class="keycap" id="restToggle" data-debug-label="Start" aria-label="Start rest"><i></i><i></i><i></i></button>
+<button class="keycap" id="previousExercise" data-debug-label="Prev" aria-label="Previous exercise"><i></i></button>
+<button class="keycap" id="nextExercise" data-debug-label="Next" aria-label="Next exercise"><i></i></button>
+<button class="keycap" id="restReset" data-debug-label="Reset" aria-label="Reset rest timer"><i></i></button>
+<button class="keycap" id="restToggle" data-debug-label="Start" aria-label="Start rest"><i></i></button>
 </div>
 
 <div id="trainingNotice" class="sr" role="status"></div>
@@ -130,7 +131,7 @@
  <button id="goChrono" aria-label="Stopwatch" title="Stopwatch (←)" aria-current="page"></button>
  <button id="goTraining" aria-label="Training" title="Training (→)"></button>
 </nav>
-<footer id="footer" data-debug-label="Footer"><span id="version">Version: 1.0.4</span><a id="lcdLink" href="reference/">LCD</a></footer>
+<footer id="footer" data-debug-label="Footer"><span id="version">Version: 1.0.5</span><a id="lcdLink" href="reference/">LCD</a></footer>
 </main>
 <dialog id="receipt" aria-labelledby="slipTitle">
  <div id="paper" tabindex="-1" autofocus></div>

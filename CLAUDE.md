@@ -74,7 +74,8 @@ On the screen:
 - `lcd.js`, `LCD`: how digits, words and marks are drawn
 - `fade.js`, `Fade`: how a segment darkens and clears, recorded from the reference LCD
 - `screen.js`: fits the instrument to the screen, and shows it once its pictures are ready
-- `controls.js`, `Controls`: how keys move and when a press counts
+- `controls.js`, `Controls`: when a key is down and when a press counts
+- `press.js`: how a key moves
 - `swipe.js`, `Swipe`: moving between the two cards. A finger on the LCD uses the phone's own scrolling, the tabs slide. Starts before they do
 - `stopwatch.js`, `Stopwatch`: the stopwatch screen and its four keys
 - `app.js`: opening, leaving, returning, and when a new release may take
@@ -135,8 +136,9 @@ pages have the same measures: the layout stands there once, and `style.css` has 
 - `case/screen-*.webp`: the screens. They and the keys fill their opening. Around it they are clear, but for the shadow
   and the light they give the case, calculated so that all together is exactly the finished picture of the scene.
 - `case/window.webp` lies over the live LCD: the frame's shadow and the shine of the front.
-- `case/key-*.webp`: each key at its four depths, at rest and going down, below each other, each with its own shadow on
-  the case. A press fades through them in CSS, so no code runs, and `controls.js` only says when.
+- `case/key-*.webp`: each key at its depths, `STEPS` in `places.py`, at rest and going down, below each other, each with its
+  own shadow on the case. `press.js` shows them one by one without fading, always a whole step (left to CSS, Safari slides
+  along the picture like a film). `controls.js` only says when a key is down.
 - The words on the case and keys are in the pictures. A change of wording means making them
   again. The logo and runner in `index.html` are for the receipts and for `print.html`.
 - `case/bake/` is not in the offline copy.
