@@ -302,14 +302,25 @@ def tired(ctx):
         touch('touchStart', (0, x, y)); touch('touchMove', (0, x - 30, y + 30)); touch('touchMove', (0, x - 90, y + 110)); touch('touchEnd'); did(key + ' slid off', [act])
         palm = (1, 200, 740)
         touch('touchStart', palm); touch('touchStart', palm, (0, x, y)); did(key + ' with a palm down', [act]); touch('touchEnd', (0, x, y)); g.wait_for_timeout(750); touch('touchEnd'); did(key + ' after the palm left', [])
-        touch('touchStart', (0, x, y)); touch('touchEnd'); g.wait_for_timeout(60); touch('touchStart', (0, x, y)); touch('touchEnd'); did(key + ' hit twice by a shake', [act])
+        touch('touchStart', (0, x, y)); touch('touchEnd'); g.wait_for_timeout(60 if act in ('start', 'split', 'toggle') else 1); touch('touchStart', (0, x, y)); touch('touchEnd'); did(key + ' hit twice by a shake', [act])
         touch('touchStart', (0, x, y)); touch('touchEnd'); g.wait_for_timeout(260); touch('touchStart', (0, x, y)); touch('touchEnd'); did(key + ' pressed twice', [act, act])
         if g.evaluate("document.querySelectorAll('.held').length"): g.wait_for_timeout(200); bad += [(key, 'stays down')] if g.evaluate("document.querySelectorAll('.held').length") else []
         g.evaluate("k=>$(k).click()", key); did(key + ' by a screen reader', [act])
+    # Tapped fast, every step counts.
+    x, y = g.evaluate("(()=>{const r=$('nextExercise').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+    g.evaluate("""([x,y])=>{const b=$('nextExercise'),E=(t,at)=>{const e=new PointerEvent(t,{bubbles:true,pointerId:9,isPrimary:true,button:0,clientX:x,clientY:y});b.dispatchEvent(e)};
+      window.fast=(async()=>{for(let i=0;i<8;i++){E('pointerdown');await new Promise(r=>setTimeout(r,70));E('pointerup');await new Promise(r=>setTimeout(r,60))}})()}""", [x, y]); g.evaluate('fast'); did('fast taps', ['selectBeside'] * 8)
     # Around each small key at least 44 px, the size of a fingertip, is that key's.
     for key in ('dayMinus', 'dayPlus', 'restMinus', 'restPlus'):
         w, h = g.evaluate("""k=>{const r=$(k).getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,far=(a,b)=>{let n=0;while(n<99&&document.elementFromPoint(x+a*n,y+b*n)?.closest('button')?.id===k)n++;return n-1};return [far(1,0)+far(-1,0),far(0,1)+far(0,-1)]}""", key)
         if min(w, h) < 44: bad.append((key, 'small', w, h))
+    # RESET cannot be undone: only when let go, and not when slid off.
+    g.evaluate("$('goChrono').click()"); g.wait_for_timeout(1000); x, y = g.evaluate("(()=>{const r=$('reset').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+    touch('touchStart', (0, x, y)); did('reset touched', []); g.wait_for_timeout(500); touch('touchEnd'); did('reset let go', ['reset'])
+    touch('touchStart', (0, x, y)); touch('touchMove', (0, x + 40, y + 12)); touch('touchEnd'); did('reset slid on the key', ['reset'])
+    touch('touchStart', (0, x, y)); touch('touchMove', (0, x, y - 40)); touch('touchMove', (0, x, y - 90)); touch('touchEnd'); did('reset slid off', [])
+    touch('touchStart', palm); touch('touchStart', palm, (0, x, y)); touch('touchEnd', (0, x, y)); touch('touchEnd'); did('reset with a palm down', ['reset'])
+    g.evaluate("$('reset').click()"); did('reset by a screen reader', ['reset'])
     return not bad and not g.faults, f'wrong: {bad[:6]} {g.faults}'
 
 def blink(ctx):

@@ -174,7 +174,8 @@ const keys={
   restReset:wall=>pressRest(()=>Rest.reset(wall))
 };
 // The rest counts from the moment the finger landed, by the clock on the wall.
-Controls.onPress(Object.keys(keys).map($),(id,at)=>keys[id](Date.now()-Math.round(performance.now()-at)));
+Controls.onPress(Object.keys(keys).map($),(id,at)=>keys[id](Date.now()-Math.round(performance.now()-at)),
+  Object.fromEntries(['dayMinus','dayPlus','previousExercise','nextExercise','restMinus','restPlus'].map(id=>[id,'step'])));
 document.addEventListener('visibilitychange',sync);
 window.addEventListener('pageshow',sync);
 $('receipt').addEventListener('close',()=>{if(!$('receipt').open)sync()});

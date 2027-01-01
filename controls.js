@@ -4,21 +4,25 @@
 const Controls={
   // Calls action(id, time) the moment a finger lands on a key, with that time. Not when it lets go: a tired hand holds on,
   // slides off or rests its palm on the screen, and then the browser makes no click of it, or a late one.
-  onPress(buttons,action){
+  // kinds says which keys differ, as {id: kind}. `step` goes one further with every press and may be tapped fast.
+  // `release` cannot be undone, so it acts when the finger lets go, and only if that is still on the key.
+  onPress(buttons,action,kinds={}){
     for(const button of buttons){
-      const fingers=new Set();
+      const fingers=new Set(), kind=kinds[button.id], [bounce,rebound]=controls_again[kind==='step'?'step':'other'];
       let pressed=-Infinity, released=-Infinity;
       button.addEventListener('pointerdown',e=>{
         if(e.button!==0)return;
         const now=performance.now(),at=e.timeStamp>0&&Math.abs(now-e.timeStamp)<1000?Math.min(now,e.timeStamp):now;
         fingers.add(e.pointerId);
         // A shaking finger that hits twice means it once.
-        if(at-pressed<controls_bounce||at-released<controls_rebound)return;
+        if(at-pressed<bounce||at-released<rebound)return;
         pressed=at;
-        action(button.id,at);
+        if(kind!=='release')action(button.id,at);
       });
       for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{
-        if(fingers.delete(e.pointerId))released=performance.now();
+        if(!fingers.delete(e.pointerId))return;
+        released=performance.now();
+        if(kind==='release'&&type==='pointerup'&&button.contains(document.elementFromPoint(e.clientX,e.clientY)))action(button.id,released);
       },true);
       // Clicks without a finger: the keyboard, or a screen reader. The click after a press has been dealt with.
       button.addEventListener('click',e=>{
@@ -58,7 +62,7 @@ const Controls={
 // How long a press is shown at least, in ms: the way down (press.js) and a moment there.
 const controls_shown=95;
 // A second hit on a key counts only this long after the last one, and after letting go, in ms.
-const controls_bounce=200, controls_rebound=50;
+const controls_again={step:[90,20],other:[200,50]};
 const controls_held=new Map(), controls_timers=new WeakMap();
 function controls_lift(key,delay=0){
   clearTimeout(controls_timers.get(key));

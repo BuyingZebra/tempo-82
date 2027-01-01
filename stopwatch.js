@@ -132,7 +132,7 @@ Laps.onReturn=()=>{
   Stopwatch.refresh();
   Stopwatch.save();
 };
-Controls.onPress(document.querySelectorAll('#face .keys button'),(id,now)=>Stopwatch.press(id,now));
+Controls.onPress(document.querySelectorAll('#face .keys button'),(id,now)=>Stopwatch.press(id,now),{recall:'step',reset:'release'});
 Controls.onKeyboard({Space:'start',KeyS:'split',KeyL:'split',KeyR:'recall',KeyC:'reset'},
   ()=>!$('receipt').open&&Swipe.page()===0,(id,now)=>Stopwatch.press(id,now));
 // Elapsed time keeps advancing without repainting the blurred LCD at 60 Hz.

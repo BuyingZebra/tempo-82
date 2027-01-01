@@ -27,11 +27,11 @@ function clock(left,top,width,height,read){
 const digits=cs=>[Math.floor(cs/360000)%10,Math.floor(cs/60000)%6,Math.floor(cs/6000)%10,Math.floor(cs/1000)%6,
   Math.floor(cs/100)%10,Math.floor(cs/10)%10,cs%10];
 
-// RUN is a gap in its plate, so plate and word are one electrode. It blinks while time runs.
+// RUN is a gap in its plate, so plate and word are one electrode. It is on in the first half of every second.
 function badge(left,top){
   const plate=new Path2D();
   plate.roundRect(left,top,181,60,12);
-  add(plate,s=>!s.running||s.time%100<50);list.at(-1).cut={text:'RUN',x:left,y:top+12,size:36,width:181};
+  add(plate,s=>s.time%100<50);list.at(-1).cut={text:'RUN',x:left,y:top+12,size:36,width:181};
 }
 function words(){ // drawn as text: {text, x, y, cut}
   return [['H',67.4],['MIN',218.2],['SEC',444.7]].map(([text,x])=>({text,x,y:345,size:35}));

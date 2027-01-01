@@ -28,7 +28,7 @@ const LCD_DATA={
   // Speckle of the reflector: [size in mm, share] of its fine and coarse patches.
   grain:{perMm:64,layers:[[.013,.745],[.042,.255]],stretch:1.6,strength:.089,flecks:.085},
   // The scene as calculated, except for the grain, which we chose to soften. The lamp comes from the same side as the light on the app's buttons.
-  scene:{angle:24,from:337,lamp:15,lampShare:.75,glassWidth:22,frame:.3,frameShade:1,grain:.35,grainSize:1,aim:1},
+  scene:{angle:24,from:315,lamp:15,lampShare:.75,glassWidth:22,frame:.3,frameShade:1,grain:.35,grainSize:1,aim:1},
 };
 // Read off an auction photo of a real M159-5039. Its light, camera and editing are
 // unknown, so this is a check on the result and nothing is adjusted to it.
@@ -64,6 +64,6 @@ const LCD_SOURCES=[
   ['Front glass','as thick as the rear','assumed','The Hitachi patent does not separate them',''],
   ['Frame','0.3 mm above the glass','assumed','No figure was found, so it is kept low',''],
   ['Shapes and layout','TEMPO-82','ours','What the screen shows is our choice',''],
-  ['Lamp direction','337°, upper left','ours','As on the app’s buttons, whose shadows fall to the lower right',''],
+  ['Lamp direction','315°, upper left','ours','As on the app’s buttons, whose shadows fall to the lower right',''],
   ['Light and exposure','lamp, room and overall brightness','ours','Brightness is set to match the app, as a camera would. Contrast is not touched','']
 ];

@@ -75,7 +75,8 @@ On the screen:
 - `fade.js`, `Fade`: how a segment darkens and clears, recorded from the reference LCD
 - `screen.js`: fits the instrument to the screen, and shows it once its pictures are ready
 - `controls.js`, `Controls`: when a key is down and when a press counts. A key acts the moment it is touched, never on the
-  click (the owner presses them exhausted: holding on, sliding off, a palm on the screen). Don't go back to `onclick` for a key
+  click (the owner presses them exhausted: holding on, sliding off, a palm on the screen). Don't go back to `onclick` for a key.
+  The exception is the stopwatch's RESET: it cannot be undone, so it acts on letting go, and not if the finger slid off
 - `press.js`: how a key moves
 - `swipe.js`, `Swipe`: moving between the two cards. A finger on the LCD uses the phone's own scrolling, the tabs slide. Starts before they do
 - `stopwatch.js`, `Stopwatch`: the stopwatch screen and its four keys
@@ -158,12 +159,13 @@ pages have the same measures: the layout stands there once, and `style.css` has 
   | Shadow of the case, large and small, in `case/bake/pack.py` | .14, .34 and .04, .12 | .26, .26 and .09, .09 |
   | Lower edge of the case, in `case/bake/pack.py` | 0, .05 | .035, .035 |
   | Receipt: `box-shadow` in `receipt.css` | 0, 18px and 0, 2px | 13px, 13px and 1.4px, 1.4px |
+  | Lamp of the reference LCD: `from` in `reference/data.js` | 337 | 315 |
 - The shadow of the case is a picture (`shadow.webp`, made by `pack.py`). As a `box-shadow` the iPhone drew a dark square at a corner.
 - The words on the case and keys are in the pictures. A change of wording means making them
   again. The logo and runner in `index.html` are for the receipts and for `print.html`.
 - `case/bake/` is not in the offline copy.
 - The plastics, light and edge highlights follow the owner's reference pictures by eye. They
-  are not measured. The lamp's direction does come from the LCD's shadows.
+  are not measured. The lamp's direction is the owner's choice: see the table above.
 - A tap on the exercise name opens the workout log. No key is left for it.
 
 ## The app's LCD is a replica
@@ -173,7 +175,7 @@ calculates no light or crystal. Change the look there first, then measure it aga
 
 - Labels use the modern lettering. Dots are only for the exercise name.
 - Colours and the digits' shadows are fixed values in `style.css` (`--lcd`,
-  `--projection`, `.glass`) and `lcd.js` (`shadows`), fitted to the reference picture. The frame's shadow is in
+  `--projection`, `.glass`) and `lcd.js` (`shadows`), fitted to the reference picture, but for the direction of the shadow. The frame's shadow is in
   `case/window.webp`.
 - `lcd-grain.png` is a tile of its grain.
 - `fade.js` holds its fades. While a clock counts, the darkness of every segment follows
