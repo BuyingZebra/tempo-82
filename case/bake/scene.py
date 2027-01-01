@@ -69,10 +69,10 @@ def label(name,w,h,items,font):
         f=ImageFont.truetype(font,int(size*k));ws=[f.getlength(c)+track*size*k for c in t];x0=X-(sum(ws)-track*size*k)/2;asc=f.getbbox('H',anchor='ls');mid=-(asc[1])/2
         for c,a in zip(t,ws):d.text((x0,Y+mid),c,font=f,fill=255,anchor='ls');x0+=a
     p=f'{OUT}label-{which}-{name}.png';im.save(p);return p
-# One key: straight sides, a rounded edge and a flat face. HIGH is its height, .76 above the case. Down, it is level with it.
-# The big ones have three raised lines in the lower third, as the keys had up to version 88.
-HIGH,TRAVEL=.9,.75
-def key(name,x,y,w,h,rgb,inkc,items,font,sss,r=.7,edge=.2):
+# One key: straight sides, a rounded edge and a flat face, level with the case (HIGH). Down, it lies TRAVEL deeper, in its opening.
+# Only the three lines in the lower third of the big ones stand out, as the keys had up to version 88.
+HIGH,TRAVEL=.14,.7
+def key(name,x,y,w,h,rgb,inkc,items,font,sss,r=.7,edge=.13):
     KEYS[name]=dict(box=(x,y,w,h),parts=[]);large=h>5;red=rgb[0]>rgb[2]*3
     if large:items=[(t,a,b+.74,s,k) for t,a,b,s,k in items]   # the word makes room for the lines
     glow=lambda much:((255,140,62),.75*much) if red else ((120,117,112),.35) if rgb[0]<90 else None

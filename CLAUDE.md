@@ -139,8 +139,8 @@ pages have the same measures: the layout stands there once, and `style.css` has 
 - `case/key-*.webp`: each key at its depths, `STEPS` in `places.py`, at rest and going down, below each other, each with its
   own shadow on the case. `press.js` shows them one by one without fading, always a whole step (left to CSS, Safari slides
   along the picture like a film). `controls.js` only says when a key is down.
-- The keys are flat, a little above the case, and level with it when down. The big ones have three raised lines, as up to
-  version 88: the owner found raised keys right for a keyboard, less so for a stopwatch.
+- The keys are flat and level with the case at rest (the owner's rule): only the three grip lines on the big ones stand out,
+  as up to version 88. Down, a key lies in its opening, in the shadow of the case.
 - The words on the case and keys are in the pictures. A change of wording means making them
   again. The logo and runner in `index.html` are for the receipts and for `print.html`.
 - `case/bake/` is not in the offline copy.
