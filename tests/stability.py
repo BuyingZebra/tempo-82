@@ -287,6 +287,31 @@ def press(ctx):
             if d[y0:y1, x0:x1].max() < 20 or shade > .8 or low < .95 or far.max() > 4 or abs(again - up).max() > 2: bad.append((key, round(float(shade), 2), round(float(low), 2), int(far.max()), int(abs(again - up).max())))
     return not bad and not g.faults, f'wrong: {bad} {g.faults}'
 
+def tired(ctx):
+    """A key acts once, the moment it is touched: held, slid off, with a palm on the screen, or hit by a shaking finger. Every key has room around it."""
+    g = opened(ctx); k = ctx.new_cdp_session(g); bad = []
+    g.evaluate("""()=>{window.L=[];for(const [o,f] of [[Stopwatch,'press'],[Rest,'toggle'],[Rest,'reset'],[Days,'step'],[Days,'selectBeside'],[Rest,'adjust']]){const was=o[f];o[f]=function(...a){L.push(f=='press'?a[0]:f);return was.apply(o,a)}}}""")
+    def touch(kind, *at): k.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, x, y in at]})
+    def did(name, want):
+        got = g.evaluate('L.splice(0)'); g.wait_for_timeout(260)
+        if got != want: bad.append((name, got, want))
+    for page, key, act in ((0, 'start', 'start'), (0, 'split', 'split'), (1, 'restToggle', 'toggle'), (1, 'nextExercise', 'selectBeside'), (1, 'dayPlus', 'step'), (1, 'restPlus', 'adjust')):
+        if page and g.evaluate('Swipe.page()') == 0: g.evaluate("$('goTraining').click()"); g.wait_for_timeout(1000)
+        x, y = g.evaluate("k=>{const r=$(k).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}", key)
+        touch('touchStart', (0, x, y)); did(key + ' touched', [act]); g.wait_for_timeout(600); touch('touchEnd'); did(key + ' let go late', [])
+        touch('touchStart', (0, x, y)); touch('touchMove', (0, x - 30, y + 30)); touch('touchMove', (0, x - 90, y + 110)); touch('touchEnd'); did(key + ' slid off', [act])
+        palm = (1, 200, 740)
+        touch('touchStart', palm); touch('touchStart', palm, (0, x, y)); did(key + ' with a palm down', [act]); touch('touchEnd', (0, x, y)); g.wait_for_timeout(750); touch('touchEnd'); did(key + ' after the palm left', [])
+        touch('touchStart', (0, x, y)); touch('touchEnd'); g.wait_for_timeout(60); touch('touchStart', (0, x, y)); touch('touchEnd'); did(key + ' hit twice by a shake', [act])
+        touch('touchStart', (0, x, y)); touch('touchEnd'); g.wait_for_timeout(260); touch('touchStart', (0, x, y)); touch('touchEnd'); did(key + ' pressed twice', [act, act])
+        if g.evaluate("document.querySelectorAll('.held').length"): g.wait_for_timeout(200); bad += [(key, 'stays down')] if g.evaluate("document.querySelectorAll('.held').length") else []
+        g.evaluate("k=>$(k).click()", key); did(key + ' by a screen reader', [act])
+    # Around each small key at least 44 px, the size of a fingertip, is that key's.
+    for key in ('dayMinus', 'dayPlus', 'restMinus', 'restPlus'):
+        w, h = g.evaluate("""k=>{const r=$(k).getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,far=(a,b)=>{let n=0;while(n<99&&document.elementFromPoint(x+a*n,y+b*n)?.closest('button')?.id===k)n++;return n-1};return [far(1,0)+far(-1,0),far(0,1)+far(0,-1)]}""", key)
+        if min(w, h) < 44: bad.append((key, 'small', w, h))
+    return not bad and not g.faults, f'wrong: {bad[:6]} {g.faults}'
+
 def steps(ctx):
     """A key goes through its pictures one whole step at a time, down and up, never in between, and can turn around halfway."""
     g = opened(ctx); bad = []
@@ -342,6 +367,7 @@ with sync_playwright() as p:
     check('the footer is in place, and its button shows the layout', footer)
     check('every part lies in its parent and takes along what is on it', parts)
     check('a key that goes down lies in the shadow of the case', press)
+    check('a key acts once, the moment it is touched, also by tired hands', tired)
     check('a key moves by whole pictures, down and up', steps)
     check('the background has no line anywhere', ground)
     check('S1 closing the app resets the timers and keeps the receipt', relaunch)

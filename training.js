@@ -120,7 +120,7 @@ function resumeRest(){
   showRest();
 }
 function pressRest(act){
-  act(Date.now());
+  act();
   notice('');
   showRest();
 }
@@ -163,14 +163,18 @@ Days.onChange=showDay;
 Days.open();
 resumeRest();
 
-$('dayMinus').onclick=()=>Days.step(-1);
-$('dayPlus').onclick=()=>Days.step(1);
-$('previousExercise').onclick=()=>Days.selectBeside(-1);
-$('nextExercise').onclick=()=>Days.selectBeside(1);
-$('restMinus').onclick=()=>adjustRest(-15000);
-$('restPlus').onclick=()=>adjustRest(15000);
-restToggle.onclick=()=>pressRest(wall=>Rest.toggle(wall));
-$('restReset').onclick=()=>pressRest(wall=>Rest.reset(wall));
+const keys={
+  dayMinus:()=>Days.step(-1),
+  dayPlus:()=>Days.step(1),
+  previousExercise:()=>Days.selectBeside(-1),
+  nextExercise:()=>Days.selectBeside(1),
+  restMinus:()=>adjustRest(-15000),
+  restPlus:()=>adjustRest(15000),
+  restToggle:wall=>pressRest(()=>Rest.toggle(wall)),
+  restReset:wall=>pressRest(()=>Rest.reset(wall))
+};
+// The rest counts from the moment the finger landed, by the clock on the wall.
+Controls.onPress(Object.keys(keys).map($),(id,at)=>keys[id](Date.now()-Math.round(performance.now()-at)));
 document.addEventListener('visibilitychange',sync);
 window.addEventListener('pageshow',sync);
 $('receipt').addEventListener('close',()=>{if(!$('receipt').open)sync()});

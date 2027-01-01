@@ -74,7 +74,8 @@ On the screen:
 - `lcd.js`, `LCD`: how digits, words and marks are drawn
 - `fade.js`, `Fade`: how a segment darkens and clears, recorded from the reference LCD
 - `screen.js`: fits the instrument to the screen, and shows it once its pictures are ready
-- `controls.js`, `Controls`: when a key is down and when a press counts
+- `controls.js`, `Controls`: when a key is down and when a press counts. A key acts the moment it is touched, never on the
+  click (the owner presses them exhausted: holding on, sliding off, a palm on the screen). Don't go back to `onclick` for a key
 - `press.js`: how a key moves
 - `swipe.js`, `Swipe`: moving between the two cards. A finger on the LCD uses the phone's own scrolling, the tabs slide. Starts before they do
 - `stopwatch.js`, `Stopwatch`: the stopwatch screen and its four keys

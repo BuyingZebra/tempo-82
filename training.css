@@ -11,7 +11,9 @@ main{overscroll-behavior-x:none}
    joins them as it ends, and the content pops. */
 .instrument{will-change:transform}
 .glass button{touch-action:pan-x pinch-zoom}
-.instrument>header,.keys,.keycap{touch-action:pinch-zoom}
+.instrument>header{touch-action:pinch-zoom}
+/* On the keys a finger only presses. Otherwise two fingers there can become a zoom, and the press is lost. */
+.keys,.keycap{touch-action:none}
 /* The dots have a row of their own above the footer. Their room for a finger reaches up, not over the link below. */
 #pages{display:flex;justify-content:space-between;width:40px;height:8px;margin:8px auto 0}
 #pages button{width:8px;height:8px;border-radius:50%;background:#b5aea1}
@@ -32,7 +34,9 @@ main{overscroll-behavior-x:none}
 /* The rubber keys in the screen. They are small, as on a watch, but a finger may land well around them. */
 .pair{position:absolute}
 .pair .keycap{border-radius:.2rem}
-.pair .keycap:after{content:"";position:absolute;inset:-.33rem -.12rem}
+/* Where a finger counts is larger than what is seen: up to halfway to the next key, and around the small ones all the room there is. */
+.keycap:after{content:"";position:absolute;inset:-.09rem}
+.pair .keycap:after{inset:-.37rem -.65rem -.5rem}
 #dayMinus{--picture:url(case/key-dayMinus.webp)}
 #dayPlus{--picture:url(case/key-dayPlus.webp)}
 #restMinus{--picture:url(case/key-restMinus.webp)}

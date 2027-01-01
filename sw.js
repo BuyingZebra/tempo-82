@@ -19,10 +19,10 @@ Offline.start("tempo-82",{
  "case/screen-training.webp": "da496688",
  "case/shadow.webp": "31d9df3e",
  "case/window.webp": "1d9d4b24",
- "controls.js": "928d80ba",
+ "controls.js": "304c1238",
  "days.js": "da8fdae4",
  "fade.js": "f86f563e",
- "index.html": "2340838f",
+ "index.html": "7583ddf1",
  "kit/debug.js": "41d22b59",
  "kit/footer.js": "b46b5a23",
  "kit/kit.css": "c329fc13",
@@ -44,7 +44,7 @@ Offline.start("tempo-82",{
  "saira-legends.woff": "1e1b42f8",
  "screen.js": "331d2175",
  "shared.js": "d2116144",
- "stopwatch.js": "6bd0f29a",
+ "stopwatch.js": "3e32fa7c",
  "store.js": "5e45b4c7",
  "style.css": "8e239969",
  "swipe.js": "6e0baa14",
@@ -54,6 +54,6 @@ Offline.start("tempo-82",{
  "tempo-print.woff": "b1f613cf",
  "thermal.woff": "d5a27447",
  "timer.js": "18cd3cfa",
- "training.css": "d5de663f",
- "training.js": "981f99e1"
+ "training.css": "fba9a5f7",
+ "training.js": "8ccc5cbc"
 },"tempo82:");

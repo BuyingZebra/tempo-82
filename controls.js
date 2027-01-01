@@ -1,21 +1,28 @@
 'use strict';
-// The keys' own behaviour: how they move under a finger, and when a press counts.
+// The keys' own behaviour: how they move under a finger, and when a press counts. Both are at once.
 // What a key does belongs to the part it controls.
 const Controls={
-  // Calls action(id, time) for each tap, with the time the finger went down.
-  onTap(buttons,action){
+  // Calls action(id, time) the moment a finger lands on a key, with that time. Not when it lets go: a tired hand holds on,
+  // slides off or rests its palm on the screen, and then the browser makes no click of it, or a late one.
+  onPress(buttons,action){
     for(const button of buttons){
-      // Capture the original press time. Commit once the gesture is known to be a tap.
-      let pressedAt;
+      const fingers=new Set();
+      let pressed=-Infinity, released=-Infinity;
       button.addEventListener('pointerdown',e=>{
-        if(!e.isPrimary||e.button!==0)return;
-        const now=performance.now();
-        pressedAt=e.timeStamp>0&&Math.abs(now-e.timeStamp)<1000?Math.min(now,e.timeStamp):now;
+        if(e.button!==0)return;
+        const now=performance.now(),at=e.timeStamp>0&&Math.abs(now-e.timeStamp)<1000?Math.min(now,e.timeStamp):now;
+        fingers.add(e.pointerId);
+        // A shaking finger that hits twice means it once.
+        if(at-pressed<controls_bounce||at-released<controls_rebound)return;
+        pressed=at;
+        action(button.id,at);
       });
+      for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{
+        if(fingers.delete(e.pointerId))released=performance.now();
+      },true);
+      // Clicks without a finger: the keyboard, or a screen reader. The click after a press has been dealt with.
       button.addEventListener('click',e=>{
-        const timestamp=e.detail&&pressedAt!=null?pressedAt:performance.now();
-        action(button.id,timestamp);
-        pressedAt=null;
+        if(!e.detail||!fingers.size&&performance.now()-released>700)action(button.id,performance.now());
       });
     }
   },
@@ -47,9 +54,11 @@ const Controls={
   }
 };
 // Touch browsers can defer :active during horizontal scroll recognition.
-// Move the cap immediately, leaving action dispatch to the tap handlers above.
+// Move the cap immediately.
 // How long a press is shown at least, in ms: the way down (press.js) and a moment there.
 const controls_shown=95;
+// A second hit on a key counts only this long after the last one, and after letting go, in ms.
+const controls_bounce=200, controls_rebound=50;
 const controls_held=new Map(), controls_timers=new WeakMap();
 function controls_lift(key,delay=0){
   clearTimeout(controls_timers.get(key));
@@ -60,13 +69,15 @@ function controls_release(event){
   const hit=controls_held.get(event.pointerId);
   if(!hit)return;
   controls_held.delete(event.pointerId);
+  // Another finger may still be on it.
+  for(const other of controls_held.values())if(other.key===hit.key)return;
   // A tap can be shorter than the key's way down. Let it arrive.
   controls_lift(hit.key,event.type==='pointerup'?controls_shown-(performance.now()-hit.at):0);
 }
 $('deck').addEventListener('pointerdown',event=>{
   const key=event.target.closest('.keycap');
-  if(!event.isPrimary||event.button!==0||!key)return;
-  // A new primary contact supersedes a lost release from the same pointer.
+  if(event.button!==0||!key)return;
+  // A new contact supersedes a lost release from the same pointer.
   controls_release(event);
   clearTimeout(controls_timers.get(key));
   controls_held.set(event.pointerId,{key,at:performance.now()});
