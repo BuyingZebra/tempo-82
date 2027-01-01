@@ -59,8 +59,8 @@ return {
     const cs=Timer.hundredths(now);
     const counting=Timer.running?1:0;
     face.total.write(cs,counting);
-    // Blinks in step with the seconds while the timer runs, and stays on when it does not.
-    face.run.write(!Timer.running||cs%100<50);
+    // On in the first half of every second of the time shown. Paused, it stands still with the digits, on or off.
+    face.run.write(cs%100<50);
     // Positions 0–59 include the current second. Every minute starts on mark 0.
     const seconds=Math.floor(cs/100);
     face.scale.write(seconds%60);

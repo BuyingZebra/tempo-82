@@ -312,6 +312,17 @@ def tired(ctx):
         if min(w, h) < 44: bad.append((key, 'small', w, h))
     return not bad and not g.faults, f'wrong: {bad[:6]} {g.faults}'
 
+def blink(ctx):
+    """RUN follows the time shown: paused it stays as it was, on or off, and goes on from there."""
+    import io; import numpy as np; from PIL import Image
+    g = opened(ctx); bad = []; x, y, w, h = g.evaluate("(()=>{const r=$('run').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
+    lit = lambda: float(np.asarray(Image.open(io.BytesIO(g.screenshot(clip={'x': x, 'y': y, 'width': w, 'height': h}))).convert('L')).mean()) < 150
+    for ms, want in ((0, True), (3200, True), (3700, False), (8499, True), (8510, False)):
+        g.evaluate("ms=>{Timer.reset(0);const n=performance.now();Timer.start(n-ms);Timer.stop(n);Stopwatch.refresh()}", ms)
+        g.wait_for_timeout(350); a = lit(); g.wait_for_timeout(600); b = lit()
+        if (a, b) != (want, want): bad.append((ms, want, a, b))
+    return not bad and not g.faults, f'wrong: {bad} {g.faults}'
+
 def steps(ctx):
     """A key goes through its pictures one whole step at a time, down and up, never in between, and can turn around halfway."""
     g = opened(ctx); bad = []
@@ -368,6 +379,7 @@ with sync_playwright() as p:
     check('every part lies in its parent and takes along what is on it', parts)
     check('a key that goes down lies in the shadow of the case', press)
     check('a key acts once, the moment it is touched, also by tired hands', tired)
+    check('RUN stands still with the digits when paused', blink)
     check('a key moves by whole pictures, down and up', steps)
     check('the background has no line anywhere', ground)
     check('S1 closing the app resets the timers and keeps the receipt', relaunch)
