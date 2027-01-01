@@ -5,7 +5,7 @@
 @font-face{font-family:Saira;src:url('saira-keys.woff') format('woff');font-weight:740;font-display:swap}
 @font-face{font-family:SairaLegends;src:url("saira-legends.woff") format("woff");font-weight:700;font-display:swap}
 .instrument{--legends:SairaLegends,"Helvetica Neue",Arial,sans-serif}
-:root{--below:60px;--ground-color:#7d7a75;--ground:radial-gradient(130% 94% at 100% 100%,#3f3c39,#3f3c3900),linear-gradient(#7d7a75 3%,#5a5753);--ink:#2a2927;--muted:#dfd9cf;--red:#cf4424;--lcd:#1f3140;--off:0;--projection:drop-shadow(.0281rem .0669rem .0142rem rgb(0 64 101/.144)) drop-shadow(0 0 .0725rem rgb(0 64 101/.032));
+:root{--below:60px;--ground-color:#7d7a75;--ground:radial-gradient(130% 94% at 100% 100%,#3f3c39,#3f3c3900),linear-gradient(#7d7a75 3%,#5a5753);--ink:#2a2927;--muted:#dfd9cf;--red:#cf4424;--lcd:#1f3140;--off:0;--projection:drop-shadow(.0513rem .0513rem .0142rem rgb(0 64 101/.144)) drop-shadow(0 0 .0725rem rgb(0 64 101/.032));
  /* The crystal darkening and clearing, as in fade.js. */
  --darken:linear(0,0,0,.001,.002,.005,.013,.037,.134,.438,.705,.862,.937,.971,.985,.992,.996,.998,.999,.999,1);--clear:linear(0,.096,.179,.346,.589,.78,.892,.949,.977,.991,.998,1,1);--mono:PageMono,ui-monospace,monospace;color-scheme:light}
 *{box-sizing:border-box}

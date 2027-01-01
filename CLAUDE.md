@@ -147,6 +147,16 @@ pages have the same measures: the layout stands there once, and `style.css` has 
 - Never set `apple-mobile-web-app-status-bar-style` to `black-translucent`. Apple calls it deprecated (WebKit bug 317153). With it an
   iPhone leaves a strip at the bottom that no page can reach (62 px of 874, bugs 301994 and 313800) and blurs the top of the
   page. 1.0.8 to 1.1.0 had it. The iPhone reads it when the icon is added, so an icon from those versions keeps both faults.
+- One light for everything, from the upper left at 45 degrees (the owner's choice, 2027-01-01). Its direction stands in these places, which
+  must agree. The original light of 1.1.1, at about 67 degrees, is pinned here; commit `d264746` has all of it, renders included.
+
+  | Where | Original (1.1.1) | 45 degrees |
+  |---|---|---|
+  | `LAMP` in `case/bake/scene.py` | -.289, .687, .667 | -.527, .527, .667 |
+  | LCD shadow: `shadows` in `lcd.js`, `--projection` in `style.css` (1/100) | 2.81, 6.69 (measured from the reference LCD) | 5.13, 5.13 |
+  | Shadow of the case, large and small, in `case/bake/pack.py` | .14, .34 and .04, .12 | .26, .26 and .09, .09 |
+  | Lower edge of the case, in `case/bake/pack.py` | 0, .05 | .035, .035 |
+  | Receipt: `box-shadow` in `receipt.css` | 0, 18px and 0, 2px | 13px, 13px and 1.4px, 1.4px |
 - The shadow of the case is a picture (`shadow.webp`, made by `pack.py`). As a `box-shadow` the iPhone drew a dark square at a corner.
 - The words on the case and keys are in the pictures. A change of wording means making them
   again. The logo and runner in `index.html` are for the receipts and for `print.html`.

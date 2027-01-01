@@ -2,9 +2,9 @@
 // The LCD: how digits, words and marks are drawn on the glass, as a copy of the reference LCD.
 // `Fade` says how they switch. It is told what to show and knows nothing about time, laps or exercises.
 const LCD=(()=>{
-// The shadow on the reflector, in glass units, measured from the reference LCD: the lamp's,
-// then the room's. style.css has the same two in --projection.
-const shadows=[{x:2.81,y:6.69,blur:1.42,color:'rgb(0 64 101/.144)'},{x:0,y:0,blur:7.25,color:'rgb(0 64 101/.032)'}];
+// The shadow on the reflector, in glass units: the lamp's, as long and as soft as on the reference LCD but at 45 degrees like all light
+// here (CLAUDE.md), then the room's. style.css has the same two in --projection.
+const shadows=[{x:5.13,y:5.13,blur:1.42,color:'rgb(0 64 101/.144)'},{x:0,y:0,blur:7.25,color:'rgb(0 64 101/.032)'}];
 // How far a shadow can be seen from its shape.
 const reach={left:10,up:10,right:14,down:16}, margins=22;
 // Each cell keeps all seven electrodes in place, including the inactive ones.

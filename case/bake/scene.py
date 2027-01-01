@@ -13,7 +13,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import places
 from PIL import Image,ImageDraw,ImageFont
 OUT,which,W,SPP=sys.argv[1].rstrip('/')+'/',sys.argv[2],int(sys.argv[3]),int(sys.argv[4]);KEYS={};SSS,SC=.7,.25
-LAMP=(-.289,.687,.667);GL=(1.2,1.9,.05,.34);FONT=os.path.dirname(os.path.abspath(__file__))+'/../../saira-keys.woff'
+LAMP=(-.527,.527,.667);GL=(1.2,1.9,.05,.34);FONT=os.path.dirname(os.path.abspath(__file__))+'/../../saira-keys.woff'
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
 lin=lambda c:tuple((v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4) for v in (x/255 for x in c))+(1,)
 def ring(cx,cy,w,h,r,z,n=24):

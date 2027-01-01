@@ -28,7 +28,7 @@ def blurred(a,s):
     k=np.exp(-.5*(np.arange(-int(3*s)-1,int(3*s)+2)/s)**2);k/=k.sum();line=lambda v:np.convolve(v,k,'same')
     return np.apply_along_axis(line,0,np.apply_along_axis(line,1,a))
 rgb,A=np.zeros((*gx.shape,3)),np.zeros(gx.shape)
-for dx,dy,blur,less,colour,strength in((.14,.34,.5,.06,(0,0,0),.467),(.04,.12,.1,0,(0,0,0),.4),(0,.05,.02,0,(143,137,127),1)):
+for dx,dy,blur,less,colour,strength in((.26,.26,.5,.06,(0,0,0),.467),(.09,.09,.1,0,(0,0,0),.4),(.035,.035,.02,0,(143,137,127),1)):
     a=blurred(shape(dx,dy,less),blur/2/PX)*strength
     rgb=rgb*(1-a[...,None])+a[...,None]*colour;A=A*(1-a)+a
 save(rgba(rgb/np.maximum(A,1e-4)[...,None],A*(1-shape(0,0,0))),'shadow',quality=90,alpha_quality=100)
