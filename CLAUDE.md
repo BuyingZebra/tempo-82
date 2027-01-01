@@ -90,7 +90,7 @@ On the screen:
 
 Shared with the owner's other apps, the same folder in each:
 
-- `kit/`: the offline copy, updating, and the footer with the version and the debug button.
+- `kit/`: the offline copy, updating, the footer with the version and the debug button, and the log of touches.
   Change it in `staccato-65` as well, or not at all. Its `README.md` says how it works.
 - `before` in `kit.json` hands over from the offline copy of version 99 and earlier. Keep it.
 

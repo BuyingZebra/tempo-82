@@ -7,6 +7,11 @@ const Controls={
   // kinds says which keys differ, as {id: kind}. `step` goes one further with every press and may be tapped fast.
   // `release` cannot be undone, so it acts when the finger lets go, and only if that is still on the key.
   onPress(buttons,action,kinds={}){
+    const act=(id,at)=>{
+      const began=performance.now();
+      action(id,at);
+      Touches.note(`-> ${id} counted${controls_took(began)}`);
+    };
     for(const button of buttons){
       const fingers=new Set(), kind=kinds[button.id], [bounce,rebound]=controls_again[kind==='step'?'step':'other'];
       let pressed=-Infinity, released=-Infinity;
@@ -15,18 +20,21 @@ const Controls={
         const now=performance.now(),at=e.timeStamp>0&&Math.abs(now-e.timeStamp)<1000?Math.min(now,e.timeStamp):now;
         fingers.add(e.pointerId);
         // A shaking finger that hits twice means it once.
-        if(at-pressed<bounce||at-released<rebound)return;
+        if(at-pressed<bounce||at-released<rebound){
+          Touches.note(`-- ${button.id} left out: ${Math.round(at-pressed)} ms after the last press, ${Math.round(at-released)} ms after letting go`);
+          return;
+        }
         pressed=at;
-        if(kind!=='release')action(button.id,at);
+        if(kind!=='release')act(button.id,at);
       });
       for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{
         if(!fingers.delete(e.pointerId))return;
         released=performance.now();
-        if(kind==='release'&&type==='pointerup'&&button.contains(document.elementFromPoint(e.clientX,e.clientY)))action(button.id,released);
+        if(kind==='release'&&type==='pointerup'&&button.contains(document.elementFromPoint(e.clientX,e.clientY)))act(button.id,released);
       },true);
       // Clicks without a finger: the keyboard, or a screen reader. The click after a press has been dealt with.
       button.addEventListener('click',e=>{
-        if(!e.detail||!fingers.size&&performance.now()-released>700)action(button.id,performance.now());
+        if(!e.detail||!fingers.size&&performance.now()-released>700)act(button.id,performance.now());
       });
     }
   },
@@ -63,6 +71,7 @@ const Controls={
 const controls_shown=95;
 // A second hit on a key counts only this long after the last one, and after letting go, in ms.
 const controls_again={step:[90,20],other:[200,50]};
+const controls_took=began=>{const ms=Math.round(performance.now()-began);return ms>20?`, and took ${ms} ms`:''};
 const controls_held=new Map(), controls_timers=new WeakMap();
 function controls_lift(key,delay=0){
   clearTimeout(controls_timers.get(key));

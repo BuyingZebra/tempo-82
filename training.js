@@ -197,6 +197,10 @@ Controls.onPress(Object.keys(keys).map($),(id,at)=>keys[id](Date.now()-Math.roun
 for(const type of ['pointerup','touchend','click','keyup'])window.addEventListener(type,()=>{Rest.running()&&alarmOn()?Chime.ready():Chime.rest()});
 document.addEventListener('visibilitychange',sync);
 window.addEventListener('pageshow',sync);
+// For the log of touches: what could be in the way of a press.
+Touches.state(()=>[`page ${Swipe.page()+1} at ${Math.round($('deck').scrollLeft)}`,`card at ${Math.round($(Swipe.page()?'trainer':'face').getBoundingClientRect().left)}`,
+  Rest.running()?'rest on':Rest.over?'rest over':'rest off',`sound ${Chime.sound?.state||'none'}`,Awake.lock&&!Awake.lock.released?'screen kept on':'',
+  Timer.running?'stopwatch on':'',$('receipt').open?'receipt open':''].filter(Boolean).join(', '));
 $('receipt').addEventListener('close',()=>{if(!$('receipt').open)sync()});
 
 // Back after hours away: today's receipt, and no timer.

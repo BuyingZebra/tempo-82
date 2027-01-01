@@ -3,7 +3,11 @@
 What every app has in common. The same folder goes into each app, unchanged: what differs is in the app's own `kit.json`.
 
 - `footer.js`: the footer, with "Version: 0.1.4" and the debug button.
-- `debug.js`, `Debug`: a coloured box with a name around every part of the screen.
+- `debug.js`, `Debug`: a coloured box with a name around every part of the screen, and a dotted one where a press on a button counts.
+  Only while nothing moves.
+- `touches.js`, `Touches`: a log of the last touches, to find out why a press did not count. It stays on the phone. The debug view
+  has a button to copy it. An app may leave it out. `Touches.note('NEXT counted')` adds to it, `Touches.state(()=>'page 1')` what the
+  app is like.
 - `offline.js`, `Offline`: the app works without a connection.
 - `update.js`, `Update`: the app takes a new release by itself.
 - `kit.css`: the ground behind everything, and how the footer and the debug view look.
@@ -19,7 +23,7 @@ off, neither by a part of the page (`overflow`), nor by the edge of the page bel
 
 1. Copy this folder in.
 2. Add `kit.json`: `name` (never the same for two apps), `version` (a plain number), and `files`, everything the app needs offline.
-3. In the page: `kit/kit.css`, and with `defer` `kit/debug.js`, `kit/update.js` and `kit/footer.js`. At the bottom
+3. In the page: `kit/kit.css`, and with `defer` `kit/touches.js` (the first of all), `kit/debug.js`, `kit/update.js` and `kit/footer.js`. At the bottom
    `<footer id="footer"><span id="version"></span></footer>`.
 4. Give each container a name: `data-debug-label="Board"`. The outermost one also gets `data-debug-outer`.
 5. Say when the app must not be interrupted: `Update.waitWhile(()=>timer.running)`.

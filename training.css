@@ -34,10 +34,11 @@ main{overscroll-behavior-x:none}
 /* The rubber keys in the screen. They are small, as on a watch, but a finger may land well around them. */
 .pair{position:absolute}
 .pair .keycap,.pill{border-radius:.4rem}
-/* Where a finger counts is larger than what is seen: up to halfway to the next key, and around the small ones all the room there is. */
-.keycap:after{content:"";position:absolute;inset:-.19rem -.06rem -.25rem}
-.pill:after{inset:-.19rem -.33rem}
-.pair .keycap:after{inset:-.36rem -.55rem -.5rem}
+/* Where a finger counts is larger than what is seen: the room around it, up to where the next key begins. */
+.keycap:after{content:"";position:absolute;inset:0 -.06rem -.25rem}
+/* The low pills get all the room down to the big keys: a tired finger lands low. */
+.pill:after{inset:-.33rem -.33rem -.374rem}
+.pair .keycap:after{inset:-.36rem -.55rem -.33rem}
 #dayMinus{--picture:url(case/key-dayMinus.webp)}
 #dayPlus{--picture:url(case/key-dayPlus.webp)}
 #restMinus{--picture:url(case/key-restMinus.webp)}

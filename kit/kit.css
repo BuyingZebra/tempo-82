@@ -11,6 +11,8 @@ html{min-height:100%;background-color:var(--ground-color);background-image:var(-
 #debug:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
 #kitOverlay{position:fixed;inset:0;z-index:2147483647;pointer-events:none;overflow:hidden}
 .kitBox{position:absolute;box-sizing:border-box;border:1.5px solid var(--color)}
+.kitTouch{position:absolute;box-sizing:border-box;border:2px dotted #fff;box-shadow:0 0 0 1px #000a,inset 0 0 0 1px #000a}
+#kitCopy{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 42px);padding:9px 11px;border:1px solid #fff;border-radius:6px;background:#0f172af0;color:#fff;font:700 12px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:0;text-indent:0;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 .kitLabel{position:absolute;top:0;left:0;transform:translateY(-100%);padding:.2em .45em;border:1px solid var(--color);border-radius:3px 3px 0 0;background:#0f172ae0;color:var(--color);font:700 10px/1.15 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.02em;white-space:nowrap}
 .kitLabel.inside{transform:none;border-radius:0 0 3px}
 .kitLabel.outer{left:auto;right:0;transform:none;border-radius:0 0 0 3px}

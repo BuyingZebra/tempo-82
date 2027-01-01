@@ -144,7 +144,7 @@ def version49(ctx):
     old = {'tempo82.log.2026-12-21': log, 'tempo82.log.2026-12-14': log, 'tempo82.log.2026-12-26': log, 'tempo82.plans.v1': plan,
            'tempo82.training.v1': {'MONDAY': {'done': []}}, 'tempo82.migrated.v1': {'MONDAY': True}, 'tempo82.backup.v40.MONDAY': [], 'tempo82.visualAlarm.v1': {'enabled': False}, 'other.app': {}}
     g = at(ctx, WED); g.evaluate("o=>{localStorage.clear();for(const k in o)localStorage[k]=JSON.stringify(o[k])}", old); g.close()
-    g = at(ctx, WED); left = g.evaluate("Object.fromEntries(Object.entries(localStorage).map(([k,v])=>[k,JSON.parse(v)]))")
+    g = at(ctx, WED); left = {k: v for k, v in g.evaluate("Object.fromEntries(Object.entries(localStorage).map(([k,v])=>[k,JSON.parse(v)]))").items() if not k.startswith("kit.")}
     g.evaluate("$('dayMinus').click();$('dayMinus').click()"); d, name = day(g), g.get_attribute('#workoutName', 'aria-label')
     g.evaluate("$('restPlus').click()"); m = shown(g)[0]
     sets = g.evaluate("JSON.parse(localStorage['tempo82.log.2026-12-21']).exercises[0].actual"); g.close()
@@ -240,6 +240,30 @@ def footer(ctx):
         if not ok or not {'App', 'Stopwatch', 'LCD', 'Keys', 'Tabs', 'Footer'} <= set(names) or g.evaluate("!!document.getElementById('kitOverlay')") or g.faults: bad.append((w, h, ok, g.faults))
         g.close()
     return not bad, f'wrong at: {bad}, names {names}'
+
+def areas(ctx):
+    """Every key counts all over what is seen of it, the low ones on at least 55 px, and the room below them is theirs up to the big keys. They stay so when the app is used."""
+    g = opened(ctx); bad = []; g.wait_for_function("$('stage').style.visibility===''")   # hidden until its pictures are there (screen.js)
+    look = """([low,big])=>{const own=(x,y)=>document.elementFromPoint(x,y)?.closest('button')?.id,box=id=>$(id).getBoundingClientRect(),wrong=[];
+      for(const k of document.querySelectorAll(`#${Swipe.page()?'trainer':'face'} .keycap`)){const r=k.getBoundingClientRect();
+        for(const u of [.03,.5,.97])for(const v of [.03,.5,.97])if(own(r.left+r.width*u,r.top+r.height*v)!==k.id)wrong.push([k.id,u,v])}
+      low.forEach((id,i)=>{const r=box(id),x=r.left+r.width/2,end=box(big[i]).top;let n=0;for(let y=r.top-30;y<end-1.5;y++)if(own(x,y)===id)n++;if(n<55||own(x,end-2)!==id)wrong.push([id,n])});return wrong}"""
+    bad += g.evaluate(look, [['reset', 'recall'], ['split', 'start']]); g.evaluate("$('goTraining').click()"); g.wait_for_timeout(1000)
+    for step in ('1', "$('restToggle').click()", "$('restToggle').classList.add('held')", "$('workoutName').click();slip.close()", "$('goChrono').click();$('goTraining').click()"):
+        g.evaluate(step); g.wait_for_timeout(900); bad += g.evaluate(look, [['previousExercise', 'nextExercise'], ['restReset', 'restToggle']])
+    return not bad and not g.faults, f'wrong: {bad} {g.faults}'
+
+def debug(ctx):
+    """The debug view shows while nothing moves, is gone during a slide and back after it. Its button copies the log, which has the press on NEXT and that it counted, and nothing of the workout."""
+    ctx.grant_permissions(['clipboard-read', 'clipboard-write']); g = opened(ctx); boxes = "document.querySelectorAll('.kitBox').length"
+    g.evaluate("$('goTraining').click();if(Days.day===0)Days.step(1)"); g.wait_for_timeout(1000); g.click('#nextExercise'); g.click('#debug'); g.wait_for_timeout(400)
+    still = g.evaluate(boxes); dots = g.evaluate("document.querySelectorAll('.kitTouch').length"); g.evaluate("$('goChrono').click()"); g.wait_for_timeout(140)
+    during = []
+    for _ in range(5): during.append(g.evaluate(boxes)); g.wait_for_timeout(80)
+    g.wait_for_timeout(900); after = g.evaluate(boxes); g.click('#kitCopy'); g.wait_for_timeout(200); log = g.evaluate('navigator.clipboard.readText()'); title = g.evaluate('Days.exercise().title')
+    g.click('#debug'); g.reload(); g.wait_for_timeout(400); kept = '-> nextExercise counted' in g.evaluate('Touches.text()')
+    ok = still > 9 and dots > 8 and not any(during) and after > 9 and 'on nextExercise, seen nextExercise' in log and '-> nextExercise counted' in log and title not in log and kept
+    return ok and not g.faults, f'boxes still {still}, during the slide {during}, after {after}, touch areas {dots}, kept after a reload {kept} {g.faults}'
 
 def parts(ctx):
     """Every part lies inside the one it belongs to. Moved, it takes along all that is on it, and leaves only its opening in the case."""
@@ -389,6 +413,8 @@ with sync_playwright() as p:
     check('a new release loads by itself, but never while the app is in use', release)
     check('a phone with version 99 moves to the kit with its data', before_kit)
     check('the footer is in place, and its button shows the layout', footer)
+    check('a press counts on and around what is seen of a key, always', areas)
+    check('the debug view shows only while nothing moves, and copies the log of touches', debug)
     check('every part lies in its parent and takes along what is on it', parts)
     check('a key that goes down lies in the shadow of the case', press)
     check('a key acts once, the moment it is touched, also by tired hands', tired)

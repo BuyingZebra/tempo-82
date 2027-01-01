@@ -12,16 +12,17 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./tempo-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./tempo-192.png">
 <title>TEMPO 82 · Quartz Chronograph</title>
-<link rel="stylesheet" href="kit/kit.css?v=c329fc13">
+<link rel="stylesheet" href="kit/kit.css?v=d0892195">
 <link rel="stylesheet" href="places.css?v=9620f078">
 <link rel="stylesheet" href="style.css?v=4dc2fda6">
-<link rel="stylesheet" href="training.css?v=518d50e4">
+<link rel="stylesheet" href="training.css?v=98d5238f">
 <link rel="stylesheet" href="receipt.css?v=3d9a69cb">
 <!-- With ./, kit/stamp.py leaves these addresses as they are in style.css. Otherwise the fonts load twice. -->
 <link rel="preload" as="font" type="font/woff" crossorigin href="./page-mono.woff">
 <link rel="preload" as="font" type="font/woff" crossorigin href="./saira-legends.woff">
 <!-- What all apps share: the layout view, updating and the footer. -->
-<script defer blocking="render" src="kit/debug.js?v=41d22b59"></script>
+<script defer blocking="render" src="kit/touches.js?v=84700633"></script>
+<script defer blocking="render" src="kit/debug.js?v=46f6061b"></script>
 <script defer blocking="render" src="kit/update.js?v=dccfcba8"></script>
 <script defer blocking="render" src="kit/footer.js?v=b46b5a23"></script>
 <!-- One file for each part. In order: what is known, how it is drawn, the screens. -->
@@ -35,15 +36,15 @@
 <script defer blocking="render" src="fade.js?v=f86f563e"></script>
 <script defer blocking="render" src="lcd.js?v=72755dff"></script>
 <script defer blocking="render" src="screen.js?v=331d2175"></script>
-<script defer blocking="render" src="controls.js?v=702dce3e"></script>
+<script defer blocking="render" src="controls.js?v=68ba9b4b"></script>
 <script defer blocking="render" src="press.js?v=a7046a4c"></script>
 <script defer blocking="render" src="swipe.js?v=6e0baa14"></script>
 <script defer blocking="render" src="stopwatch.js?v=9005cb31"></script>
 <script defer blocking="render" src="app.js?v=1df0828b"></script>
 <script defer blocking="render" src="receipt.js?v=1168adaf"></script>
-<script defer blocking="render" src="chime.js?v=50bdb821"></script>
+<script defer blocking="render" src="chime.js?v=69241891"></script>
 <script defer blocking="render" src="awake.js?v=49618542"></script>
-<script defer blocking="render" src="training.js?v=9bd3b0d4"></script>
+<script defer blocking="render" src="training.js?v=ec263b98"></script>
 <script defer blocking="render" src="receipt-workout.js?v=5a6c5b1c"></script>
 </head>
 <body>
@@ -133,7 +134,7 @@
  <button id="goChrono" aria-label="Stopwatch" title="Stopwatch (←)" aria-current="page"></button>
  <button id="goTraining" aria-label="Training" title="Training (→)"></button>
 </nav>
-<footer id="footer" data-debug-label="Footer"><span id="version">Version: 1.1.7</span><a id="lcdLink" href="reference/">LCD</a></footer>
+<footer id="footer" data-debug-label="Footer"><span id="version">Version: 1.1.8</span><a id="lcdLink" href="reference/">LCD</a></footer>
 </main>
 <dialog id="receipt" aria-labelledby="slipTitle">
  <div id="paper" tabindex="-1" autofocus></div>

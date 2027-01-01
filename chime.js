@@ -17,7 +17,11 @@ const Chime={
     // Over music, without stopping it.
     try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch{}
     if(!this.sound||this.sound.state==='closed')this.sound=new Sound();
-    if(this.sound.state!=='running')this.sound.resume().catch(()=>{});
+    if(this.sound.state!=='running'){
+      const was=this.sound.state,began=performance.now();
+      this.sound.resume().catch(()=>{});
+      Touches.note(`~ sound woken, was ${was}${controls_took(began)}`);
+    }
   },
   // Not under the pings: what is left of them would sound the next time.
   rest(){
