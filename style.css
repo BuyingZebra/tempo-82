@@ -21,7 +21,7 @@ main{position:fixed;inset:0;overflow:hidden;overflow:clip;padding:env(safe-area-
    The card is the case, edge to edge. 1rem is 100 units of the card (screen.js). Everything has its real
    size on the screen. A larger card scaled down is cut into tiles by Safari, which leaves
    out the ones off the screen, so the other card is missing as it slides in. */
-.instrument{width:9.384rem;height:16.099rem;position:relative;flex:none;isolation:isolate;font-size:.32rem;border-radius:.6rem;
+.instrument{width:9.384rem;height:16.099rem;position:relative;flex:none;isolation:isolate;font-size:.32rem;border-radius:.47rem;
  background:#f1ede4 url(case/case.webp) 0 0/100% 100%}
 .instrument:before{content:"";position:absolute;z-index:-1;background:url(case/shadow.webp) 0 0/100% 100%;pointer-events:none}
 /* The case, the print on it, the screen and each key are pictures of their own from one 3D scene (case/bake). The case

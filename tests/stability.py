@@ -283,8 +283,10 @@ def press(ctx):
             d = abs(down - up).max(2); h = y1 - y0; mid = slice(x0 + (x1 - x0) // 4, x1 - (x1 - x0) // 4); rows = lambda p, a, b: p[a:b, mid].mean((1, 2))
             # In the top fifth some of it is in clear shade; the lowest fifth, away from its edge, is not.
             shade = (rows(down, y0 + 6, y0 + h // 5) / rows(up, y0 + 6, y0 + h // 5)).min(); low = (rows(down, y1 - h // 5, y1 - 8) / rows(up, y1 - h // 5, y1 - 8)).mean()
+            # A raised key loses light at its lower edge too. Above it, where no shadow falls, nothing on the case moves.
+            raised = key not in ('split', 'start', 'restReset', 'restToggle'); above = d[y0 - 26:y0 - 8, x0:x1].max()
             far = d.copy(); far[y0 - 32:y1 + 32, x0 - 32:x1 + 32] = 0
-            if d[y0:y1, x0:x1].max() < 20 or shade > .8 or low < .95 or far.max() > 4 or abs(again - up).max() > 2: bad.append((key, round(float(shade), 2), round(float(low), 2), int(far.max()), int(abs(again - up).max())))
+            if d[y0:y1, x0:x1].max() < 20 or shade > .8 or low < (.6 if raised else .95) or above > 14 or far.max() > 4 or abs(again - up).max() > 2: bad.append((key, round(float(shade), 2), round(float(low), 2), int(above), int(far.max()), int(abs(again - up).max())))
     return not bad and not g.faults, f'wrong: {bad} {g.faults}'
 
 def tired(ctx):
@@ -332,6 +334,19 @@ def blink(ctx):
         g.evaluate("ms=>{Timer.reset(0);const n=performance.now();Timer.start(n-ms);Timer.stop(n);Stopwatch.refresh()}", ms)
         g.wait_for_timeout(350); a = lit(); g.wait_for_timeout(600); b = lit()
         if (a, b) != (want, want): bad.append((ms, want, a, b))
+    return not bad and not g.faults, f'wrong: {bad} {g.faults}'
+
+def alarm(ctx):
+    """When a rest is over the pings sound once and the bell blinks. The screen stays on only during the rest. With the bell off, or long after, no sound."""
+    g = opened(ctx); bad = []
+    g.evaluate("""()=>{window.W=[];window.R=0;Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{W.push('on');return {released:false,release:async()=>{W.push('off')}}}}});
+      const ring=chime_ring;chime_ring=(s,at)=>{R++;return ring(s,at)};$('goTraining').click()}"""); g.wait_for_timeout(1000)
+    for name, late, bell in (('on', 0, True), ('again', 0, True), ('late', 5000, True), ('bell off', 0, False)):
+        if bell != (g.get_attribute('#alarmToggle', 'aria-pressed') == 'true'): g.click('#alarmToggle')
+        g.evaluate("W.length=R=0;Rest.prepare(700)"); g.click('#restToggle'); g.wait_for_timeout(200); g.evaluate("ms=>{Rest.deadline-=ms}", late); g.wait_for_timeout(1700)
+        got = g.evaluate("[R,W.join(' '),$('alarmToggle').classList.contains('complete'),Chime.sound?.state!=='running']"); want = [int(bell and not late), 'on off', bell, True]
+        if got != want: bad.append((name, got, want))
+        g.evaluate("Rest.prepare(15000)")
     return not bad and not g.faults, f'wrong: {bad} {g.faults}'
 
 def steps(ctx):
@@ -391,6 +406,7 @@ with sync_playwright() as p:
     check('a key that goes down lies in the shadow of the case', press)
     check('a key acts once, the moment it is touched, also by tired hands', tired)
     check('RUN stands still with the digits when paused', blink)
+    check('a rest that is over pings once, and the screen stays on until then', alarm)
     check('a key moves by whole pictures, down and up', steps)
     check('the background has no line anywhere', ground)
     check('S1 closing the app resets the timers and keeps the receipt', relaunch)

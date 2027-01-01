@@ -33,10 +33,11 @@ main{overscroll-behavior-x:none}
 .targets>div svg{display:block;fill:currentColor;height:1.13rem;filter:var(--projection)}
 /* The rubber keys in the screen. They are small, as on a watch, but a finger may land well around them. */
 .pair{position:absolute}
-.pair .keycap{border-radius:.2rem}
+.pair .keycap,.pill{border-radius:.4rem}
 /* Where a finger counts is larger than what is seen: up to halfway to the next key, and around the small ones all the room there is. */
-.keycap:after{content:"";position:absolute;inset:-.09rem}
-.pair .keycap:after{inset:-.37rem -.65rem -.5rem}
+.keycap:after{content:"";position:absolute;inset:-.19rem -.06rem -.25rem}
+.pill:after{inset:-.19rem -.33rem}
+.pair .keycap:after{inset:-.36rem -.55rem -.5rem}
 #dayMinus{--picture:url(case/key-dayMinus.webp)}
 #dayPlus{--picture:url(case/key-dayPlus.webp)}
 #restMinus{--picture:url(case/key-restMinus.webp)}

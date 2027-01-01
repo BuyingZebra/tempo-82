@@ -39,8 +39,8 @@ function words(){ // drawn as text: {text, x, y, cut}
 function build(){
   badge(38,45);
   for(let i=0;i<60;i++){
-    const major=i%5===0,k=505/319,p=new Path2D();
-    p.rect(247+i*5.34*k,47.3+(major?0:13)*k,3.4*k,(major?35:22)*k);
+    const tall=i%10===0?35:i%5===0?28.5:22,k=505/319,p=new Path2D();
+    p.rect(247+i*5.34*k,47.3+(35-tall)*k,3.4*k,tall*k);
     add(p,s=>i<=Math.floor(s.time/100)%60);
   }
   clock(31,146,728,175,s=>s.time);

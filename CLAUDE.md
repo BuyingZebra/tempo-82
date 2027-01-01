@@ -83,6 +83,8 @@ On the screen:
 - `app.js`: opening, leaving, returning, and when a new release may take
   over: only before the app has been touched, with nothing running
 - `receipt.js`, `slip`: the paper and the lap record
+- `chime.js`, `Chime`: the three pings when a rest is over, once. `loud` is how loud
+- `awake.js`, `Awake`: keeps the screen on, only while a rest runs
 - `training.js`, `Training`: the training screen
 - `receipt-workout.js`: the workout receipt, for viewing only
 
@@ -141,9 +143,12 @@ pages have the same measures: the layout stands there once, and `style.css` has 
 - `case/key-*.webp`: each key at its depths, `STEPS` in `places.py`, at rest and going down, below each other, each with its
   own shadow on the case. `press.js` shows them one by one without fading, always a whole step (left to CSS, Safari slides
   along the picture like a film). `controls.js` only says when a key is down.
-- The keys are flat and level with the case at rest (the owner's rule): only the three grip lines on the big ones stand out,
-  as up to version 88. Down, a key lies in its opening, in the shadow of the case.
+- The shape follows the owner's two concept pictures of 2027-01-01: rubber around the lower half, a dark tray with two pills, and a fine
+  moulded texture (`skin` in `scene.py`). The big keys are level with the case at rest (the owner's rule), and only their three grip
+  lines stand out. The pills and the small keys stand up a little and have round edges. Down, a key lies in its opening, in the shadow.
   The gap around a key is thin, with a rim of the key's own plastic below it. No black outlines: they look drawn.
+- A pressed key is drawn as only what changes over the picture at rest (`pack.py`), never as a copy of its surroundings: a browser may
+  put it half a pixel off, and lines on the frame would jump. The check `press` watches this.
 - The ground is charcoal (`--ground` in `style.css`, and the table in `scene.py`): one light from the upper left, darkest in the
   lower right corner, whatever the size of the screen. Along the top it is just `--ground-color`, which the iPhone puts behind its clock.
 - Never set `apple-mobile-web-app-status-bar-style` to `black-translucent`. Apple calls it deprecated (WebKit bug 317153). With it an
@@ -161,6 +166,8 @@ pages have the same measures: the layout stands there once, and `style.css` has 
   | Receipt: `box-shadow` in `receipt.css` | 0, 18px and 0, 2px | 13px, 13px and 1.4px, 1.4px |
   | Lamp of the reference LCD: `from` in `reference/data.js` | 337 | 315 |
 - The shadow of the case is a picture (`shadow.webp`, made by `pack.py`). As a `box-shadow` the iPhone drew a dark square at a corner.
+- The labels on the frame are the owner's: in gold what it can do, in grey two functions of that page. The runner and the lifter come from
+  Adobe Stock 2181338858, only the two shapes, in `index.html`. Keep the stock file itself out of this public repository.
 - The words on the case and keys are in the pictures. A change of wording means making them
   again. The logo and runner in `index.html` are for the receipts and for `print.html`.
 - `case/bake/` is not in the offline copy.

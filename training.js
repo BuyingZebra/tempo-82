@@ -61,11 +61,12 @@ function showTitle(){
 }
 reduceMotion.addEventListener('change',showTitle);
 
-// ---- Rest alarm
+// ---- Rest alarm: the bell on the glass blinks until the next key, and three pings sound once. A tap on the bell turns both off.
 const alarmToggle=$('alarmToggle'),alarmKey='tempo82.visualAlarm.v1';
 alarmToggle.setAttribute('aria-pressed',String(Store.read(alarmKey).enabled!==false));
+const alarmOn=()=>alarmToggle.getAttribute('aria-pressed')==='true';
 alarmToggle.onclick=()=>{
-  const enabled=alarmToggle.getAttribute('aria-pressed')!=='true';
+  const enabled=!alarmOn();
   alarmToggle.setAttribute('aria-pressed',String(enabled));
   Store.write(alarmKey,{enabled});
   syncAlarm();
@@ -75,7 +76,7 @@ let alarmBlink=null, atZero=false;
 function syncAlarm(){
   alarmBlink?.cancel();
   alarmBlink=null;
-  const active=atZero&&alarmToggle.getAttribute('aria-pressed')==='true';
+  const active=atZero&&alarmOn();
   alarmToggle.classList.toggle('complete',active);
   if(!active||reduceMotion.matches||!appVisible())return;
   alarmBlink=$('alarmIcon').animate([
@@ -89,8 +90,13 @@ const restToggle=$('restToggle'),restKey='tempo82.rest.v1';
 let wake, spokenSecond=-1, storedDeadline=null;
 function showRest(){
   cancelAnimationFrame(wake);
-  const wall=Date.now();
-  if(Rest.finish(wall))notice('Rest complete');
+  const wall=Date.now(),{deadline}=Rest;
+  if(Rest.finish(wall)){
+    notice('Rest complete');
+    // Back in the app long after the rest was over, it is too late for a sound.
+    if(alarmOn()&&wall-deadline<1500)Chime.play();else Chime.rest();
+  }
+  Awake.keep(Rest.running());
   storeRest();
   const ms=Rest.left(wall),cs=Math.ceil(ms/10),counting=Rest.running();
   restClock.write(cs,counting?-1:0);
@@ -176,6 +182,7 @@ const keys={
 // The rest counts from the moment the finger landed, by the clock on the wall.
 Controls.onPress(Object.keys(keys).map($),(id,at)=>keys[id](Date.now()-Math.round(performance.now()-at)),
   Object.fromEntries(['dayMinus','dayPlus','previousExercise','nextExercise','restMinus','restPlus'].map(id=>[id,'step'])));
+for(const type of ['pointerup','click'])window.addEventListener(type,()=>{Rest.running()&&alarmOn()?Chime.ready():Chime.rest()});
 document.addEventListener('visibilitychange',sync);
 window.addEventListener('pageshow',sync);
 $('receipt').addEventListener('close',()=>{if(!$('receipt').open)sync()});

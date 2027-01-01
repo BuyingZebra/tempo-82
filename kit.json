@@ -1,6 +1,6 @@
 {
  "name": "tempo-82",
- "version": 115,
+ "version": 116,
  "before": "tempo82:",
  "files": ["index.html", "*.js", "*.css", "*.woff", "*.png", "case/*.webp", "manifest.webmanifest"]
 }

@@ -9,12 +9,16 @@ CASE=(9.384,16.099)
 HEADER=(.382,.4195,8.62,1.12)
 SCREEN=(.382,1.8395,8.62,7.78)
 LCD=(.742,2.4995,7.9,5.9)
-ROW1,ROW2,LEFT,RIGHT=(10.0395,1.76),(12.0195,3.6),(.382,4.2),(4.802,4.2)
+# The dark tray with the two pills, and the rubber that holds the case from below, with its arms up both sides.
+TRAY=(.477,9.92,8.43,1.1)
+BUMPER=dict(top=11.05,side=.6,bottom=.53)
+ROW1,ROW2,LEFT,RIGHT,PILL,PILR=(10.08,.78),(11.26,4.14),(.737,3.89),(4.757,3.89),(.952,3.4),(5.032,3.4)
 key=lambda column,row:(column[0],row[0],column[1],row[1])
-KEYS=dict(reset=key(LEFT,ROW1),recall=key(RIGHT,ROW1),split=key(LEFT,ROW2),start=key(RIGHT,ROW2))
+KEYS=dict(reset=key(PILL,ROW1),recall=key(PILR,ROW1),split=key(LEFT,ROW2),start=key(RIGHT,ROW2))
 TRAINING=dict(previousExercise=KEYS['reset'],nextExercise=KEYS['recall'],restReset=KEYS['split'],restToggle=KEYS['start'])
-SMALL={n:(x,8.7995,.83,.57) for n,x in(('dayMinus',.802),('dayPlus',3.042),('restMinus',5.512),('restPlus',7.752))}
-ROUND,ROUND_SMALL,ROUND_CASE=.4,.15,.6
+SMALL={n:(x,8.765,1,.62) for n,x in(('dayMinus',.752),('dayPlus',2.922),('restMinus',5.462),('restPlus',7.632))}
+ROUND,ROUND_SCREEN,ROUND_SMALL,ROUND_CASE=.3,.4,.31,.47
+radius=lambda place:ROUND_SCREEN if place==SCREEN else min(ROUND,place[3]/2) if place[3]>2 else place[3]/2   # of an opening: the low ones are pills
 # The pictures: one pixel is .0085rem. A part's box is its opening and the little that is seen around it. The picture
 # of the part reaches further, for its shadow.
 STEPS=8   # the pictures of a key: at rest, and seven on the way down

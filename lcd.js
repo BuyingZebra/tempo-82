@@ -426,8 +426,8 @@ function timeDisplay(element,units){
 function secondScale(node){
   const glass=surface(node,'digits marks');
   glass.use({wide:319,tall:35,extra:0,shift:0,slant:0,groups:Array.from({length:60},(_,i)=>{
-    // Each group begins with one long mark followed by four short marks.
-    const major=i%5===0,at=[i*5.34,major?0:13,3.4,major?35:22];
+    // Long at every ten seconds, half as much longer at the fives in between, short at the rest. All stand on one line.
+    const tall=i%10===0?35:i%5===0?28.5:22,at=[i*5.34,35-tall,3.4,tall];
     return [{box:at,draw(ink){ink.fillRect(...at)}}];
   })});
   let previous=-1;

@@ -13,9 +13,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./tempo-192.png">
 <title>TEMPO 82 · Quartz Chronograph</title>
 <link rel="stylesheet" href="kit/kit.css?v=c329fc13">
-<link rel="stylesheet" href="places.css?v=e7bfca33">
-<link rel="stylesheet" href="style.css?v=8e239969">
-<link rel="stylesheet" href="training.css?v=fba9a5f7">
+<link rel="stylesheet" href="places.css?v=9620f078">
+<link rel="stylesheet" href="style.css?v=4dc2fda6">
+<link rel="stylesheet" href="training.css?v=518d50e4">
 <link rel="stylesheet" href="receipt.css?v=3d9a69cb">
 <!-- With ./, kit/stamp.py leaves these addresses as they are in style.css. Otherwise the fonts load twice. -->
 <link rel="preload" as="font" type="font/woff" crossorigin href="./page-mono.woff">
@@ -33,7 +33,7 @@
 <script defer blocking="render" src="plan.js?v=e4f87fe3"></script>
 <script defer blocking="render" src="days.js?v=da8fdae4"></script>
 <script defer blocking="render" src="fade.js?v=f86f563e"></script>
-<script defer blocking="render" src="lcd.js?v=d1c25497"></script>
+<script defer blocking="render" src="lcd.js?v=72755dff"></script>
 <script defer blocking="render" src="screen.js?v=331d2175"></script>
 <script defer blocking="render" src="controls.js?v=702dce3e"></script>
 <script defer blocking="render" src="press.js?v=a7046a4c"></script>
@@ -41,7 +41,9 @@
 <script defer blocking="render" src="stopwatch.js?v=9005cb31"></script>
 <script defer blocking="render" src="app.js?v=c55bb18e"></script>
 <script defer blocking="render" src="receipt.js?v=1168adaf"></script>
-<script defer blocking="render" src="training.js?v=2053977f"></script>
+<script defer blocking="render" src="chime.js?v=75850e31"></script>
+<script defer blocking="render" src="awake.js?v=6361a303"></script>
+<script defer blocking="render" src="training.js?v=f13e15c2"></script>
 <script defer blocking="render" src="receipt-workout.js?v=5a6c5b1c"></script>
 </head>
 <body>
@@ -69,8 +71,8 @@
 <div class="window" aria-hidden="true"></div>
 </div>
 <div class="keys" data-debug-label="Keys">
-<button class="keycap" id="reset" data-debug-label="Reset" aria-label="Reset" title="Reset to zero"><i></i></button>
-<button class="keycap" id="recall" data-debug-label="Recall" aria-label="Recall" title="Review saved intervals, newest first"><i></i></button>
+<button class="keycap pill" id="reset" data-debug-label="Reset" aria-label="Reset" title="Reset to zero"><i></i></button>
+<button class="keycap pill" id="recall" data-debug-label="Recall" aria-label="Recall" title="Review saved intervals, newest first"><i></i></button>
 <button class="keycap" id="split" data-debug-label="Lap" aria-label="Lap"><i></i></button>
 <button class="keycap" id="start" data-debug-label="Start" aria-label="Start"><i></i></button>
 </div>
@@ -115,8 +117,8 @@
 </div>
 </div>
 <div class="keys" data-debug-label="Keys">
-<button class="keycap" id="previousExercise" data-debug-label="Prev" aria-label="Previous exercise"><i></i></button>
-<button class="keycap" id="nextExercise" data-debug-label="Next" aria-label="Next exercise"><i></i></button>
+<button class="keycap pill" id="previousExercise" data-debug-label="Prev" aria-label="Previous exercise"><i></i></button>
+<button class="keycap pill" id="nextExercise" data-debug-label="Next" aria-label="Next exercise"><i></i></button>
 <button class="keycap" id="restReset" data-debug-label="Reset" aria-label="Reset rest timer"><i></i></button>
 <button class="keycap" id="restToggle" data-debug-label="Start" aria-label="Start rest"><i></i></button>
 </div>
@@ -131,7 +133,7 @@
  <button id="goChrono" aria-label="Stopwatch" title="Stopwatch (←)" aria-current="page"></button>
  <button id="goTraining" aria-label="Training" title="Training (→)"></button>
 </nav>
-<footer id="footer" data-debug-label="Footer"><span id="version">Version: 1.1.5</span><a id="lcdLink" href="reference/">LCD</a></footer>
+<footer id="footer" data-debug-label="Footer"><span id="version">Version: 1.1.6</span><a id="lcdLink" href="reference/">LCD</a></footer>
 </main>
 <dialog id="receipt" aria-labelledby="slipTitle">
  <div id="paper" tabindex="-1" autofocus></div>
@@ -183,14 +185,8 @@
     </g>
   </g>
 </svg>
-<svg class="runner" aria-hidden="true" viewBox="0 0 80 80">
- <circle cx="55" cy="10" r="7.3" fill="currentColor"/>
- <g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
-  <path stroke-width="6.5" d="M19 29L32 17L48 22L57 35L72 26"/>
-  <path stroke-width="12" d="M47 23L34 43"/>
-  <path stroke-width="8" d="M35 42L53 52L48 73M35 42L22 61L5 53"/>
- </g>
-</svg>
+<svg class="runner" aria-hidden="true" viewBox="0 0 75.1 100"><path fill="currentColor" d="M48.7 20C54.5 19.9 58.7 13.3 56.8 7.9C55.3 2.9 49.5 0 44.6 1.8C40.4 3.2 37.5 8 38.4 12.4C39 17.2 44 20.6 48.7 20ZM23 47.6C24.2 43.5 25.1 39.3 26.2 35.2C28.2 34.4 30.3 33.7 32.4 32.9C31.2 38 30.1 43 28.9 48.1C28.1 51.4 27 54.9 28.4 58.2C29.8 62 33.4 64 36.4 66.4C39.7 69.1 43.2 71.6 46.5 74.3C47.2 74.9 48.2 75.4 48.3 76.4C49.3 82 50.4 87.6 51.5 93.2C51.9 95.3 52.6 97.6 54.7 98.5C58 100 62.4 97.3 62.1 93.6C61.2 87.4 60 81.3 59.1 75.1C58.7 73.3 58.6 71.3 57.8 69.6C56.9 68.1 55.5 67 54.3 65.8C51.1 62.8 47.9 59.8 44.7 56.8C46.3 51.2 47.2 45.4 49.1 39.9C50.6 42.3 51.6 45.4 54.3 46.7C57.4 47.2 60.5 46.3 63.6 46.3C66.4 46 69.3 46.2 71.9 45.1C75.1 43.4 73.8 37.8 70.2 37.6C66.1 37.6 62.1 38.2 58.1 38.4C55.7 34.9 53.5 31.2 51.4 27.6C49.6 24.4 46.5 21.8 42.8 21.4C37.6 21.1 32.8 23.4 28.1 25.1C25.6 26.2 22.8 26.8 20.3 28.2C18.8 29 18.3 30.7 17.9 32.3C16.9 36.6 15.8 40.9 14.9 45.3C14.6 46.7 14.8 48.3 15.9 49.4C17.9 51.6 22.3 50.6 23 47.6ZM2.6 81.7C4.2 82.7 6.3 82.6 8.1 82.6C14.2 82.6 20.4 82.7 26.6 82.6C28.9 82.6 30.4 80.4 31.4 78.5C33 75.3 34.8 72.3 36.2 69.1C33 66.2 29 64.1 26.6 60.4C25 64.3 23.4 68.3 21.8 72.3C16.8 72.3 11.9 72.3 6.9 72.4C5.2 72.5 3.4 72.6 2.2 73.9C0 76 0.3 79.9 2.6 81.7Z"/></svg>
+<svg class="lifter" aria-hidden="true" viewBox="0 0 111.3 100"><path fill="currentColor" d="M9.8 11.8C9.7 10.2 10 8.5 9.4 6.9C7.5 6.5 5.6 6.7 3.7 6.9C3.4 9.8 3.6 12.8 3.5 15.7C2.4 15.7 1.2 15.8 0 15.8C0 16.9 0 18 0.1 19.1C1.2 19.2 2.4 19.1 3.5 19.1C3.7 22 3.3 24.9 3.8 27.7C5.5 28.7 7.7 28.1 9.5 28C10 22.6 9.7 17.2 9.8 11.8ZM107.7 15.7C107.4 12.8 108.2 9.6 107.2 6.9C105.4 6.5 103.4 6.7 101.6 6.9C101.2 13.1 101.5 19.3 101.4 25.5C101.5 26.4 101.1 27.9 102.3 28.2C104 28.3 105.8 28.5 107.4 28C108 25.1 107.5 22.1 107.7 19.2C108.9 19.2 110.1 19.2 111.2 19.1C111.3 18 111.2 16.8 111.1 15.7C110 15.7 108.8 15.7 107.7 15.7ZM11.6 32C13.1 33.4 15.5 32.4 17.4 32.6C17.7 31.8 17.9 31.1 17.8 30.3C17.8 26.6 17.8 22.9 17.8 19.3C19.5 19.2 21.2 19.2 22.9 19.3C23.6 24.7 24.9 30.1 25.8 35.5C26.3 37.3 26.5 39.5 28.1 40.8C29.8 42.2 32.3 42.1 34.1 40.9C37.2 39 40.1 36.7 43.1 34.6C43.5 40.9 43.9 47.2 44.4 53.4C44.6 54.3 44.1 55 43.5 55.6C39.5 59.4 35.7 63.3 31.8 67.1C30.2 68.6 29.1 70.7 29.2 72.9C29.1 79.8 29.1 86.6 29.2 93.4C29 96.2 31.1 99 33.9 99.4C36.7 99.9 39.7 97.9 40 95.1C40.5 88.5 40 81.8 40.5 75.2C43.5 72.4 46.7 69.9 49.8 67.2C51.2 66.1 52.5 64.8 54.2 64.2C56.1 63.4 58.2 64.4 59.7 65.6C63.4 68.9 67.3 72 71 75.4C71 81.4 71 87.4 71.1 93.4C71.1 95.1 71.6 97 73.1 98.1C75.1 100 78.6 99.9 80.5 97.8C81.9 96.4 82 94.3 82.1 92.4C82.1 86.1 82.1 79.7 82.1 73.4C82.1 71.2 81.7 68.9 80 67.4C75.9 63.6 72 59.5 67.9 55.7C67.4 55.2 66.7 54.8 66.9 54C67.2 47.5 67.7 41.1 68.1 34.6C71.3 36.4 73.9 38.9 77 40.9C78.9 42.1 81.6 42.2 83.3 40.7C84.7 39.5 84.9 37.6 85.2 36C86.3 30.4 87.5 24.9 88.3 19.3C90 19.2 91.7 19.1 93.3 19.2C93.4 22.9 93.3 26.6 93.3 30.3C93.4 31 93.2 31.9 93.9 32.4C95.7 32.9 97.7 32.7 99.6 32.5C100 25.8 99.8 19.1 99.8 12.4C99.7 9 100 5.6 99.6 2.3C97.6 2.1 95.5 2 93.5 2.4C93.1 6.9 93.5 11.3 93.3 15.8C91.4 15.7 89.6 15.8 87.8 15.7C86.8 14.6 85.6 13.3 83.9 13.6C82.4 13.6 81.3 14.7 80.4 15.8C75.5 15.8 70.7 15.7 65.8 15.8C64.9 17 64 18.2 63 19.3C68.5 19.2 74 19.3 79.5 19.3C78.7 22.6 78.1 26 77.3 29.3C74.7 27.2 72.2 25.1 69.4 23.2C68 22.3 66.2 22.1 64.5 22.1C58.1 22.1 51.6 22 45.2 22.1C40.5 22.7 37.8 27 33.9 29.2C33.2 25.9 32.5 22.6 31.7 19.3C37.3 19.2 42.9 19.3 48.4 19.3C47.4 18.1 46.4 17 45.6 15.8C40.6 15.7 35.7 15.8 30.8 15.7C30 14.7 29 13.6 27.6 13.6C25.8 13.3 24.5 14.6 23.3 15.7C21.5 15.7 19.7 15.7 17.8 15.8C17.8 11.5 18 7.1 17.7 2.9C17.3 1.7 15.9 2.2 15 2.1C13.8 2.2 12.5 1.8 11.5 2.7C11.2 5.5 11.5 8.4 11.4 11.3C11.5 18.2 11.2 25.1 11.6 32ZM61.7 17.5C65.1 14.8 66 9.7 64 5.9C62.1 1.9 57.2 0 53.1 1.1C47.4 2.5 44.3 9.7 47.3 14.8C49.9 20 57.4 21.2 61.7 17.5Z"/></svg>
 </template>
 <noscript><div style="position:fixed;inset:0 0 auto;background:#171613;color:white;font:15px/1.4 sans-serif;text-align:center;padding:12px">This preview can’t run the stopwatch. Open the saved file in a browser or an HTML viewer with JavaScript enabled.</div></noscript>
 </body>
