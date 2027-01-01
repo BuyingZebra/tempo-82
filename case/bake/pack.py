@@ -18,6 +18,20 @@ def layer(seen,behind):
     return np.where(a[...,None]>0,behind+d/np.maximum(a,1e-3)[...,None],0),a
 around=lambda box,m:(box[0]-m,box[1]-m,box[2]+2*m,box[3]+2*m)
 rgba=lambda rgb,a:np.dstack([rgb,a*255])
+# The shadow of the case on the ground, and the side of the case below it. A picture, because the iPhone draws such a
+# box-shadow with a dark square at one corner. Each: to the right, down, blur, smaller by, colour, strength; the last on top.
+m=AROUND_CASE;gy,gx=np.mgrid[:H+2*m,:W+2*m]+.5;gx-=m;gy-=m
+def shape(dx,dy,less):
+    r=(ROUND_CASE-less)/PX;qx,qy=abs(gx-dx/PX-W/2)-W/2+less/PX+r,abs(gy-dy/PX-H/2)-H/2+less/PX+r
+    return (.5-(np.hypot(np.maximum(qx,0),np.maximum(qy,0))+np.minimum(np.maximum(qx,qy),0)-r)).clip(0,1)
+def blurred(a,s):
+    k=np.exp(-.5*(np.arange(-int(3*s)-1,int(3*s)+2)/s)**2);k/=k.sum();line=lambda v:np.convolve(v,k,'same')
+    return np.apply_along_axis(line,0,np.apply_along_axis(line,1,a))
+rgb,A=np.zeros((*gx.shape,3)),np.zeros(gx.shape)
+for dx,dy,blur,less,colour,strength in((.14,.34,.5,.06,(0,0,0),.467),(.04,.12,.1,0,(0,0,0),.4),(0,.05,.02,0,(143,137,127),1)):
+    a=blurred(shape(dx,dy,less),blur/2/PX)*strength
+    rgb=rgb*(1-a[...,None])+a[...,None]*colour;A=A*(1-a)+a
+save(rgba(rgb/np.maximum(A,1e-4)[...,None],A*(1-shape(0,0,0))),'shadow',quality=90,alpha_quality=100)
 case,chrono,train,screen=(whole(n) for n in('case','chrono-up','train-up','train-screen'))
 save(case,'case',quality=90)
 # The print on the case: what the finished case has there and the empty one has not.

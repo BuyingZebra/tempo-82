@@ -14,11 +14,11 @@ key=lambda column,row:(column[0],row[0],column[1],row[1])
 KEYS=dict(reset=key(LEFT,ROW1),recall=key(RIGHT,ROW1),split=key(LEFT,ROW2),start=key(RIGHT,ROW2))
 TRAINING=dict(previousExercise=KEYS['reset'],nextExercise=KEYS['recall'],restReset=KEYS['split'],restToggle=KEYS['start'])
 SMALL={n:(x,8.7995,.83,.57) for n,x in(('dayMinus',.802),('dayPlus',3.042),('restMinus',5.512),('restPlus',7.752))}
-ROUND,ROUND_SMALL=.4,.15
+ROUND,ROUND_SMALL,ROUND_CASE=.4,.15,.6
 # The pictures: one pixel is .0085rem. A part's box is its opening and the little that is seen around it. The picture
 # of the part reaches further, for its shadow.
 STEPS=8   # the pictures of a key: at rest, and seven on the way down
-PX=.0085;AROUND,AROUND_SMALL=40,24
+PX=.0085;AROUND,AROUND_SMALL,AROUND_CASE=40,24,106
 def pixels(place,rim=1):
     x,y,w,h=(v/PX for v in place);l,t=math.floor(x-rim),math.floor(y-rim);return l,t,math.ceil(x+w+rim)-l,math.ceil(y+h+rim)-t
 def union(boxes):
@@ -35,6 +35,7 @@ def css():
     for pair,names in(('dayKeys',('dayMinus','dayPlus')),('restKeys',('restMinus','restPlus'))):
         u=union([small[n] for n in names]);out+=rule('#'+pair,u,s)
         for n in names:out+=rule('#'+n,small[n],u)
+    out+=f'.instrument:before{{inset:-{rem(AROUND_CASE)}}}\n'
     out+=f'.screen:before,.keycap:before,.keycap i{{inset:-{rem(AROUND)}}}\n.pair .keycap:before,.pair .keycap i{{inset:-{rem(AROUND_SMALL)}}}\n'
     return out
 FILE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../places.css')

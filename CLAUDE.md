@@ -144,6 +144,9 @@ pages have the same measures: the layout stands there once, and `style.css` has 
   The gap around a key is thin, with a rim of the key's own plastic below it. No black outlines: they look drawn.
 - The ground is a medium charcoal grey (`--ground` in `style.css`, and the table in `scene.py`), lit from the upper left as the
   device is. The iPhone's clock is white on it through `apple-mobile-web-app-status-bar-style`.
+  Along the top and the bottom it is the plain `--ground-color`, the same as `theme-color`: the iPhone paints the strip behind
+  its clock in one colour.
+- The shadow of the case is a picture (`shadow.webp`, made by `pack.py`). As a `box-shadow` the iPhone drew a dark square at a corner.
 - The words on the case and keys are in the pictures. A change of wording means making them
   again. The logo and runner in `index.html` are for the receipts and for `print.html`.
 - `case/bake/` is not in the offline copy.

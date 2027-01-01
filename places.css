@@ -15,5 +15,6 @@
 #restKeys{left:5.117rem;top:6.9445rem;width:3.128rem;height:.629rem}
 #restMinus{left:0;top:0;width:.8925rem;height:.629rem}
 #restPlus{left:2.2355rem;top:0;width:.8925rem;height:.629rem}
+.instrument:before{inset:-.901rem}
 .screen:before,.keycap:before,.keycap i{inset:-.34rem}
 .pair .keycap:before,.pair .keycap i{inset:-.204rem}
