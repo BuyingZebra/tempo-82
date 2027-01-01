@@ -20,15 +20,16 @@ Offline.start("tempo-82",{
  "case/screen-training.webp": "4d771c93",
  "case/shadow.webp": "8fa89e47",
  "case/window.webp": "ff93903e",
- "chime.js": "69241891",
- "controls.js": "68ba9b4b",
+ "chime.js": "19861344",
+ "controls.js": "7da0bc62",
  "days.js": "da8fdae4",
  "fade.js": "f86f563e",
- "index.html": "fa5c4c41",
+ "index.html": "ce244e18",
  "kit/debug.js": "46f6061b",
  "kit/footer.js": "b46b5a23",
  "kit/kit.css": "d0892195",
  "kit/offline.js": "5404621a",
+ "kit/still.js": "8266aa7c",
  "kit/touches.js": "84700633",
  "kit/update.js": "dccfcba8",
  "laps.js": "96fdb25a",
@@ -58,5 +59,5 @@ Offline.start("tempo-82",{
  "thermal.woff": "d5a27447",
  "timer.js": "18cd3cfa",
  "training.css": "98d5238f",
- "training.js": "ec263b98"
+ "training.js": "d4065b07"
 },"tempo82:");

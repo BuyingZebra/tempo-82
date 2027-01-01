@@ -3,7 +3,7 @@ version 49, the rest are the owner's rules in CLAUDE.md.
 
   pip install playwright && playwright install chromium
   python3 tests/stability.py            (run from the repository root)
-  python3 tests/stability.py 1          (every other check. 2 runs the rest)
+  python3 tests/stability.py 1          (a third of the checks. 2 and 3 run the rest)
 
 PASS means the app behaves as wanted.
 S1 was turned around on the owner's decision: closing the app resets the timers.
@@ -21,7 +21,7 @@ URL = f'http://127.0.0.1:{server.server_port}/'
 HIDE = "v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
 results = []
 sys.dont_write_bytecode = True
-HALF = sys.argv[1] if len(sys.argv) > 1 else ''   # `1` or `2` runs every other check, so that two can run side by side
+PART = int(sys.argv[1]) if len(sys.argv) > 1 else 0   # 1, 2 or 3 runs a third of the checks, so that they can run side by side
 turn = 0
 
 def launch(p):
@@ -31,7 +31,7 @@ def launch(p):
 def check(name, run):
     global turn
     turn += 1
-    if HALF and turn % 2 != int(HALF) % 2: return
+    if PART and turn % 3 != PART % 3: return
     ctx = browser.new_context(viewport={'width': 393, 'height': 793}, device_scale_factor=2)
     try: ok, detail = run(ctx)
     except Exception as e: ok, detail = False, 'crashed: ' + str(e).split('\n')[0][:140]
@@ -253,6 +253,19 @@ def areas(ctx):
         g.evaluate(step); g.wait_for_timeout(900); bad += g.evaluate(look, [['previousExercise', 'nextExercise'], ['restReset', 'restToggle']])
     return not bad and not g.faults, f'wrong: {bad} {g.faults}'
 
+def turned(ctx):
+    """An iPhone turned sideways and back leaves the page scrolled by 62 px. It is put back, and a press on NEXT counts for NEXT."""
+    # Chromium never does this by itself, so the page is made to: taller, and moving along when scrolled.
+    g = opened(ctx); g.evaluate("$('goTraining').click();if(Days.day===0)Days.step(1)"); g.wait_for_timeout(1000)
+    g.evaluate("document.querySelector('main').style.cssText='position:absolute;height:'+innerHeight+'px';document.body.insertAdjacentHTML('beforeend','<div style=\"height:'+(innerHeight+62)+'px\"></div>')")
+    own = "(()=>{const r=$('nextExercise').getBoundingClientRect();return [scrollY,document.elementFromPoint(r.left+r.width/2,at)?.closest('button')?.id]})()"
+    at = g.evaluate("window.at=(r=>r.top+r.height/2)($('nextExercise').getBoundingClientRect())"); seen = []
+    wrong = g.evaluate("window.scrollTo(0,62)," + own); g.wait_for_timeout(300); seen.append(g.evaluate(own))
+    # Without a word about it: no scroll event, only the turn.
+    g.evaluate("window.addEventListener('scroll',e=>e.stopImmediatePropagation(),true);window.scrollTo(0,62)"); g.wait_for_timeout(100)
+    g.evaluate("window.dispatchEvent(new Event('resize'))"); g.wait_for_timeout(500); seen.append(g.evaluate(own))
+    return wrong == [62, 'restToggle'] and seen == [[0, 'nextExercise']] * 2 and 'page was scrolled 0,62, put back to 0,0' in g.evaluate('Touches.text()') and not g.faults, f'moved {wrong}, then {seen} {g.faults}'
+
 def debug(ctx):
     """The debug view shows while nothing moves, is gone during a slide and back after it. Its button copies the log, which has the press on NEXT and that it counted, and nothing of the workout."""
     ctx.grant_permissions(['clipboard-read', 'clipboard-write']); g = opened(ctx); boxes = "document.querySelectorAll('.kitBox').length"
@@ -414,6 +427,7 @@ with sync_playwright() as p:
     check('a phone with version 99 moves to the kit with its data', before_kit)
     check('the footer is in place, and its button shows the layout', footer)
     check('a press counts on and around what is seen of a key, always', areas)
+    check('a phone turned sideways and back does not move where a press counts', turned)
     check('the debug view shows only while nothing moves, and copies the log of touches', debug)
     check('every part lies in its parent and takes along what is on it', parts)
     check('a key that goes down lies in the shadow of the case', press)

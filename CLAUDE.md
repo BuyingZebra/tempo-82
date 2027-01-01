@@ -90,7 +90,8 @@ On the screen:
 
 Shared with the owner's other apps, the same folder in each:
 
-- `kit/`: the offline copy, updating, the footer with the version and the debug button, and the log of touches.
+- `kit/`: the offline copy, updating, the footer with the version and the debug button, the log of touches, and `still.js`: an iPhone turned
+  sideways and back leaves the page scrolled by 62 px, and presses then count that much lower (found with the log of 1.1.8).
   Change it in `staccato-65` as well, or not at all. Its `README.md` says how it works.
 - `before` in `kit.json` hands over from the offline copy of version 99 and earlier. Keep it.
 
@@ -232,7 +233,7 @@ drop in 20. What made the difference, and must stay true:
 Run all three before proposing a release. The first needs only Node, the others Playwright, numpy and Pillow.
 
     node --test tests/*.test.mjs
-    python3 tests/stability.py        # with 1 or 2 behind it: half of the checks, to run both halves side by side
+    python3 tests/stability.py        # with 1, 2 or 3 behind it: a third of the checks, to run side by side. Repeat a failed `tired` or `steps` alone: they time the browser
     python3 tests/alarm.py            # the same, for the pings after a rest: every way found to break them
     git worktree add /tmp/base <last approved commit>
     python3 tests/compare.py /tmp/base .

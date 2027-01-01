@@ -17,7 +17,7 @@ const Controls={
       let pressed=-Infinity, released=-Infinity;
       button.addEventListener('pointerdown',e=>{
         if(e.button!==0)return;
-        const now=performance.now(),at=e.timeStamp>0&&Math.abs(now-e.timeStamp)<1000?Math.min(now,e.timeStamp):now;
+        const at=controls_when(e);
         fingers.add(e.pointerId);
         // A shaking finger that hits twice means it once.
         if(at-pressed<bounce||at-released<rebound){
@@ -29,7 +29,8 @@ const Controls={
       });
       for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{
         if(!fingers.delete(e.pointerId))return;
-        released=performance.now();
+        // When the finger let go, not when a busy phone says so: a quick next press would be taken for a shaking finger.
+        released=controls_when(e);
         if(kind==='release'&&type==='pointerup'&&button.contains(document.elementFromPoint(e.clientX,e.clientY)))act(button.id,released);
       },true);
       // Clicks without a finger: the keyboard, or a screen reader. The click after a press has been dealt with.
@@ -72,6 +73,7 @@ const controls_shown=95;
 // A second hit on a key counts only this long after the last one, and after letting go, in ms.
 const controls_again={step:[90,20],other:[200,50]};
 const controls_took=began=>{const ms=Math.round(performance.now()-began);return ms>20?`, and took ${ms} ms`:''};
+const controls_when=e=>{const now=performance.now();return e.timeStamp>0&&Math.abs(now-e.timeStamp)<1000?Math.min(now,e.timeStamp):now};
 const controls_held=new Map(), controls_timers=new WeakMap();
 function controls_lift(key,delay=0){
   clearTimeout(controls_timers.get(key));

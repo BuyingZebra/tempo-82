@@ -8,6 +8,7 @@ What every app has in common. The same folder goes into each app, unchanged: wha
 - `touches.js`, `Touches`: a log of the last touches, to find out why a press did not count. It stays on the phone. The debug view
   has a button to copy it. An app may leave it out. `Touches.note('NEXT counted')` adds to it, `Touches.state(()=>'page 1')` what the
   app is like.
+- `still.js`, `Still`: for an app that fills the screen: puts the page back when a turned phone leaves it scrolled. An app may leave it out.
 - `offline.js`, `Offline`: the app works without a connection.
 - `update.js`, `Update`: the app takes a new release by itself.
 - `kit.css`: the ground behind everything, and how the footer and the debug view look.

@@ -194,8 +194,9 @@ const keys={
 // The rest counts from the moment the finger landed, by the clock on the wall.
 Controls.onPress(Object.keys(keys).map($),(id,at)=>keys[id](Date.now()-Math.round(performance.now()-at)),
   Object.fromEntries(['dayMinus','dayPlus','previousExercise','nextExercise','restMinus','restPlus'].map(id=>[id,'step'])));
-for(const type of ['pointerup','touchend','click','keyup'])window.addEventListener(type,()=>{Rest.running()&&alarmOn()?Chime.ready():Chime.rest()});
-document.addEventListener('visibilitychange',sync);
+// Once per press: a `pointerup` comes just before the `touchend`, and an iPhone would be held up twice.
+for(const type of ['touchend','click','keyup'])window.addEventListener(type,()=>{Rest.running()&&alarmOn()?Chime.ready():Chime.rest()});
+document.addEventListener('visibilitychange',()=>{sync();if(document.hidden&&!Rest.running())Chime.rest()});
 window.addEventListener('pageshow',sync);
 // For the log of touches: what could be in the way of a press.
 Touches.state(()=>[`page ${Swipe.page()+1} at ${Math.round($('deck').scrollLeft)}`,`card at ${Math.round($(Swipe.page()?'trainer':'face').getBoundingClientRect().left)}`,

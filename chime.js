@@ -8,10 +8,13 @@ const Chime={
   late:1000,             // ms: a phone that cannot sound at once must not do so much later
   sound:null,
   ringing:null,          // what can still be heard, or is about to be
+  idle:20000,            // ms: waking the sound can hold an iPhone up for .1 to .4 s, so it is not put away between two presses
+  away:0,
 
   // A phone only lets a page make a sound after a touch, and counts that when the finger lets go. So the sound is got
   // ready then, while a rest runs, and put away again after the pings.
   ready(){
+    clearTimeout(this.away);this.away=0;
     const Sound=window.AudioContext||window.webkitAudioContext;
     if(!Sound)return;
     // Over music, without stopping it.
@@ -25,7 +28,12 @@ const Chime={
   },
   // Not under the pings: what is left of them would sound the next time.
   rest(){
-    if(!this.ringing&&this.sound?.state==='running')this.sound.suspend().catch(()=>{});
+    if(this.ringing||this.sound?.state!=='running')return;
+    if(document.hidden)this.sound.suspend().catch(()=>{});
+    else if(!this.away)this.away=setTimeout(()=>{
+      this.away=0;
+      if(!this.ringing&&this.sound?.state==='running')this.sound.suspend().catch(()=>{});
+    },this.idle);
   },
   play(){
     this.quiet();
