@@ -25,16 +25,19 @@ b=pixels(HEADER);d=abs(chrono-case).max(2);save(crop(rgba(chrono,((d-4)/8).clip(
 free=chrono.copy();x,y,w,h=b;free[y:y+h+4,x-4:x+w+4]=case[y:y+h+4,x-4:x+w+4]
 free_train=train.copy();free_train[y:y+h+4,x-4:x+w+4]=case[y:y+h+4,x-4:x+w+4]
 # A part at rest fills its opening. Around that it is clear, but for the shadow and the light that it gives the case.
-# Each pixel there belongs to the nearest part.
+# Between two parts they share it, and the one blends into the other: a hard border would show as a fine line once the
+# pictures are scaled. Both have the same colour there, so what one lets through times what the other lets through is right. Where parts meet, they
+# reach all the way to each other. Elsewhere they fade out.
 def parts(seen,behind,places,r,rim,reach,pressed):
-    far=np.stack([away(p,r) for p in places.values()])
+    far=np.stack([away(p,r) for p in places.values()]);share=np.exp(-far/3);share/=share.sum(0)
     for k,(n,p) in enumerate(places.items()):
         others=np.delete(far,k,0).min(0) if len(far)>1 else far[k]+99
-        inside=(.8-far[k]).clip(0,1);mine=(others>=far[k])*((reach-far[k])/6).clip(0,1);box=around(pixels(p,rim),reach)
-        rgb,a=layer(seen,behind);sheet=[crop(rgba(np.where(inside[...,None]>0,seen,rgb),np.maximum(inside,a*mine)),*box)]
-        # Going down: as it is seen then, with the case around it, fading out towards its neighbours.
+        inside=(far[k]<.8).astype(float);mine=share[k]*((reach-far[k])/np.where(others<reach+5,2,6)).clip(0,1);box=around(pixels(p,rim),reach)
+        rgb,a=layer(seen,behind);sheet=[crop(rgba(np.where(inside[...,None]>0,seen,rgb),np.maximum(inside,(others>=.8)*(1-(1-a.clip(0,.999))**mine))),*box)]
+        # Going down: as it is seen then, with all of the case around it, up to the openings of its neighbours. It lies on top
+        # of their pictures (style.css), because they hold a part of the shadow that it takes away.
         if pressed(n):
-            soft=np.maximum(inside,np.minimum(((others-far[k])/6).clip(0,1),((reach-far[k])/8).clip(0,1)))
+            soft=np.maximum(inside,(others>=.8)*((reach-far[k])/8).clip(0,1))
             for i in range(1,STEPS):
                 a=load(f'{n}-{i}');assert a.shape[:2]==(box[3],box[2]),(n,a.shape,box);sheet.append(rgba(a,crop(soft,*box)))
         yield n,np.concatenate(sheet)

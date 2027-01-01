@@ -69,23 +69,26 @@ def label(name,w,h,items,font):
         f=ImageFont.truetype(font,int(size*k));ws=[f.getlength(c)+track*size*k for c in t];x0=X-(sum(ws)-track*size*k)/2;asc=f.getbbox('H',anchor='ls');mid=-(asc[1])/2
         for c,a in zip(t,ws):d.text((x0,Y+mid),c,font=f,fill=255,anchor='ls');x0+=a
     p=f'{OUT}label-{which}-{name}.png';im.save(p);return p
-# One key: a plate with rounded edges, a slope rising from it, a rounded top with a slight dish.
-def key(name,x,y,w,h,rgb,inkc,items,font,sss,inset=(.72,.72,.68),r0=.42,r1=1.05,H=1.2):
-    ix,it,ib=inset;cy=y+(ib-it)/2;tw,th=w-2*ix,h-it-ib;dz=0;KEYS[name]=dict(box=(x,y,w,h),parts=[])
-    m=material(name,rgb,.27,sss,label(name,w,h,items,font),inkc,(x,y,w,h),glow=((255,140,62),.75) if rgb[0]>rgb[2]*3 else ((120,117,112),.35) if rgb[0]<90 else None)
-    R=[ring(x,y,w-.02,h-.02,r0,-1.6+dz),ring(x,y,w,h,r0,-.16+dz)]
-    for i in range(1,9):
-        a=math.pi/2*i/8;e=.14*(1-math.cos(a));R.append(ring(x,y,w-2*e,h-2*e,r0-e*.6,-.16+.16*math.sin(a)+dz))
-    # from the plate up the slope: an S curve, plate outline turning into the top outline
-    s0=min(.5,min(inset)-.17)
-    for i in range(0,29):
-        t=i/28;out=1-t;zz=H*(t*t*t*(t*(6*t-15)+10))
-        ex=ix-s0+(s0)*0
-        ax,at,ab=ix+.0-s0*out,it-s0*out,ib-s0*out
-        ww,hh=w-2*ax,h-at-ab;R.append(ring(x,y+(ab-at)/2,ww,hh,r1+s0*out*.75,zz+dz))
-    for i in range(1,15):  # gentle dish
-        t=i/15;q=1-t;R.append(ring(x,cy,tw*q,th*q,r1*q,H-.075*(1-q*q)*1.0+dz))
-    KEYS[name]['parts'].append(loft(name,R,m))
+# One key: straight sides, a rounded edge and a flat face. HIGH is its height, .76 above the case. Down, it is level with it.
+# The big ones have three raised lines in the lower third, as the keys had up to version 88.
+HIGH,TRAVEL=.9,.75
+def key(name,x,y,w,h,rgb,inkc,items,font,sss,r=.7,edge=.2):
+    KEYS[name]=dict(box=(x,y,w,h),parts=[]);large=h>5;red=rgb[0]>rgb[2]*3
+    if large:items=[(t,a,b+.74,s,k) for t,a,b,s,k in items]   # the word makes room for the lines
+    glow=lambda much:((255,140,62),.75*much) if red else ((120,117,112),.35) if rgb[0]<90 else None
+    R=[ring(x,y,w,h,r,-1.6),ring(x,y,w,h,r,HIGH-edge)]
+    for i in range(1,11):
+        a=math.pi/2*i/10;e=edge*(1-math.cos(a));R.append(ring(x,y,w-2*e,h-2*e,r-e,HIGH-edge+edge*math.sin(a)))
+    for i in range(1,8):
+        q=1-i/8;R.append(ring(x,y,(w-2*edge)*q,(h-2*edge)*q,(r-edge)*q,HIGH))
+    KEYS[name]['parts'].append(loft(name,R,material(name,rgb,.3,sss,label(name,w,h,items,font),inkc,(x,y,w,h),glow=glow(1))))
+    if not large:return
+    m=material(name+'-lines',rgb,.3,sss,glow=glow(.2));wide,thick,up=w*.54,.2,.13   # calmer than the edge: so near each other, they would look orange
+    for k in(-1,0,1):
+        yy=y-.3*h+k*.43;R=[ring(x,yy,wide,thick,thick/2,HIGH-.02)]
+        for i in range(9):
+            a=math.pi/2*i/8;e=(thick/2-.004)*(1-math.cos(a));R.append(ring(x,yy,wide-2*e,thick-2*e,thick/2-e,HIGH+up*math.sin(a)))
+        KEYS[name]['parts'].append(loft(name+'-line',R,m))
 def area(loc,size,power,target=(0,0,0),col=(1,1,1)):
     from mathutils import Vector
     l=bpy.data.lights.new('a','AREA');l.shape='DISK';l.size=size;l.energy=power;l.color=col;o=bpy.data.objects.new('a',l);sc.collection.objects.link(o);o.location=loc;o.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
@@ -122,11 +125,10 @@ OR,INK,CR=(207,58,24),(48,46,44),(246,240,228);F=FONT
 # One layout for both pages, from places.py. Here the card begins inside the rim of the case.
 card_=lambda b:(b[0]-.382,b[1]-.4195,b[2],b[3]);SCREEN,LCDBOX=card_(places.SCREEN),card_(places.LCD);O=[card_(b) for b in places.KEYS.values()];m=.05;K=[(x+m,y+m,w-2*m,h-2*m) for x,y,w,h in O]
 RUB=[(n,card_(b),'-' if n.endswith('Minus') else '+') for n,b in places.SMALL.items()] if which=='train' else []
-top=dict(inset=(.62,.58,.56),r0=.7,r1=1.05,H=.95);big=dict(inset=(.72,.7,.72),r0=.7,r1=1.25,H=1.1)
 one=lambda w:[(w,0,0,.92,.07)];big1=lambda w:[(w,0,0,1.16,.06)];big2=lambda a,b:[(a,0,.68,1.16,.06),(b,0,-.68,1.16,.06)]
 L4=[('reset',one('RESET')),('recall',one('RECALL')),('split',big2('LAP','RELEASE')),('start',big2('START','STOP'))] if which=='chrono' else [('previousExercise',one('PREV')),('nextExercise',one('NEXT')),('restReset',big1('RESET')),('restToggle',big2('START','STOP'))]
 IV=(230,224,212)
-for (n,l),k,(c,i,s,st) in zip(L4,K,((IV,INK,.1,top),(IV,INK,.1,top),(DARK,CR,.03,big),(OR,CR,.2,big))):key(n,*mid(*k),c,i,l,F,s,**st)
+for (n,l),k,(c,i,s) in zip(L4,K,((IV,INK,.1),(IV,INK,.1),(DARK,CR,.03),(OR,CR,.2))):key(n,*mid(*k),c,i,l,F,s)
 HOLES=[(*box(*b),2*places.ROUND) for b in [SCREEN]+O]
 card=(18.76,32.2);case=lambda file,holes:plate('case',(*box(-.38,-.42,9.38,16.1),1.2),holes,.14,2.8,.15,printed('case',file,card,.33,.5,(241,237,228)))
 case('print-case.png',HOLES)
@@ -168,7 +170,7 @@ if which=='chrono':
 for n in [k for k in KEYS if k!='restToggle']:
     small=n in places.SMALL;b=places.pixels(places.SMALL[n],3) if small else places.pixels({**places.KEYS,**places.TRAINING}[n]);a=places.AROUND_SMALL if small else places.AROUND
     for i in range(1,places.STEPS):
-        for o in KEYS[n]['parts']:o.location.z=-(.48 if small else 1.5)*i/(places.STEPS-1)
+        for o in KEYS[n]['parts']:o.location.z=-(.48 if small else TRAVEL)*i/(places.STEPS-1)
         shoot(f'{n}-{i}.png',(b[0]-a,b[1]-a,b[2]+2*a,b[3]+2*a))
     for o in KEYS[n]['parts']:o.location.z=0
 # What lies behind the parts, with its real openings: the case with nothing on it or in it, and the screen without its buttons.

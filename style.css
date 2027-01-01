@@ -64,10 +64,11 @@ button{position:relative;margin:0;padding:0;color:inherit;border:0;border-radius
 button:focus-visible{outline:.05rem solid #b63517}
 /* A key has one picture with all its depths, one below the other: at rest, and on the way down. Each was taken in the 3D
    scene with its own shadow and light on the case around it. The key at rest stays, and the step that press.js picks lies
-   on top of it. */
+   on top of it, and of its neighbours' pictures, which hold a part of its shadow. */
 .keycap{position:absolute;background:none;border-radius:.42rem;-webkit-touch-callout:none}
 .keycap:before,.keycap i{content:"";position:absolute;background:var(--picture) 0 0/100% calc(100%*var(--steps));pointer-events:none}
-.keycap i{--step:0;background-position:0 calc(100%*var(--step)/(var(--steps) - 1));opacity:var(--step);will-change:opacity}
+.keys,.pair{isolation:isolate}
+.keycap i{z-index:1;--step:0;background-position:0 calc(100%*var(--step)/(var(--steps) - 1));opacity:var(--step);will-change:opacity}
 /* Places and sizes are whole pixels of the pictures, .0085rem each. */
 #reset{--picture:url(case/key-reset.webp)}
 #recall{--picture:url(case/key-recall.webp)}
