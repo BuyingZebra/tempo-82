@@ -158,7 +158,7 @@ pages have the same measures: the layout stands there once, and `style.css` has 
 - A pressed key is drawn as only what changes over the picture at rest (`pack.py`), never as a copy of its surroundings: a browser may
   put it half a pixel off, and lines on the frame would jump. The check `press` watches this.
 - The ground is charcoal (`--ground` in `style.css`, and the table in `scene.py`): one light from the upper left, darkest in the
-  lower right corner, whatever the size of the screen. Along the top it is just `--ground-color`, which the iPhone puts behind its clock.
+  lower right corner, whatever the size of the screen. Lighter since 1.2.1, or the rubber cannot be told from it. Along the top it is just `--ground-color`, which the iPhone puts behind its clock.
 - Never set `apple-mobile-web-app-status-bar-style` to `black-translucent`. Apple calls it deprecated (WebKit bug 317153). With it an
   iPhone leaves a strip at the bottom that no page can reach (62 px of 874, bugs 301994 and 313800) and blurs the top of the
   page. 1.0.8 to 1.1.0 had it. The iPhone reads it when the icon is added, so an icon from those versions keeps both faults.

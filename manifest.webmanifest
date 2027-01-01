@@ -6,8 +6,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#7d7a75",
-  "background_color": "#7d7a75",
+  "theme_color": "#96938d",
+  "background_color": "#96938d",
   "icons": [
     { "src": "./tempo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "./tempo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

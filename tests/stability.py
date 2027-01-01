@@ -404,7 +404,7 @@ def ground(ctx):
             # Without the device there is only the charcoal, without a break: darkest in the lower right corner of the
             # screen, whatever its size, and along the top just the plain colour, which the iPhone puts behind its clock.
             off = g.add_style_tag(content='.instrument:before{display:none!important}'); a = np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB')).astype(int); off.evaluate('n=>n.remove()')
-            edges = max(4 * abs(a[0] - [125, 122, 117]).max(), abs(a[-1, -1] - [63, 60, 57]).max(), abs(np.diff(a, axis=0)).max(), abs(np.diff(a, axis=1)).max())
+            edges = max(4 * abs(a[0] - [150, 147, 141]).max(), abs(a[-1, -1] - [101, 98, 93]).max(), abs(np.diff(a, axis=0)).max(), abs(np.diff(a, axis=1)).max())
             shown = g.evaluate("[...document.querySelectorAll('meta[name=theme-color]')].every(m=>m.content==getComputedStyle(document.documentElement).getPropertyValue('--ground-color'))")
             # The case's shadow is a picture: the iPhone draws a large box-shadow with a dark square at a corner.
             drawn = g.evaluate("[...document.querySelectorAll('.instrument')].some(n=>getComputedStyle(n).boxShadow!='none')")

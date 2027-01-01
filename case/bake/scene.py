@@ -188,7 +188,7 @@ loft('back',[ring(0,Y(5.31),17,15.2,.5,-.7),ring(0,Y(5.31),.1,.1,.02,-.7)],dark)
 # Small pills of the same rubber, through holes in the clear front and in the frame. The signs are larger than letters.
 for n,b,sign in RUB:pill(n,*mid(b[0]+.03,b[1]+.03,b[2]-.06,b[3]-.06),SOFT,CR,[(sign,0,0,.56,0)],F,top=.37,edge=.23,low=-.68)
 GLASS=mid(*LCDBOX);lcd=material('lcd',(196,204,188),.95,grain=0,spec=0);loft('lcd',[ring(0,Y(5.03),16.3,12.2,.5,-.52),ring(0,Y(5.03),.1,.1,.02,-.52)],lcd)
-bg=(104,101,96)   # the charcoal ground of the app: some of its light falls on the case
+bg=(104,101,96)   # the charcoal ground of the app up to 1.2.0: a little of its light falls on the case
 p=loft('table',[ring(0,0,200,200,1,-2.6),ring(0,0,.1,.1,.02,-2.6)],material('table',bg,.8,grain=.02));
 
 f=3;EX=.55;area(tuple(94*f*v for v in LAMP),52*f,205000*f*f*EX,(0,0,0),(1,.988,.97));area((60*f,-40*f,60*f),60*f,14000*f*f*EX,(0,0,0),(.95,.97,1))
