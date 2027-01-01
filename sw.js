@@ -1,8 +1,8 @@
 importScripts('kit/offline.js');
 // Written by kit/stamp.py, not by hand.
 Offline.start("tempo-82",{
- "app.js": "c55bb18e",
- "awake.js": "6361a303",
+ "app.js": "1df0828b",
+ "awake.js": "49618542",
  "case/case.webp": "8b771796",
  "case/header.webp": "2936df8e",
  "case/key-dayMinus.webp": "518cf1b3",
@@ -20,11 +20,11 @@ Offline.start("tempo-82",{
  "case/screen-training.webp": "4d771c93",
  "case/shadow.webp": "8fa89e47",
  "case/window.webp": "ff93903e",
- "chime.js": "75850e31",
+ "chime.js": "50bdb821",
  "controls.js": "702dce3e",
  "days.js": "da8fdae4",
  "fade.js": "f86f563e",
- "index.html": "1b11e115",
+ "index.html": "36e038bf",
  "kit/debug.js": "41d22b59",
  "kit/footer.js": "b46b5a23",
  "kit/kit.css": "c329fc13",
@@ -41,7 +41,7 @@ Offline.start("tempo-82",{
  "receipt-workout.js": "5a6c5b1c",
  "receipt.css": "3d9a69cb",
  "receipt.js": "1168adaf",
- "rest.js": "42cf224f",
+ "rest.js": "5e40e9ea",
  "saira-keys.woff": "a9927605",
  "saira-legends.woff": "1e1b42f8",
  "screen.js": "331d2175",
@@ -57,5 +57,5 @@ Offline.start("tempo-82",{
  "thermal.woff": "d5a27447",
  "timer.js": "18cd3cfa",
  "training.css": "518d50e4",
- "training.js": "f13e15c2"
+ "training.js": "9bd3b0d4"
 },"tempo82:");

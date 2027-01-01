@@ -7,7 +7,7 @@ const closeAfter=3*3600000;
 // not been touched since it was opened or returned to, and nothing is running.
 let app_touched=false;
 for(const type of ['pointerdown','keydown'])window.addEventListener(type,()=>{app_touched=true},{capture:true,passive:true});
-Update.waitWhile(()=>app_touched||Timer.running||Rest.running()||!!document.querySelector('dialog[open]'));
+Update.waitWhile(()=>app_touched||Timer.running||Rest.running()||Rest.over||!!document.querySelector('dialog[open]'));
 
 function app_comeBack(){
   app_touched=false;

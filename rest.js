@@ -5,6 +5,7 @@ const Rest={
   preset:0,     // where RESET returns to
   remaining:0,  // time left while not counting
   deadline:0,   // time of day when the rest ends, or 0 while not counting
+  over:false,   // it has run out, and nothing was done since
   shortest:15000,
   longest:5999000,
 
@@ -14,6 +15,7 @@ const Rest={
 
   // An exercise's rest, ready to start. A new preset alone leaves a rest running.
   prepare(ms){
+    this.over=false;
     this.deadline=0;
     this.preset=this.remaining=ms;
   },
@@ -22,11 +24,13 @@ const Rest={
   finish(wall){
     if(!this.deadline||this.left(wall))return false;
     this.deadline=this.remaining=0;
+    this.over=true;
     return true;
   },
 
   // Keys.
   toggle(wall){
+    this.over=false;
     if(this.deadline){
       this.remaining=this.left(wall);
       this.deadline=0;
@@ -37,6 +41,7 @@ const Rest={
   },
   // Back to the preset. A countdown in progress starts over and keeps running.
   reset(wall){
+    this.over=false;
     this.remaining=this.preset;
     if(this.deadline)this.deadline=wall+this.preset;
   },
@@ -44,6 +49,7 @@ const Rest={
   adjustable(change,wall){return this.left(wall)||(change>0?this.preset:0)},
   canAdjust(change,wall){return this.adjustable(change,wall)+change>=0},
   adjust(change,wall){
+    this.over=false;
     this.remaining=Math.min(this.longest,this.adjustable(change,wall)+change);
     // The shortest preset applies only to future resets, never to time left.
     this.preset=Math.max(this.shortest,Math.min(this.longest,this.preset+change));

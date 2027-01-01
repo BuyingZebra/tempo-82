@@ -336,19 +336,6 @@ def blink(ctx):
         if (a, b) != (want, want): bad.append((ms, want, a, b))
     return not bad and not g.faults, f'wrong: {bad} {g.faults}'
 
-def alarm(ctx):
-    """When a rest is over the pings sound once and the bell blinks. The screen stays on only during the rest. With the bell off, or long after, no sound."""
-    g = opened(ctx); bad = []
-    g.evaluate("""()=>{window.W=[];window.R=0;Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{W.push('on');return {released:false,release:async()=>{W.push('off')}}}}});
-      const ring=chime_ring;chime_ring=(s,at)=>{R++;return ring(s,at)};$('goTraining').click()}"""); g.wait_for_timeout(1000)
-    for name, late, bell in (('on', 0, True), ('again', 0, True), ('late', 5000, True), ('bell off', 0, False)):
-        if bell != (g.get_attribute('#alarmToggle', 'aria-pressed') == 'true'): g.click('#alarmToggle')
-        g.evaluate("W.length=R=0;Rest.prepare(700)"); g.click('#restToggle'); g.wait_for_timeout(200); g.evaluate("ms=>{Rest.deadline-=ms}", late); g.wait_for_timeout(1700)
-        got = g.evaluate("[R,W.join(' '),$('alarmToggle').classList.contains('complete'),Chime.sound?.state!=='running']"); want = [int(bell and not late), 'on off', bell, True]
-        if got != want: bad.append((name, got, want))
-        g.evaluate("Rest.prepare(15000)")
-    return not bad and not g.faults, f'wrong: {bad} {g.faults}'
-
 def steps(ctx):
     """A key goes through its pictures one whole step at a time, down and up, never in between, and can turn around halfway."""
     g = opened(ctx); bad = []
@@ -406,7 +393,6 @@ with sync_playwright() as p:
     check('a key that goes down lies in the shadow of the case', press)
     check('a key acts once, the moment it is touched, also by tired hands', tired)
     check('RUN stands still with the digits when paused', blink)
-    check('a rest that is over pings once, and the screen stays on until then', alarm)
     check('a key moves by whole pictures, down and up', steps)
     check('the background has no line anywhere', ground)
     check('S1 closing the app resets the timers and keeps the receipt', relaunch)

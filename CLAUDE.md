@@ -233,6 +233,7 @@ Run all three before proposing a release. The first needs only Node, the others 
 
     node --test tests/*.test.mjs
     python3 tests/stability.py        # with 1 or 2 behind it: half of the checks, to run both halves side by side
+    python3 tests/alarm.py            # the same, for the pings after a rest: every way found to break them
     git worktree add /tmp/base <last approved commit>
     python3 tests/compare.py /tmp/base .
 

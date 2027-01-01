@@ -5,7 +5,9 @@ const Chime={
   pitch:4096,            // Hz: the watch's quartz, 32,768 Hz, halved three times
   pings:[0,.2,.4],       // s
   length:.085,
+  late:1000,             // ms: a phone that cannot sound at once must not do so much later
   sound:null,
+  ringing:null,          // what can still be heard, or is about to be
 
   // A phone only lets a page make a sound after a touch, and counts that when the finger lets go. So the sound is got
   // ready then, while a rest runs, and put away again after the pings.
@@ -14,24 +16,38 @@ const Chime={
     if(!Sound)return;
     // Over music, without stopping it.
     try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch{}
-    this.sound??=new Sound();
+    if(!this.sound||this.sound.state==='closed')this.sound=new Sound();
     if(this.sound.state!=='running')this.sound.resume().catch(()=>{});
   },
+  // Not under the pings: what is left of them would sound the next time.
   rest(){
-    if(this.sound?.state==='running')this.sound.suspend().catch(()=>{});
+    if(!this.ringing&&this.sound?.state==='running')this.sound.suspend().catch(()=>{});
   },
   play(){
-    const {sound}=this;
+    this.quiet();
+    this.ready();
+    const {sound}=this,from=performance.now(),ring=this.ringing={};
     if(!sound)return;
     sound.resume().then(()=>{
-      const end=chime_ring(sound,sound.currentTime+.02);
-      setTimeout(()=>{if(!Rest.running())this.rest()},(end-sound.currentTime)*1000+200);
+      if(this.ringing!==ring)return;
+      if(performance.now()-from>this.late)return this.quiet();
+      const end=chime_ring(sound,sound.currentTime+.02,ring);
+      setTimeout(()=>{
+        if(this.ringing!==ring)return;
+        this.quiet();
+        if(!Rest.running())this.rest();
+      },(end-sound.currentTime)*1000+100);
     }).catch(()=>{});
+  },
+  // The next key ends them.
+  quiet(){
+    this.ringing?.out?.disconnect();
+    this.ringing=null;
   }
 };
 // Square waves, coloured by the metal disc, which rings best near 4,000 Hz. Returns when it is over.
-function chime_ring(sound,at){
-  const disc=sound.createBiquadFilter(),out=sound.createGain();
+function chime_ring(sound,at,ring){
+  const disc=sound.createBiquadFilter(),out=ring.out=sound.createGain();
   disc.type='peaking';disc.frequency.value=4000;disc.Q.value=2;disc.gain.value=8;
   out.gain.value=Chime.loud;
   disc.connect(out).connect(sound.destination);

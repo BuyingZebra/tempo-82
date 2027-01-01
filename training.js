@@ -69,14 +69,15 @@ alarmToggle.onclick=()=>{
   const enabled=!alarmOn();
   alarmToggle.setAttribute('aria-pressed',String(enabled));
   Store.write(alarmKey,{enabled});
+  if(!enabled)Chime.quiet();
   syncAlarm();
 };
 // Only the bell electrode flashes. The button and its background stay lit.
-let alarmBlink=null, atZero=false;
+let alarmBlink=null, over=false;
 function syncAlarm(){
   alarmBlink?.cancel();
   alarmBlink=null;
-  const active=atZero&&alarmOn();
+  const active=over&&alarmOn();
   alarmToggle.classList.toggle('complete',active);
   if(!active||reduceMotion.matches||!appVisible())return;
   alarmBlink=$('alarmIcon').animate([
@@ -104,18 +105,25 @@ function showRest(){
   const second=counting?Math.ceil(cs/100):-1;
   if(second<0||second!==spokenSecond)restFace.setAttribute('aria-label','Rest '+format(cs));
   spokenSecond=second;
-  if(atZero!==(ms===0)){
-    atZero=ms===0;
+  if(over!==Rest.over){
+    over=Rest.over;
     syncAlarm();
   }
   const action=counting?'Stop rest':'Start rest';
   if(restToggle.getAttribute('aria-label')!==action)restToggle.setAttribute('aria-label',action);
   if(counting&&!document.hidden&&!$('receipt').open)wake=requestAnimationFrame(showRest);
 }
+// The end comes on time also while the countdown is not drawn: with the receipt open, or behind another window.
+let end;
+function awaitEnd(){
+  clearTimeout(end);
+  if(Rest.running())end=setTimeout(()=>{showRest();awaitEnd()},Rest.left(Date.now())+5);
+}
 // A page reload keeps a running rest and its day. Closing the app does not.
 function storeRest(){
   if(storedDeadline===Rest.deadline)return;
   storedDeadline=Rest.deadline;
+  awaitEnd();
   Store.writeSession(restKey,Rest.running()?{deadline:Rest.deadline,day:Days.day}:null);
 }
 function resumeRest(){
@@ -126,6 +134,7 @@ function resumeRest(){
   showRest();
 }
 function pressRest(act){
+  Chime.quiet();
   act();
   notice('');
   showRest();
@@ -134,6 +143,7 @@ function pressRest(act){
 function adjustRest(change){
   const wall=Date.now();
   if(!Rest.canAdjust(change,wall))return;
+  Chime.quiet();
   Rest.adjust(change,wall);
   notice('');
   Days.setRest(Rest.preset/1000);
@@ -153,6 +163,7 @@ function showDay(fresh){
     $(id).setAttribute('aria-label',label+' exercise, '+workout.exercises[Days.beside(delta)].title);
   // Another exercise leaves a running rest alone. Another day does not.
   if(fresh||!Rest.running()){
+    Chime.quiet();
     Rest.prepare(ex.rest*1000);
     notice('');
     showRest();
@@ -160,7 +171,8 @@ function showDay(fresh){
 }
 function sync(){
   showRest();
-  if(atZero)syncAlarm();
+  if(over)syncAlarm();
+  if(!document.hidden&&Rest.running()&&alarmOn())Chime.ready();
   showTitle();
 }
 
@@ -182,7 +194,7 @@ const keys={
 // The rest counts from the moment the finger landed, by the clock on the wall.
 Controls.onPress(Object.keys(keys).map($),(id,at)=>keys[id](Date.now()-Math.round(performance.now()-at)),
   Object.fromEntries(['dayMinus','dayPlus','previousExercise','nextExercise','restMinus','restPlus'].map(id=>[id,'step'])));
-for(const type of ['pointerup','click'])window.addEventListener(type,()=>{Rest.running()&&alarmOn()?Chime.ready():Chime.rest()});
+for(const type of ['pointerup','touchend','click','keyup'])window.addEventListener(type,()=>{Rest.running()&&alarmOn()?Chime.ready():Chime.rest()});
 document.addEventListener('visibilitychange',sync);
 window.addEventListener('pageshow',sync);
 $('receipt').addEventListener('close',()=>{if(!$('receipt').open)sync()});
