@@ -12,6 +12,11 @@ workout and track time. Keep it simple. Work in progress.
   There are no weeks to go back to and no history. Do not add session recording.
 - The workout receipt is view-only for now, on the owner's word: no ticking, no logging of
   sets, no routine editor. Ticks, sets and routines saved by V88 and before stay stored.
+- Sets, repetitions, weight and rest can be changed for today (the owner's choice, 2027-01-01): hold a number until it blinks, and PREV and
+  NEXT are - and +. Next week the plan's own numbers are back. Changing those is for the routine editor, which comes later and
+  will also hold the size of the steps (`edit_steps` and `numbers` in `edit.js` until then). Keep it simple: it replaces notes, a
+  calculator and a timer, and is no fitness app.
+- NEXT during a rest only looks ahead: the rest goes on, and RESET takes the rest of the exercise that is shown.
 - The app opens on today and never changes the day in the middle of a session.
 - Closing the app resets the stopwatch and rest timer, because the app cannot tell
   anyone that they are still running. Being away for 3 hours counts as closing it
@@ -86,6 +91,8 @@ On the screen:
 - `chime.js`, `Chime`: the three pings when a rest is over, once. `loud` is how loud
 - `awake.js`, `Awake`: keeps the screen on, only while a rest runs
 - `training.js`, `Training`: the training screen
+- `edit.js`, `Edit`: a number that is held blinks, and PREV and NEXT change it. It ends by a tap or after 5 seconds without a touch, so that
+  the keys never stay - and + by accident. Starts before `training.js`
 - `receipt-workout.js`: the workout receipt, for viewing only
 
 Shared with the owner's other apps, the same folder in each:
@@ -234,7 +241,8 @@ Run all three before proposing a release. The first needs only Node, the others 
 
     node --test tests/*.test.mjs
     python3 tests/stability.py        # with 1, 2 or 3 behind it: a third of the checks, to run side by side. Repeat a failed `tired` or `steps` alone: they time the browser
-    python3 tests/alarm.py            # the same, for the pings after a rest: every way found to break them
+    python3 tests/alarm.py            # with 1 or 2 behind it: half. The pings after a rest: every way found to break them
+    python3 tests/edit.py             # the same, for changing the numbers
     git worktree add /tmp/base <last approved commit>
     python3 tests/compare.py /tmp/base .
 

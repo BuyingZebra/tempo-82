@@ -39,12 +39,15 @@ const Plan={
   // Words. Stored details stay intact, only the task's quantities are shown.
   unitLabel({unit}){return unit==='S'?'SEC':unit||'REPS'},
   loadText(t){return t.load?t.load+' LB':''},
-  // The amount as two digits, a range as its middle.
+  // The amount as a number, a range as its middle.
+  amount(ex){
+    const range=/^(\d+)-(\d+)$/.exec(ex.display);
+    return range?Math.round((Number(range[1])+Number(range[2]))/2):ex.amount;
+  },
+  // And as two digits.
   amountDigits(ex){
     if(ex.checkOnly)return '';
-    if(ex.display==='MAX')return 'MAX';
-    const range=/^(\d+)-(\d+)$/.exec(ex.display);
-    return pad(range?Math.round((Number(range[1])+Number(range[2]))/2):ex.amount);
+    return ex.display==='MAX'?'MAX':pad(this.amount(ex));
   }
 };
 const plan_isExercise=t=>Store.isRecord(t)&&typeof t.title==='string'&&!!t.title.trim()&&

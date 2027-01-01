@@ -70,6 +70,11 @@ def label(name,w,h,items,font):
             d.rounded_rectangle((X-a,Y-b,X+a,Y+b),.02*k,fill=255)
             if t=='+':d.rounded_rectangle((X-b,Y-a,X+b,Y+a),.02*k,fill=255)
             continue
+        if t in('(+)','(-)'):   # in a ring: what the key does while a value blinks
+            r,a,b,l=size*k/2,.168*k,.054*k,.064*k
+            d.ellipse((X-r,Y-r,X+r,Y+r),outline=255,width=round(l));d.rectangle((X-a,Y-b,X+a,Y+b),fill=255)
+            if t=='(+)':d.rectangle((X-b,Y-a,X+b,Y+a),fill=255)
+            continue
         f=ImageFont.truetype(font,int(size*k));ws=[f.getlength(c)+track*size*k for c in t];x0=X-(sum(ws)-track*size*k)/2;asc=f.getbbox('H',anchor='ls');mid=-(asc[1])/2
         for c,a in zip(t,ws):d.text((x0,Y+mid),c,font=f,fill=255,anchor='ls');x0+=a
     p=f'{OUT}label-{which}-{name}.png';im.save(p);return p
@@ -155,7 +160,7 @@ OR,INK,CR=(199,45,17),(48,46,44),(246,240,228);F=FONT
 card_=lambda b:(b[0]-.382,b[1]-.4195,b[2],b[3]);SCREEN,LCDBOX=card_(places.SCREEN),card_(places.LCD);O=[card_(b) for b in places.KEYS.values()];m=.032;K=[(x+m,y+m,w-2*m,h-2*m) for x,y,w,h in O]
 RUB=[(n,card_(b),'-' if n.endswith('Minus') else '+') for n,b in places.SMALL.items()] if which=='train' else []
 one=lambda w:[(w,0,0,.76,.07)];big1=lambda w:[(w,0,0,1.15,.06)];big2=lambda a,b:[(a,0,.67,1.15,.06),(b,0,-.67,1.15,.06)]
-L4=[('reset',one('RESET')),('recall',one('RECALL')),('split',big2('LAP','RELEASE')),('start',big2('START','STOP'))] if which=='chrono' else [('previousExercise',one('PREV')),('nextExercise',one('NEXT')),('restReset',big1('RESET')),('restToggle',big2('START','STOP'))]
+L4=[('reset',one('RESET')),('recall',one('RECALL')),('split',big2('LAP','RELEASE')),('start',big2('START','STOP'))] if which=='chrono' else [('previousExercise',one('PREV')+[('(-)',-2.53,0,.84,0)]),('nextExercise',one('NEXT')+[('(+)',2.53,0,.84,0)]),('restReset',big1('RESET')),('restToggle',big2('START','STOP'))]
 IV=(230,224,212)
 SKIN=(19,.016,.34);SOFT=(35,34,32)
 for (n,l),k in zip(L4[:2],K[:2]):pill(n,*mid(*k),SOFT,CR,l,F)

@@ -29,8 +29,8 @@ main{overscroll-behavior-x:none}
 #nameWindow{width:6.66rem}
 #nameWindow svg{width:100%;overflow:visible}
 .targets.labels{left:.2rem;top:2.01rem;width:7.5rem;height:1.84rem;padding-top:.075rem;font-size:.33rem;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.targets>div{display:flex;flex-direction:column;align-items:center;gap:.15rem;line-height:.32rem}
-.targets>div svg{display:block;fill:currentColor;height:1.13rem;filter:var(--projection)}
+.targets>.number{color:inherit;background:none;border-radius:0;font:inherit;letter-spacing:inherit;text-indent:0;-webkit-touch-callout:none;display:flex;flex-direction:column;align-items:center;gap:.15rem;line-height:.32rem}
+.targets>.number svg{display:block;fill:currentColor;height:1.13rem;filter:var(--projection)}
 /* The rubber keys in the screen. They are small, as on a watch, but a finger may land well around them. */
 .pair{position:absolute}
 .pair .keycap,.pill{border-radius:.4rem}
@@ -51,6 +51,7 @@ main{overscroll-behavior-x:none}
 #alarmToggle::before{content:"";position:absolute;inset:-.08rem}
 #alarmToggle[aria-pressed=false] #alarmIcon{opacity:var(--off)}
 @media(prefers-reduced-motion:reduce){
+  .number.editing{outline:.04rem solid var(--lcd);outline-offset:-.03rem}
   #alarmToggle.complete #alarmIcon{outline:.04rem solid var(--lcd);outline-offset:.05rem}
 }
 

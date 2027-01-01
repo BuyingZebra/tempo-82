@@ -44,29 +44,30 @@ const Days={
     this.save();
   },
 
-  // Keeps the exercise's new rest, in seconds, for today and for future sessions.
-  setRest(rest){
-    const workout=this.current(),exercise=this.exercise();
-    exercise.rest=rest;
-    if(!this.save(true))return;
-    this.changePlan(plan=>plan.findIndex(t=>t.title===exercise.title),t=>({...t,rest}));
+  // A new number for today: sets, amount, load or rest. Next week the plan's own is back.
+  change(field,value){
+    const exercise=this.exercise();
+    exercise[field]=value;
+    if(field!=='amount')return this.save(field);
+    delete exercise.display;   // MAX, or a range
+    return this.save(field,'display');
   },
-  // Future sessions only. The receipt in use is saved first, so it keeps its own.
+  // Future sessions only, for the editor to come. Save the receipt in use first, so that it keeps its own.
   changePlan(find,update){
     const workout=this.current(),plan=Plan.change(workout.day,workout.plan,find,update);
     if(plan)workout.plan=plan;
     return !!plan;
   },
 
-  // A second open copy may have saved something since. Its list counts, and only a new rest
-  // is added to it. After a failed save, or if the lists differ, this copy's own list counts.
+  // A second open copy may have saved something since. Its list counts, and only the fields
+  // that were changed here are added to it. After a failed save, or if the lists differ, this copy's own list counts.
   // Exercises keep whatever else is stored with them, such as ticks and sets logged in V88
   // and before.
-  save(rest=false){
+  save(...fields){
     const workout=this.current(),{storage,selected,exercises}=workout;
     const saved=workout.unsaved?null:days_read(storage).exercises;
     if(saved?.length===exercises.length&&saved.every((t,i)=>t.title===exercises[i].title)){
-      if(rest)saved[selected].rest=exercises[selected].rest;
+      for(const field of fields)saved[selected][field]=exercises[selected][field];
       workout.exercises=saved;
     }
     workout.unsaved=!Store.write(storage,{selected,exercises:workout.exercises});

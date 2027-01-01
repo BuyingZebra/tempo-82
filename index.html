@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="kit/kit.css?v=d0892195">
 <link rel="stylesheet" href="places.css?v=9620f078">
 <link rel="stylesheet" href="style.css?v=4dc2fda6">
-<link rel="stylesheet" href="training.css?v=98d5238f">
+<link rel="stylesheet" href="training.css?v=0e5f30bc">
 <link rel="stylesheet" href="receipt.css?v=3d9a69cb">
 <!-- With ./, kit/stamp.py leaves these addresses as they are in style.css. Otherwise the fonts load twice. -->
 <link rel="preload" as="font" type="font/woff" crossorigin href="./page-mono.woff">
@@ -32,10 +32,10 @@
 <script defer blocking="render" src="timer.js?v=18cd3cfa"></script>
 <script defer blocking="render" src="laps.js?v=96fdb25a"></script>
 <script defer blocking="render" src="rest.js?v=5e40e9ea"></script>
-<script defer blocking="render" src="plan.js?v=e4f87fe3"></script>
-<script defer blocking="render" src="days.js?v=da8fdae4"></script>
+<script defer blocking="render" src="plan.js?v=902c968f"></script>
+<script defer blocking="render" src="days.js?v=3bdf14f5"></script>
 <script defer blocking="render" src="fade.js?v=f86f563e"></script>
-<script defer blocking="render" src="lcd.js?v=72755dff"></script>
+<script defer blocking="render" src="lcd.js?v=bd8934c9"></script>
 <script defer blocking="render" src="screen.js?v=331d2175"></script>
 <script defer blocking="render" src="controls.js?v=7da0bc62"></script>
 <script defer blocking="render" src="press.js?v=a7046a4c"></script>
@@ -45,8 +45,9 @@
 <script defer blocking="render" src="receipt.js?v=1168adaf"></script>
 <script defer blocking="render" src="chime.js?v=19861344"></script>
 <script defer blocking="render" src="awake.js?v=49618542"></script>
-<script defer blocking="render" src="training.js?v=d4065b07"></script>
-<script defer blocking="render" src="receipt-workout.js?v=5a6c5b1c"></script>
+<script defer blocking="render" src="edit.js?v=a0fb0f40"></script>
+<script defer blocking="render" src="training.js?v=8541ce22"></script>
+<script defer blocking="render" src="receipt-workout.js?v=3b87d162"></script>
 </head>
 <body>
 <main aria-label="TEMPO 82" data-debug-label="App" data-debug-outer>
@@ -94,9 +95,9 @@
   <span id="nameWindow" aria-hidden="true"></span>
  </button>
  <div class="targets labels" data-debug-label="Targets">
-  <div id="setsTarget"></div>
-  <div id="amountTarget"></div>
-  <div id="weightTarget"></div>
+  <button id="setsTarget" type="button" class="number"></button>
+  <button id="amountTarget" type="button" class="number"></button>
+  <button id="weightTarget" type="button" class="number"></button>
   <svg class="rules" viewBox="0 0 750 184" aria-hidden="true"><path stroke-width="3" d="M250 0V184M500 0V184"/></svg>
  </div>
  <div class="lower" data-debug-label="Rest">
@@ -135,7 +136,7 @@
  <button id="goChrono" aria-label="Stopwatch" title="Stopwatch (←)" aria-current="page"></button>
  <button id="goTraining" aria-label="Training" title="Training (→)"></button>
 </nav>
-<footer id="footer" data-debug-label="Footer"><span id="version">Version: 1.1.9</span><a id="lcdLink" href="reference/">LCD</a></footer>
+<footer id="footer" data-debug-label="Footer"><span id="version">Version: 1.2.0</span><a id="lcdLink" href="reference/">LCD</a></footer>
 </main>
 <dialog id="receipt" aria-labelledby="slipTitle">
  <div id="paper" tabindex="-1" autofocus></div>

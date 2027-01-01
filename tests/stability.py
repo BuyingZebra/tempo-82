@@ -94,8 +94,8 @@ def cycle(ctx):
     h = at(ctx, WED + datetime.timedelta(days=6, hours=2)); first = day(h)
     h.evaluate("$('dayPlus').click()"); a, i, m = day(h), chosen(h), shown(h); h.close()
     k = at(ctx, WED + datetime.timedelta(days=7)); b, j, n = day(k), chosen(k), shown(k)
-    # The new week starts blank, but keeps the changed rest.
-    return (first, a, b, i, j) == ('TUE', 'WED', 'WED', 1, 0) and m[0][0] == 'X' and 'X' not in n[0] and m[1] == n[1], f'Tuesday shows {a} {m[:2]}, next Wednesday {n[:2]}'
+    # The new week starts blank, with the rest of the plan: 15 s more was for that day only.
+    return (first, a, b, i, j) == ('TUE', 'WED', 'WED', 1, 0) and m[0][0] == 'X' and 'X' not in n[0] and m[1][1] == '1:15' and n[1][1] == '1:00', f'Tuesday shows {a} {m[:2]}, next Wednesday {n[:2]}'
 
 def midnight(ctx):
     g = at(ctx, WED.replace(hour=23, minute=57)); g.click('#start'); tick(g, 0)

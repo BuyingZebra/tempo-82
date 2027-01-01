@@ -139,28 +139,35 @@ function pressRest(act){
   notice('');
   showRest();
 }
-// The keys set this exercise's rest time. A countdown in progress moves with it.
+// The keys set this exercise's rest time, for today. A countdown in progress moves with it.
 function adjustRest(change){
   const wall=Date.now();
   if(!Rest.canAdjust(change,wall))return;
   Chime.quiet();
   Rest.adjust(change,wall);
   notice('');
-  Days.setRest(Rest.preset/1000);
+  Days.change('rest',Rest.preset/1000);
   showRest();
 }
 
 // ---- Day and exercise
+function showNumbers(){
+  const ex=Days.exercise(),{exercises}=Days.current();
+  panel.sets(ex.checkOnly?'':pad(ex.sets),'SETS');
+  panel.amount(Plan.amountDigits(ex),Plan.unitLabel(ex));
+  // No weight shows nothing, but that cannot be seen to blink.
+  panel.weight(ex.load||Edit.editing('weightTarget')?String(ex.load||0):'','WEIGHT');
+  for(const [id,label,sign,delta] of [['previousExercise','Previous','Decrease',-1],['nextExercise','Next','Increase',1]])
+    $(id).setAttribute('aria-label',Edit.on()?sign+' '+Edit.words():label+' exercise, '+exercises[Days.beside(delta)].title);
+}
+Edit.onChange=showNumbers;
 function showDay(fresh){
+  Edit.stop();
   const workout=Days.current(),ex=Days.exercise();
   panel.day.write(workout.day.slice(0,3));
   $('weekday').setAttribute('aria-label',workout.day);
   showTitle();
-  panel.sets(ex.checkOnly?'':pad(ex.sets),'SETS');
-  panel.amount(Plan.amountDigits(ex),Plan.unitLabel(ex));
-  panel.weight(ex.load?String(ex.load):'','WEIGHT');
-  for(const [id,label,delta] of [['previousExercise','Previous',-1],['nextExercise','Next',1]])
-    $(id).setAttribute('aria-label',label+' exercise, '+workout.exercises[Days.beside(delta)].title);
+  showNumbers();
   // Another exercise leaves a running rest alone. Another day does not.
   if(fresh||!Rest.running()){
     Chime.quiet();
@@ -181,11 +188,13 @@ Days.onChange=showDay;
 Days.open();
 resumeRest();
 
+// PREV and NEXT are - and + while a number blinks (edit.js).
+const step=delta=>Edit.on()?Edit.press($(delta<0?'previousExercise':'nextExercise'),delta):Days.selectBeside(delta);
 const keys={
   dayMinus:()=>Days.step(-1),
   dayPlus:()=>Days.step(1),
-  previousExercise:()=>Days.selectBeside(-1),
-  nextExercise:()=>Days.selectBeside(1),
+  previousExercise:()=>step(-1),
+  nextExercise:()=>step(1),
   restMinus:()=>adjustRest(-15000),
   restPlus:()=>adjustRest(15000),
   restToggle:wall=>pressRest(()=>Rest.toggle(wall)),
@@ -201,7 +210,7 @@ window.addEventListener('pageshow',sync);
 // For the log of touches: what could be in the way of a press.
 Touches.state(()=>[`page ${Swipe.page()+1} at ${Math.round($('deck').scrollLeft)}`,`card at ${Math.round($(Swipe.page()?'trainer':'face').getBoundingClientRect().left)}`,
   Rest.running()?'rest on':Rest.over?'rest over':'rest off',`sound ${Chime.sound?.state||'none'}`,Awake.lock&&!Awake.lock.released?'screen kept on':'',
-  Timer.running?'stopwatch on':'',$('receipt').open?'receipt open':''].filter(Boolean).join(', '));
+  Timer.running?'stopwatch on':'',Edit.on()?'a number blinks':'',$('receipt').open?'receipt open':''].filter(Boolean).join(', '));
 $('receipt').addEventListener('close',()=>{if(!$('receipt').open)sync()});
 
 // Back after hours away: today's receipt, and no timer.

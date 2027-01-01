@@ -39,9 +39,17 @@ test('previous and next go around the list, one day at a time, and are remembere
   assert.equal(open(WED,box).Days.current().selected,1);
   Days.show(0);Days.selectBeside(-1);assert.equal(Days.current().selected,0);   // Sunday has one
 });
-test('a new rest is kept for today and for later weeks',()=>{
-  const {Days,box}=open(WED);Days.setRest(75);
-  assert.equal(open('2026-12-30T09:00:00',box).Days.exercise().rest,75);
+test('new numbers are for today: kept when reopened, and next week the plan is back',()=>{
+  const {Days,box}=open(WED);Days.selectBeside(-1);Days.selectBeside(-1);
+  const was=plain(Days.exercise()),now={sets:was.sets-1,amount:was.amount-2,load:25,rest:75};
+  for(const [field,value] of Object.entries(now))Days.change(field,value);
+  const again=open(WED,box).Days;assert.deepEqual(plain(again.exercise()),{...was,...now});
+  const next=open('2026-12-30T09:00:00',box).Days;next.selectBeside(-1);next.selectBeside(-1);
+  assert.deepEqual(plain(next.exercise()),was);
+});
+test('a changed amount replaces a range or MAX',()=>{
+  const {Days,Plan}=open(WED);Days.exercise().display='8-12';assert.equal(Plan.amountDigits(Days.exercise()),'10');
+  Days.change('amount',9);assert.equal(Plan.amountDigits(Days.exercise()),'09');
 });
 test('editing the routine leaves the receipt in use alone',()=>{
   const {Days,box}=open(WED),was=Days.exercise().sets;
@@ -54,13 +62,13 @@ test('what a second copy or an earlier version stored is not overwritten',()=>{
   a.Days.save();
   const old=JSON.parse(a.box[key]);old.exercises[0].done=true;old.exercises[0].actual=[set,null];old.exercises[2].rest=33;
   a.box[key]=JSON.stringify(old);
-  b.Days.setRest(75);b.Days.selectBeside(1);
+  b.Days.change('rest',75);b.Days.selectBeside(1);
   const now=JSON.parse(a.box[key]);
   assert.deepEqual([now.exercises[0].done,now.exercises[0].actual,now.exercises[0].rest,now.exercises[2].rest,now.selected],[true,[set,null],75,33,1]);
 });
 test('a failed save keeps the choices made',()=>{
   const {Days,box}=open(WED);Days.save();memory.room=false;
-  Days.setRest(75);Days.selectBeside(1);Days.setRest(45);Days.refresh();
+  Days.change('rest',75);Days.selectBeside(1);Days.change('rest',45);Days.refresh();
   assert.deepEqual(plain(Days.current().exercises.slice(0,2).map(e=>e.rest)),[75,45]);assert.equal(Days.current().unsaved,true);
   memory.room=true;assert.equal(Days.save(),true);
   assert.deepEqual(JSON.parse(box[Days.current().storage]).exercises.slice(0,2).map(e=>e.rest),[75,45]);

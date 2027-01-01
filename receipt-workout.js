@@ -92,6 +92,7 @@ function endRecord(){
 $('workoutName').onclick=event=>{
   // Touch and mouse dismissal should not restore a keyboard ring to the name.
   if(event.detail>0)event.currentTarget.blur();
+  Edit.stop();
   Days.refresh();
   const workout=Days.current();
   begin(workout.name,'','');

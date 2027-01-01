@@ -489,7 +489,6 @@ function targetDisplay(node,capacity){
     word(unit);
     legend.classList.toggle('ghost',!value);
     node.setAttribute('aria-label',value?value+' '+unit:(node.id==='weightTarget'?'No weight':''));
-    node.setAttribute('role','img');
   };
 }
 // Clock pictures are made for the exact pixel size on screen.
