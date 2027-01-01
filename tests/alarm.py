@@ -83,7 +83,10 @@ def _(g):
     start(g, 700); wait(g, 150); g.tap('#workoutName'); wait(g, 1700); g.keyboard.press('Escape'); wait(g, 700)
     assert g.evaluate("$('alarmToggle').classList.contains('complete')"), 'the bell is still'
 @check('the bell off during the rest', 0)
-def _(g): start(g, 800); wait(g, 150); g.tap('#alarmToggle'); wait(g, 1700)
+def _(g):
+    bell = "['on','off'].map(n=>getComputedStyle(document.querySelector('#alarmIcon .'+n)).opacity).join()"
+    assert g.evaluate(bell) == '1,0', 'the bell is crossed out'
+    start(g, 800); wait(g, 150); g.tap('#alarmToggle'); assert g.evaluate(bell) == '0,1', 'the bell is not crossed out'; wait(g, 1700)
 @check('the bell off and on again during the rest', 3)
 def _(g): start(g, 1100); wait(g, 150); g.tap('#alarmToggle'); wait(g, 200); g.tap('#alarmToggle'); wait(g, 1900)
 @check('the bell off while it pings: silent at once', (1, 2))

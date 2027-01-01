@@ -49,7 +49,8 @@ main{overscroll-behavior-x:none}
 #record{background:none;letter-spacing:normal;text-indent:0;border-radius:0;outline-offset:0}
 #alarmToggle{position:absolute;left:1.55rem;top:.32rem;background:none;width:1.08rem;height:1.08rem;border-radius:.12rem;color:var(--lcd)}
 #alarmToggle::before{content:"";position:absolute;inset:-.08rem}
-#alarmToggle[aria-pressed=false] #alarmIcon{opacity:var(--off)}
+/* On: the bell with its waves. Off: the bell crossed out. */
+#alarmToggle[aria-pressed=false] .on,#alarmToggle[aria-pressed=true] .off{opacity:var(--off)}
 @media(prefers-reduced-motion:reduce){
   .number.editing{outline:.04rem solid var(--lcd);outline-offset:-.03rem}
   #alarmToggle.complete #alarmIcon{outline:.04rem solid var(--lcd);outline-offset:.05rem}

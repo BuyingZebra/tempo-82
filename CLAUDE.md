@@ -174,8 +174,8 @@ pages have the same measures: the layout stands there once, and `style.css` has 
   | Receipt: `box-shadow` in `receipt.css` | 0, 18px and 0, 2px | 13px, 13px and 1.4px, 1.4px |
   | Lamp of the reference LCD: `from` in `reference/data.js` | 337 | 315 |
 - The shadow of the case is a picture (`shadow.webp`, made by `pack.py`). As a `box-shadow` the iPhone drew a dark square at a corner.
-- The labels on the frame are the owner's: in gold what it can do, in grey two functions of that page. The runner and the lifter come from
-  Adobe Stock 2181338858, only the two shapes, in `index.html`. Keep the stock file itself out of this public repository.
+- The labels on the frame are the owner's: in gold what it can do, in grey two functions of that page. The runner on a treadmill and the cable machine (the owner's
+  choice: figures of one size, both on a machine) come from Adobe Stock 2181338858, only the two shapes, in `index.html`. Keep the stock file itself out of this public repository.
 - The words on the case and keys are in the pictures. A change of wording means making them
   again. The logo and runner in `index.html` are for the receipts and for `print.html`.
 - `case/bake/` is not in the offline copy.

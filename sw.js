@@ -16,8 +16,8 @@ Offline.start("tempo-82",{
  "case/key-restReset.webp": "f9796e14",
  "case/key-split.webp": "e2990804",
  "case/key-start.webp": "3ab71ca1",
- "case/screen-chronograph.webp": "bdba8ee8",
- "case/screen-training.webp": "4d771c93",
+ "case/screen-chronograph.webp": "ea490b09",
+ "case/screen-training.webp": "4e09d4b0",
  "case/shadow.webp": "8fa89e47",
  "case/window.webp": "ff93903e",
  "chime.js": "19861344",
@@ -25,7 +25,7 @@ Offline.start("tempo-82",{
  "days.js": "3bdf14f5",
  "edit.js": "a0fb0f40",
  "fade.js": "f86f563e",
- "index.html": "d20b0185",
+ "index.html": "14badcd6",
  "kit/debug.js": "46f6061b",
  "kit/footer.js": "b46b5a23",
  "kit/kit.css": "d0892195",
@@ -59,6 +59,6 @@ Offline.start("tempo-82",{
  "tempo-print.woff": "b1f613cf",
  "thermal.woff": "d5a27447",
  "timer.js": "18cd3cfa",
- "training.css": "0e5f30bc",
- "training.js": "8541ce22"
+ "training.css": "7556eb12",
+ "training.js": "9d61933b"
 },"tempo82:");

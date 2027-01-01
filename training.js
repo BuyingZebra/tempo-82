@@ -61,7 +61,7 @@ function showTitle(){
 }
 reduceMotion.addEventListener('change',showTitle);
 
-// ---- Rest alarm: the bell on the glass blinks until the next key, and three pings sound once. A tap on the bell turns both off.
+// ---- Rest alarm: the bell on the glass blinks until the next key, and three pings sound once. A tap on the bell turns both off, and crosses it out.
 const alarmToggle=$('alarmToggle'),alarmKey='tempo82.visualAlarm.v1';
 alarmToggle.setAttribute('aria-pressed',String(Store.read(alarmKey).enabled!==false));
 const alarmOn=()=>alarmToggle.getAttribute('aria-pressed')==='true';
