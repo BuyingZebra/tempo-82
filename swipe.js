@@ -76,5 +76,7 @@ deck.addEventListener('click',e=>{
 $('receipt').addEventListener('close',()=>setTimeout(()=>{
   if(!$('receipt').open)LCD.relayout(true);
 },150));
+// At rest: one card lies exactly in its place, and none is on its way.
+Debug.rest(()=>Math.abs(deck.scrollLeft-page*deck.clientWidth)<1&&!cards.some(card=>card.getAnimations().length));
 return {page:()=>page};
 })();

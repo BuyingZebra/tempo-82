@@ -3,8 +3,7 @@
 What every app has in common. The same folder goes into each app, unchanged: what differs is in the app's own `kit.json`.
 
 - `footer.js`: the footer, with "Version: 0.1.4" and the debug button.
-- `debug.js`, `Debug`: a coloured box with a name around every part of the screen, and a dotted one where a press on a button counts.
-  Only while nothing moves.
+- `debug.js`, `Debug`: a coloured box with a name around every part of the screen, and a dotted one where a press on a button counts. It shows only while everything is completely still. An app with pages that slide says when it is at rest: `Debug.rest(()=>true or false)`.
 - `touches.js`, `Touches`: a log of the last touches, to find out why a press did not count. It stays on the phone. The debug view
   has a button to copy it. An app may leave it out. `Touches.note('NEXT counted')` adds to it, `Touches.state(()=>'page 1')` what the
   app is like.

@@ -82,7 +82,7 @@ def label(name,w,h,items,font):
 # The pills and the small ones stand up a little, and go down well below the case, so that it is seen.
 # Only the three lines in the lower third of the big ones stand out, as the keys had up to version 88.
 HIGH,TRAVEL=.14,.7
-DEPTH=lambda n:TRAVEL if {**places.KEYS,**places.TRAINING,**places.SMALL}[n][3]>2 else .78
+DEPTH=lambda n:.52 if n in places.SMALL else TRAVEL if {**places.KEYS,**places.TRAINING}[n][3]>2 else .78
 RUBBER,PILLS,SHELL=(22,.02,.3),(22,.016,.3),(17,.012,.2)
 def key(name,x,y,w,h,rgb,inkc,items,font,sss,r=.52,edge=.13):
     KEYS[name]=dict(box=(x,y,w,h),parts=[]);large=h>5;red=rgb[0]>rgb[2]*3
@@ -147,6 +147,18 @@ def window(y,outer,holes,z,thick,bevel):
     # Drawn touch: the rounded edge turned to the lamp is paler, along the left and the top.
     g=N.new('ShaderNodeNewGeometry');d=N.new('ShaderNodeVectorMath');d.operation='DOT_PRODUCT';d.inputs[1].default_value=(-.62,.62,.48);L.new(g.outputs['Normal'],d.inputs[0]);ra=N.new('ShaderNodeMapRange');ra.interpolation_type='SMOOTHSTEP';ra.inputs['From Min'].default_value=.6;ra.inputs['From Max'].default_value=.88;ra.inputs['To Max'].default_value=.22;L.new(d.outputs['Value'],ra.inputs['Value'])
     df=N.new('ShaderNodeBsdfDiffuse');df.inputs['Color'].default_value=lin((206,204,198));e=N.new('ShaderNodeMixShader');L.new(ra.outputs[0],e.inputs[0]);L.new(q.outputs[0],e.inputs[1]);L.new(df.outputs[0],e.inputs[2]);L.new(e.outputs[0],N['Material Output'].inputs['Surface'])
+    # Over the small keys the front only has an opening, and its edge is not seen: the edge that is seen is that of the frame. Standing
+    # .26 above the frame, it looked like a raised ring around the key.
+    def math_(op,a,b=None):
+        n=N.new('ShaderNodeMath');n.operation=op;L.new(a,n.inputs[0])
+        if isinstance(b,(int,float)):n.inputs[1].default_value=b
+        elif b:L.new(b,n.inputs[1])
+        return n.outputs[0]
+    ge=N.new('ShaderNodeNewGeometry');no,po=N.new('ShaderNodeSeparateXYZ'),N.new('ShaderNodeSeparateXYZ');L.new(ge.outputs['True Normal'],no.inputs[0]);L.new(ge.outputs['Position'],po.inputs[0])
+    hole=math_('LESS_THAN',math_('ABSOLUTE',no.outputs[2]),.995)
+    for where in(math_('LESS_THAN',po.outputs[1],Y(8.05)),math_('GREATER_THAN',po.outputs[1],Y(9.02)),math_('LESS_THAN',math_('ABSOLUTE',po.outputs[0]),8.1)):hole=math_('MULTIPLY',hole,where)
+    mt=N.new('ShaderNodeBsdfTransparent')
+    e=N.new('ShaderNodeMixShader');L.new(hole,e.inputs[0]);L.new(N['Material Output'].inputs['Surface'].links[0].from_socket,e.inputs[1]);L.new(mt.outputs[0],e.inputs[2]);L.new(e.outputs[0],N['Material Output'].inputs['Surface'])
     x=0;plate('window',outer,holes,z,thick,bevel,m)
     # What the window mirrors: a pale room, brighter to the upper left. Seen by reflections only.
     e=loft('room',[ring(x,y+3,60,60,1,60),ring(x,y+3,.1,.1,.02,60)],bpy.data.materials.new('room'));m=e.data.materials[0];m.use_nodes=True;N,L=m.node_tree.nodes,m.node_tree.links;g=N.new('ShaderNodeNewGeometry');d=N.new('ShaderNodeVectorMath');d.operation='DOT_PRODUCT';d.inputs[1].default_value=(-.52,.85,0);s=N.new('ShaderNodeMapRange');s.interpolation_type='SMOOTHSTEP'
@@ -186,7 +198,12 @@ def front(cuts):
 front([(*box(*b),2*places.ROUND_SMALL) for _,b,_ in RUB])
 loft('back',[ring(0,Y(5.31),17,15.2,.5,-.7),ring(0,Y(5.31),.1,.1,.02,-.7)],dark)
 # Small pills of the same rubber, through holes in the clear front and in the frame. The signs are larger than letters.
-for n,b,sign in RUB:pill(n,*mid(b[0]+.03,b[1]+.03,b[2]-.06,b[3]-.06),SOFT,CR,[(sign,0,0,.56,0)],F,top=.37,edge=.23,low=-.68)
+# They stand as high above the frame as PREV and NEXT above their tray, and the frame bends down into each hole.
+EDGE=.07;lip=material('lip',(40,39,37),.5,grain=.004,spec=.3)
+for n,b,sign in RUB:
+    x,y,w,h=mid(*b);at=lambda o,z:ring(x,y,w+2*o,h+2*o,h/2+o,z)
+    loft('lip-'+n,[at(EDGE+.05,-.109),at(EDGE,-.109)]+[at(EDGE*(1-math.sin(t)),-.109-EDGE*(1-math.cos(t))) for t in(math.pi/2*k/10 for k in range(1,11))]+[at(0,-.68)],lip,cap=False,flip=True)
+for n,b,sign in RUB:pill(n,*mid(b[0]+.03,b[1]+.03,b[2]-.06,b[3]-.06),SOFT,CR,[(sign,0,0,.56,0)],F,top=.11,edge=.23,low=-.68)
 GLASS=mid(*LCDBOX);lcd=material('lcd',(196,204,188),.95,grain=0,spec=0);loft('lcd',[ring(0,Y(5.03),16.3,12.2,.5,-.52),ring(0,Y(5.03),.1,.1,.02,-.52)],lcd)
 bg=(104,101,96)   # the charcoal ground of the app up to 1.2.0: a little of its light falls on the case
 p=loft('table',[ring(0,0,200,200,1,-2.6),ring(0,0,.1,.1,.02,-2.6)],material('table',bg,.8,grain=.02));

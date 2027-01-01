@@ -235,7 +235,7 @@ def footer(ctx):
         ok = g.evaluate("""()=>{const at=s=>document.querySelector(s).getBoundingClientRect(),v=at('#version'),l=at('#lcdLink'),d=at('#debug'),c=at('#face .screen');
           return Math.abs(l.left+l.right-innerWidth)<1.5&&v.right<l.left&&l.right<d.left&&(c.width<240||Math.abs(v.left-c.left)<1.5)&&Math.abs(v.left+d.right-innerWidth)<1.5&&at('#goChrono').bottom<=l.top+.5
             &&Math.abs(v.top+v.bottom-d.top-d.bottom)<2&&v.top>at('.keys').bottom&&d.bottom<=innerHeight&&getComputedStyle($('debug')).color===getComputedStyle($('version')).color}""")
-        g.click('#debug'); g.wait_for_timeout(150); names = g.evaluate("[...document.querySelectorAll('.kitLabel')].map(n=>n.textContent)")
+        g.click('#debug'); g.wait_for_timeout(600); names = g.evaluate("[...document.querySelectorAll('.kitLabel')].map(n=>n.textContent)")
         g.click('#debug'); g.wait_for_timeout(100)
         if not ok or not {'App', 'Stopwatch', 'LCD', 'Keys', 'Tabs', 'Footer'} <= set(names) or g.evaluate("!!document.getElementById('kitOverlay')") or g.faults: bad.append((w, h, ok, g.faults))
         g.close()
@@ -267,16 +267,39 @@ def turned(ctx):
     return wrong == [62, 'restToggle'] and seen == [[0, 'nextExercise']] * 2 and 'page was scrolled 0,62, put back to 0,0' in g.evaluate('Touches.text()') and not g.faults, f'moved {wrong}, then {seen} {g.faults}'
 
 def debug(ctx):
-    """The debug view shows while nothing moves, is gone during a slide and back after it. Its button copies the log, which has the press on NEXT and that it counted, and nothing of the workout."""
-    ctx.grant_permissions(['clipboard-read', 'clipboard-write']); g = opened(ctx); boxes = "document.querySelectorAll('.kitBox').length"
-    g.evaluate("$('goTraining').click();if(Days.day===0)Days.step(1)"); g.wait_for_timeout(1000); g.click('#nextExercise'); g.click('#debug'); g.wait_for_timeout(400)
-    still = g.evaluate(boxes); dots = g.evaluate("document.querySelectorAll('.kitTouch').length"); g.evaluate("$('goChrono').click()"); g.wait_for_timeout(140)
-    during = []
-    for _ in range(5): during.append(g.evaluate(boxes)); g.wait_for_timeout(80)
-    g.wait_for_timeout(900); after = g.evaluate(boxes); g.click('#kitCopy'); g.wait_for_timeout(200); log = g.evaluate('navigator.clipboard.readText()'); title = g.evaluate('Days.exercise().title')
+    """The debug view shows only while everything is completely still: looked at in every frame of a slide, of a finger that slides the page, holds
+    it halfway and lets go, and of a page left a little out of place. Only parts on the screen have a box. Its button copies the log, which
+    has the press on NEXT and that it counted, and nothing of the workout."""
+    ctx.grant_permissions(['clipboard-read', 'clipboard-write']); g = opened(ctx); bad = []; k = ctx.new_cdp_session(g)
+    boxes = lambda: g.evaluate("$('kitOverlay').hidden?0:document.querySelectorAll('.kitBox').length")
+    def touch(kind, x=None): k.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if x is None else [{'x': x, 'y': 280, 'id': 0}]})
+    # Each frame, after the app has done its work for it: is the view on while a card is not exactly in its place, or on a part that is elsewhere?
+    g.evaluate("""()=>{window.wrong=[];window.frames=0;(function f(){requestAnimationFrame(f);queueMicrotask(()=>{const o=document.getElementById('kitOverlay');frames++;if(!o||o.hidden)return;
+      const d=$('deck'),x=d.scrollLeft%d.clientWidth,on=[...document.querySelectorAll('.instrument')].map(c=>c.getBoundingClientRect().left).find(l=>Math.abs(l)<d.clientWidth/2);
+      const named=[...document.querySelectorAll('.kitBox')].find(b=>b.textContent==='Training'||b.textContent==='Stopwatch')?.getBoundingClientRect().left;
+      if(x||$('face').getAnimations().length||named!==on)wrong.push([x,named,on])})})()}""")
+    def still(name):
+        n = boxes()
+        if n < 9: bad.append((name, 'no view', n))
+        other = g.evaluate("(()=>{const t=[...document.querySelectorAll('.kitLabel')].map(n=>n.textContent);return t.includes('Training')&&t.includes('Stopwatch')||[...document.querySelectorAll('.kitBox')].some(b=>{const r=b.getBoundingClientRect();return r.right<=1||r.left>=innerWidth-1})})()")
+        if other: bad.append((name, 'a part that is not on the screen'))
+    g.evaluate("$('goTraining').click();if(Days.day===0)Days.step(1)"); g.wait_for_timeout(1000); g.click('#nextExercise'); g.click('#debug'); g.wait_for_timeout(600); still('at rest')
+    dots = g.evaluate("document.querySelectorAll('.kitTouch').length"); g.evaluate("$('goChrono').click()"); g.wait_for_timeout(1400); still('after a slide')
+    touch('touchStart', 330); g.wait_for_timeout(60); touch('touchMove', 308); g.wait_for_timeout(40)   # a browser leaves the first 15 px out
+    if boxes(): bad.append(('a finger that starts to slide', boxes()))
+    for x in range(300, 160, -10): touch('touchMove', x); g.wait_for_timeout(12)
+    g.wait_for_timeout(700); held = g.evaluate("$('deck').scrollLeft%$('deck').clientWidth")
+    if boxes() or not held: bad.append(('held halfway', boxes(), held))
+    touch('touchEnd'); g.wait_for_timeout(1500); still('after a swipe')
+    g.evaluate("$('deck').style.scrollSnapType='none';$('deck').scrollLeft+=Swipe.page()?-3:3"); g.wait_for_timeout(700)
+    if boxes(): bad.append(('3 px out of place', boxes()))
+    g.evaluate("$('deck').style.scrollSnapType='';$('deck').scrollLeft=Swipe.page()*$('deck').clientWidth"); g.wait_for_timeout(600); still('back in place')
+    wrong, frames = g.evaluate('[wrong.slice(0,4),frames]')
+    if wrong or frames < 60: bad.append(('seen while it moved', wrong, frames))
+    g.click('#kitCopy'); g.wait_for_timeout(200); log = g.evaluate('navigator.clipboard.readText()'); title = g.evaluate('Days.exercise().title')
     g.click('#debug'); g.reload(); g.wait_for_timeout(400); kept = '-> nextExercise counted' in g.evaluate('Touches.text()')
-    ok = still > 9 and dots > 8 and not any(during) and after > 9 and 'on nextExercise, seen nextExercise' in log and '-> nextExercise counted' in log and title not in log and kept
-    return ok and not g.faults, f'boxes still {still}, during the slide {during}, after {after}, touch areas {dots}, kept after a reload {kept} {g.faults}'
+    ok = not bad and dots > 8 and 'on nextExercise, seen nextExercise' in log and '-> nextExercise counted' in log and title not in log and kept
+    return ok and not g.faults, f'wrong: {bad}, touch areas {dots}, kept after a reload {kept} {g.faults}'
 
 def parts(ctx):
     """Every part lies inside the one it belongs to. Moved, it takes along all that is on it, and leaves only its opening in the case."""
@@ -320,10 +343,10 @@ def press(ctx):
             d = abs(down - up).max(2); h = y1 - y0; mid = slice(x0 + (x1 - x0) // 4, x1 - (x1 - x0) // 4); rows = lambda p, a, b: p[a:b, mid].mean((1, 2))
             # In the top fifth some of it is in clear shade; the lowest fifth, away from its edge, is not.
             shade = (rows(down, y0 + 6, y0 + h // 5) / rows(up, y0 + 6, y0 + h // 5)).min(); low = (rows(down, y1 - h // 5, y1 - 8) / rows(up, y1 - h // 5, y1 - 8)).mean()
-            # A raised key loses light at its lower edge too. Above it, where no shadow falls, nothing on the case moves.
+            # A raised key loses light at its lower edge too, the small ones the most: the wall of their hole is the nearest. Above it, where no shadow falls, nothing on the case moves.
             raised = key not in ('split', 'start', 'restReset', 'restToggle'); above = d[y0 - 26:y0 - 8, x0:x1].max()
             far = d.copy(); far[y0 - 32:y1 + 32, x0 - 32:x1 + 32] = 0
-            if d[y0:y1, x0:x1].max() < 20 or shade > .8 or low < (.6 if raised else .95) or above > 14 or far.max() > 4 or abs(again - up).max() > 2: bad.append((key, round(float(shade), 2), round(float(low), 2), int(above), int(far.max()), int(abs(again - up).max())))
+            if d[y0:y1, x0:x1].max() < 20 or shade > .8 or low < (.4 if key[-4:] in ('inus', 'Plus') else .6 if raised else .95) or above > 14 or far.max() > 4 or abs(again - up).max() > 2: bad.append((key, round(float(shade), 2), round(float(low), 2), int(above), int(far.max()), int(abs(again - up).max())))
     return not bad and not g.faults, f'wrong: {bad} {g.faults}'
 
 def tired(ctx):

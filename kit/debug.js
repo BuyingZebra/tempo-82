@@ -1,11 +1,13 @@
 'use strict';
 // Shows how the screen is put together: a coloured box with a name around every part that has a
 // data-debug-label, and a dotted one where a press on a button counts. The same as in the IDG calculator. It only looks, and
-// never changes the layout. It lies apart from the page, and is there only while that stands still.
+// never changes the layout. It lies apart from the page, and is there only while that stands completely still: nothing has moved
+// by any amount, nothing is on its way, no finger has moved that is still down, and the app says that it is at rest.
 // The outermost part also has data-debug-outer, and its name in the other corner.
 const Debug=(()=>{
 const colors=['#ff1744','#00e5ff','#76ff03','#ff9100','#d500f9','#ffff00','#00b0ff','#ff4081','#00e676','#651fff','#ff6d00','#18ffff','#c6ff00','#f50057','#00bfa5','#ffab00','#7c4dff','#ff5252','#69f0ae','#ffd740'];
-let overlay=null,sheet=null,timer=0,before='',drawn=false;
+let overlay=null,sheet=null,frame=0,before='',since=0,dragged=false;
+const rests=[];                          // what the app adds: each says whether it is at rest
 function box({element,rect},index){
   const box=document.createElement('div'),label=document.createElement('span');
   box.className='kitBox';
@@ -61,48 +63,67 @@ function copyKey(){
   };
   return key;
 }
+// Only what is on the screen. What just touches its edge belongs to a page beside it.
 const find=()=>[...document.querySelectorAll('[data-debug-label]')].map(element=>({element,rect:element.getBoundingClientRect()}))
-  .filter(({rect})=>rect.width>0&&rect.height>0&&rect.right>=0&&rect.bottom>=0&&rect.left<=innerWidth&&rect.top<=innerHeight);
-// Ten times a second it looks whether anything has moved. While it does, nothing is drawn.
-const pause=100;
-function look(){
-  const parts=find(),now=[innerWidth,innerHeight,...parts.map(({rect})=>[rect.left,rect.top,rect.width,rect.height].join())].join('|');
-  if(now!==before)clear();
-  else if(!drawn)draw(parts);
-  before=now;
-  timer=setTimeout(look,pause);
+  .filter(({rect})=>rect.width>0&&rect.height>0&&rect.right>1&&rect.bottom>1&&rect.left<innerWidth-1&&rect.top<innerHeight-1);
+// An animation that takes a part along, even if it has not got anywhere yet.
+const moves=['transform','translate','scale','rotate','left','top','width','height'];
+const onItsWay=parts=>document.getAnimations().some(a=>a.playState==='running'&&a.effect?.target&&
+  parts.some(({element})=>a.effect.target.contains(element))&&a.effect.getKeyframes().some(k=>moves.some(m=>m in k)));
+// It looks at every frame, before that is shown. What has moved is never seen with boxes around it.
+const quiet=250;                         // ms without any movement before they are drawn
+function look(now){
+  frame=requestAnimationFrame(look);
+  const parts=find(),v=window.visualViewport;
+  const places=[innerWidth,innerHeight,v?.scale,v?.offsetLeft,v?.offsetTop,...parts.map(({rect})=>[rect.left,rect.top,rect.width,rect.height].join())].join('|');
+  if(places!==before||dragged||onItsWay(parts)||!rests.every(rest=>rest())){before=places;clear()}
+  else if(overlay.hidden&&performance.now()-since>=quiet)draw(parts);
 }
 function clear(){
+  since=performance.now();
+  if(overlay.hidden)return;
+  overlay.hidden=true;
   sheet.replaceChildren();
-  drawn=false;
 }
 function draw(parts){
-  drawn=true;
   const areas=[...document.querySelectorAll('button')].filter(b=>!overlay.contains(b)).map(touchArea).filter(Boolean);
+  overlay.hidden=false;
   sheet.replaceChildren(...areas,...parts.map(box));
   const taken=[];
   for(const label of sheet.querySelectorAll('.kitLabel'))settle(label,taken);
 }
+// A finger that moves may be about to slide the page: gone before the page follows, and until the finger is off the screen.
+function drag(e){
+  if(overlay.contains(e.target))return;
+  dragged=true;clear();
+}
+function letGo(e){
+  if(e.touches.length)return;
+  if(dragged)clear();
+  dragged=false;
+}
+const quietly={capture:true,passive:true},watched=[['touchmove',drag],['touchend',letGo],['touchcancel',letGo],['scroll',clear],['wheel',clear],['resize',clear]];
 const isOn=()=>!!overlay;
 function show(on){
   if(on===isOn())return;
   if(on){
     overlay=document.createElement('div');
     overlay.id='kitOverlay';
+    overlay.hidden=true;
     sheet=document.createElement('div');
     sheet.setAttribute('aria-hidden','true');
     overlay.append(sheet);
     if(typeof Touches!=='undefined')overlay.append(copyKey());
     document.body.append(overlay);
-    before='';drawn=false;
-    window.addEventListener('scroll',clear,true);   // a slide begins: at once, not at the next look
-    look();
+    before='';since=0;dragged=false;
+    for(const [type,act] of watched)window.addEventListener(type,act,quietly);
+    frame=requestAnimationFrame(look);
   }else{
-    window.removeEventListener('scroll',clear,true);
-    clearTimeout(timer);
+    for(const [type,act] of watched)window.removeEventListener(type,act,quietly);
+    cancelAnimationFrame(frame);
     overlay.remove();
     overlay=sheet=null;
   }
 }
-return {show,isOn};
+return {show,isOn,rest(say){rests.push(say)}};   // rest: say() is true while the app is at rest
 })();
