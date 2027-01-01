@@ -142,10 +142,11 @@ pages have the same measures: the layout stands there once, and `style.css` has 
 - The keys are flat and level with the case at rest (the owner's rule): only the three grip lines on the big ones stand out,
   as up to version 88. Down, a key lies in its opening, in the shadow of the case.
   The gap around a key is thin, with a rim of the key's own plastic below it. No black outlines: they look drawn.
-- The ground is charcoal (`--ground` in `style.css`, and the table in `scene.py`): one light from the upper left corner of the
-  screen to the lower right one, whatever its size. On the Home Screen it runs behind the iPhone's clock through
-  `apple-mobile-web-app-status-bar-style`. The iPhone reads that only when the icon is added: an icon from before 1.0.8 keeps a
-  strip in one colour. Do not tune the ground to that strip.
+- The ground is charcoal (`--ground` in `style.css`, and the table in `scene.py`): one light from the upper left, darkest in the
+  lower right corner, whatever the size of the screen. Along the top it is just `--ground-color`, which the iPhone puts behind its clock.
+- Never set `apple-mobile-web-app-status-bar-style` to `black-translucent`. Apple calls it deprecated (WebKit bug 317153). With it an
+  iPhone leaves a strip at the bottom that no page can reach (62 px of 874, bugs 301994 and 313800) and blurs the top of the
+  page. 1.0.8 to 1.1.0 had it. The iPhone reads it when the icon is added, so an icon from those versions keeps both faults.
 - The shadow of the case is a picture (`shadow.webp`, made by `pack.py`). As a `box-shadow` the iPhone drew a dark square at a corner.
 - The words on the case and keys are in the pictures. A change of wording means making them
   again. The logo and runner in `index.html` are for the receipts and for `print.html`.
