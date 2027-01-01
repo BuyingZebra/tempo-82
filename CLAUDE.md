@@ -141,6 +141,9 @@ pages have the same measures: the layout stands there once, and `style.css` has 
   along the picture like a film). `controls.js` only says when a key is down.
 - The keys are flat and level with the case at rest (the owner's rule): only the three grip lines on the big ones stand out,
   as up to version 88. Down, a key lies in its opening, in the shadow of the case.
+  The gap around a key is thin, with a rim of the key's own plastic below it. No black outlines: they look drawn.
+- The ground is a medium charcoal grey (`--ground` in `style.css`, and the table in `scene.py`), lit from the upper left as the
+  device is. The iPhone's clock is white on it through `apple-mobile-web-app-status-bar-style`.
 - The words on the case and keys are in the pictures. A change of wording means making them
   again. The logo and runner in `index.html` are for the receipts and for `print.html`.
 - `case/bake/` is not in the offline copy.

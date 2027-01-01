@@ -270,19 +270,21 @@ def parts(ctx):
     return not bad and not g.faults, f'wrong: {bad} {g.faults}'
 
 def press(ctx):
-    """A key that goes down changes its shadow on the case as well, and comes back exactly. The places are those of the 3D scene."""
+    """A key that goes down lies in the shadow of the case along its top, leaves the rest as it was, and comes back exactly. The places are those of the 3D scene."""
     import io; import numpy as np; from PIL import Image
     sys.path.insert(0, str(ROOT) + '/case/bake'); import places
     bad = [] if open(places.FILE).read() == places.css() else ['places.css is not up to date: python3 case/bake/places.py']
     g = opened(ctx); see = lambda: np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB')).astype(int)
-    for page, keys in enumerate((('reset', 'recall', 'split', 'start'), ('previousExercise', 'nextExercise', 'restReset', 'restToggle', 'dayMinus', 'restPlus'))):
+    for page, keys in enumerate((('reset', 'recall', 'split', 'start'), ('previousExercise', 'nextExercise', 'restReset', 'restToggle', 'dayMinus', 'dayPlus', 'restMinus', 'restPlus'))):
         if page: g.evaluate("$('goTraining').click()"); g.wait_for_timeout(1000)
         for key in keys:
             up = see(); x0, y0, x1, y1 = g.evaluate("k=>{const r=$(k).getBoundingClientRect();$(k).classList.add('held');return [r.left,r.top,r.right,r.bottom].map(v=>Math.round(v*2))}", key)
             g.wait_for_timeout(200); down = see(); g.evaluate("k=>$(k).classList.remove('held')", key); g.wait_for_timeout(250); again = see()
-            d = abs(down - up).max(2); below = d[y1 + 1:y1 + 8, x0 + 40:x1 - 40].max() if len(keys) == 4 and key in ('split', 'start') else 99
+            d = abs(down - up).max(2); h = y1 - y0; mid = slice(x0 + (x1 - x0) // 4, x1 - (x1 - x0) // 4); rows = lambda p, a, b: p[a:b, mid].mean((1, 2))
+            # In the top fifth some of it is in clear shade; the lowest fifth, away from its edge, is not.
+            shade = (rows(down, y0 + 6, y0 + h // 5) / rows(up, y0 + 6, y0 + h // 5)).min(); low = (rows(down, y1 - h // 5, y1 - 8) / rows(up, y1 - h // 5, y1 - 8)).mean()
             far = d.copy(); far[y0 - 32:y1 + 32, x0 - 32:x1 + 32] = 0
-            if d[y0:y1, x0:x1].max() < 20 or below < 8 or far.max() > 4 or abs(again - up).max() > 2: bad.append((key, int(below), int(far.max()), int(abs(again - up).max())))
+            if d[y0:y1, x0:x1].max() < 20 or shade > .8 or low < .95 or far.max() > 4 or abs(again - up).max() > 2: bad.append((key, round(float(shade), 2), round(float(low), 2), int(far.max()), int(abs(again - up).max())))
     return not bad and not g.faults, f'wrong: {bad} {g.faults}'
 
 def steps(ctx):
@@ -313,8 +315,10 @@ def ground(ctx):
             a = np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB')).astype(int)
             stage = round(g.evaluate("$('stage').getBoundingClientRect().bottom") * 2)
             near = a[stage - 5:stage + 5]; step = abs(near[2:] - 2 * near[1:-1] + near[:-2]).max()   # a line is a sudden break
-            edges = max(abs(a[k] - [223, 219, 211]).max() for k in (0, -1))
-            if step > 6 or edges > 1: bad.append((w, h, page, int(step), int(edges)))
+            # Without the device there is only the charcoal of the background, from #514e4a to #85827c, without a break.
+            off = g.add_style_tag(content='.instrument{box-shadow:none!important}'); a = np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB')).astype(int); off.evaluate('n=>n.remove()')
+            ends = a; edges = max((ends - [133, 130, 124]).max(), ([81, 78, 74] - ends).max(), abs(np.diff(a, axis=0)).max(), abs(np.diff(a, axis=1)).max())
+            if step > 6 or edges > 2: bad.append((w, h, page, int(step), int(edges)))
         g.close()
     return not bad, f'lines found: {bad}'
 
@@ -332,7 +336,7 @@ with sync_playwright() as p:
     check('a phone with version 99 moves to the kit with its data', before_kit)
     check('the footer is in place, and its button shows the layout', footer)
     check('every part lies in its parent and takes along what is on it', parts)
-    check('a key that goes down takes its shadow away', press)
+    check('a key that goes down lies in the shadow of the case', press)
     check('a key moves by whole pictures, down and up', steps)
     check('the background has no line anywhere', ground)
     check('S1 closing the app resets the timers and keeps the receipt', relaunch)

@@ -76,7 +76,8 @@ def key(name,x,y,w,h,rgb,inkc,items,font,sss,r=.7,edge=.13):
     KEYS[name]=dict(box=(x,y,w,h),parts=[]);large=h>5;red=rgb[0]>rgb[2]*3
     if large:items=[(t,a,b+.74,s,k) for t,a,b,s,k in items]   # the word makes room for the lines
     glow=lambda much:((255,140,62),.75*much) if red else ((120,117,112),.35) if rgb[0]<90 else None
-    R=[ring(x,y,w,h,r,-1.6),ring(x,y,w,h,r,HIGH-edge)]
+    # Below the gap around it is a rim of its own plastic, so that one does not look into the dark there.
+    R=[ring(x,y,w+.11,h+.11,r+.05,-1.6),ring(x,y,w+.11,h+.11,r+.05,-.16),ring(x,y,w,h,r,-.16),ring(x,y,w,h,r,HIGH-edge)]
     for i in range(1,11):
         a=math.pi/2*i/10;e=edge*(1-math.cos(a));R.append(ring(x,y,w-2*e,h-2*e,r-e,HIGH-edge+edge*math.sin(a)))
     for i in range(1,8):
@@ -123,32 +124,32 @@ DARK=(52,51,49)
 FW,FH=20.4,34;X=lambda v:(v-4.31)*2;Y=lambda v:(7.63-v)*2;box=lambda x,y,w,h:(X(x),Y(y),X(x+w),Y(y+h));mid=lambda x,y,w,h:(X(x+w/2),Y(y+h/2),2*w,2*h)
 OR,INK,CR=(207,58,24),(48,46,44),(246,240,228);F=FONT
 # One layout for both pages, from places.py. Here the card begins inside the rim of the case.
-card_=lambda b:(b[0]-.382,b[1]-.4195,b[2],b[3]);SCREEN,LCDBOX=card_(places.SCREEN),card_(places.LCD);O=[card_(b) for b in places.KEYS.values()];m=.05;K=[(x+m,y+m,w-2*m,h-2*m) for x,y,w,h in O]
+card_=lambda b:(b[0]-.382,b[1]-.4195,b[2],b[3]);SCREEN,LCDBOX=card_(places.SCREEN),card_(places.LCD);O=[card_(b) for b in places.KEYS.values()];m=.032;K=[(x+m,y+m,w-2*m,h-2*m) for x,y,w,h in O]
 RUB=[(n,card_(b),'-' if n.endswith('Minus') else '+') for n,b in places.SMALL.items()] if which=='train' else []
 one=lambda w:[(w,0,0,.92,.07)];big1=lambda w:[(w,0,0,1.16,.06)];big2=lambda a,b:[(a,0,.68,1.16,.06),(b,0,-.68,1.16,.06)]
 L4=[('reset',one('RESET')),('recall',one('RECALL')),('split',big2('LAP','RELEASE')),('start',big2('START','STOP'))] if which=='chrono' else [('previousExercise',one('PREV')),('nextExercise',one('NEXT')),('restReset',big1('RESET')),('restToggle',big2('START','STOP'))]
 IV=(230,224,212)
 for (n,l),k,(c,i,s) in zip(L4,K,((IV,INK,.1),(IV,INK,.1),(DARK,CR,.03),(OR,CR,.2))):key(n,*mid(*k),c,i,l,F,s)
 HOLES=[(*box(*b),2*places.ROUND) for b in [SCREEN]+O]
-card=(18.76,32.2);case=lambda file,holes:plate('case',(*box(-.38,-.42,9.38,16.1),1.2),holes,.14,2.8,.15,printed('case',file,card,.33,.5,(241,237,228)))
+card=(18.76,32.2);case=lambda file,holes:plate('case',(*box(-.38,-.42,9.38,16.1),1.2),holes,.14,2.8,.08,printed('case',file,card,.33,.5,(241,237,228)))
 case('print-case.png',HOLES)
 dark=material('well',(20,19,18),.7,grain=0);loft('well',[ring(0,Y(12.3),18.2,13.2,.5,-2.5),ring(0,Y(12.3),.1,.1,.02,-2.5)],dark)
 # The screen, from the top: one clear piece with holes for the buttons; the frame, printed behind it; a gap; the LCD.
 s,g=SCREEN,.035;out=box(s[0]+g,s[1]+g,s[2]-2*g,s[3]-2*g)
 def front(cuts):
-    window(Y(5.03),(*out,.74),cuts,.15,.25,.14)
+    window(Y(5.03),(*out,.74),cuts,.15,.25,.07)
     plate('frame',(*out,.74),[(*box(*LCDBOX),.2)]+cuts,-.11,.03,0,printed('frame',f'print-{which}.png',card,.5,.3,(54,53,51)))
 front([(*box(*b),2*places.ROUND_SMALL) for _,b,_ in RUB])
 loft('back',[ring(0,Y(5.31),17,15.2,.5,-.7),ring(0,Y(5.31),.1,.1,.02,-.7)],dark)
-# Calculator-watch buttons: matt rubber, a little domed, through holes in the frame.
+# Calculator-watch buttons: matt rubber, level with the clear front, through holes in it and in the frame.
 for n,b,sign in RUB:
     q=mid(b[0]+.03,b[1]+.03,b[2]-.06,b[3]-.06);KEYS[n]=dict(box=q,parts=[],rubber=True);rm=material(n,(104,102,99),.62,.06,label(n,q[2],q[3],[(sign,0,0,.54,0)],F),(238,235,228),q,grain=.02,spec=.35);b=rm.node_tree.nodes['Principled BSDF'];b.inputs['Sheen Weight'].default_value=.25;b.inputs['Sheen Roughness'].default_value=.5
-    R=[ring(*q,.27,-.68),ring(*q,.27,.2)]
-    for i in range(1,11):k=math.pi/2*i/10;e=.15*(1-math.cos(k));R.append(ring(q[0],q[1],q[2]-2*e,q[3]-2*e,.27-e*.8,.2+.15*math.sin(k)))
-    for i in range(1,10):w=1-i/10;R.append(ring(q[0],q[1],(q[2]-.3)*w,(q[3]-.3)*w,.15*w,.35+.045*(1-w*w)))
+    e0=.07;R=[ring(*q,.27,-.68),ring(*q,.27,.15-e0)]
+    for i in range(1,9):k=math.pi/2*i/8;e=e0*(1-math.cos(k));R.append(ring(q[0],q[1],q[2]-2*e,q[3]-2*e,.27-e,.15-e0+e0*math.sin(k)))
+    for i in range(1,6):w=1-i/6;R.append(ring(q[0],q[1],(q[2]-2*e0)*w,(q[3]-2*e0)*w,.2*w,.15))
     KEYS[n]['parts'].append(loft(n,R,rm))
 GLASS=mid(*LCDBOX);lcd=material('lcd',(196,204,188),.95,grain=0,spec=0);loft('lcd',[ring(0,Y(5.03),16.3,12.2,.5,-.52),ring(0,Y(5.03),.1,.1,.02,-.52)],lcd)
-bg=(222,217,208)
+bg=(104,101,96)   # the charcoal ground of the app: some of its light falls on the case
 p=loft('table',[ring(0,0,200,200,1,-2.6),ring(0,0,.1,.1,.02,-2.6)],material('table',bg,.8,grain=.02));
 
 f=3;EX=.55;area(tuple(94*f*v for v in LAMP),52*f,205000*f*f*EX,(0,0,0),(1,.988,.97));area((60*f,-40*f,60*f),60*f,14000*f*f*EX,(0,0,0),(.95,.97,1))
