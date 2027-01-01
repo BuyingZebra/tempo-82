@@ -315,14 +315,14 @@ def ground(ctx):
             a = np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB')).astype(int)
             stage = round(g.evaluate("$('stage').getBoundingClientRect().bottom") * 2)
             near = a[stage - 5:stage + 5]; step = abs(near[2:] - 2 * near[1:-1] + near[:-2]).max()   # a line is a sudden break
-            # Without the device there is only the charcoal of the background, without a break. Along the top and the bottom it is
-            # the plain ground colour: the iPhone paints the strip behind its clock in one colour, which must go on below it.
+            # Without the device there is only the charcoal, without a break: lightest in the upper left corner of the screen,
+            # darkest in the lower right one, whatever its size.
             off = g.add_style_tag(content='.instrument:before{display:none!important}'); a = np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB')).astype(int); off.evaluate('n=>n.remove()')
-            ends = a; edges = max(2 * abs(ends[[0, -1]] - [104, 101, 96]).max(), abs(np.diff(a, axis=0)).max(), abs(np.diff(a, axis=1)).max())
-            shown = g.evaluate("[...document.querySelectorAll('meta[name=theme-color]')].every(m=>m.content=='#686560')")
+            edges = max(abs(a[0, 0] - [143, 140, 134]).max(), abs(a[-1, -1] - [69, 66, 63]).max(), abs(np.diff(a, axis=0)).max(), abs(np.diff(a, axis=1)).max())
+            shown = g.evaluate("[...document.querySelectorAll('meta[name=theme-color]')].every(m=>m.content==getComputedStyle(document.documentElement).getPropertyValue('--ground-color'))")
             # The case's shadow is a picture: the iPhone draws a large box-shadow with a dark square at a corner.
             drawn = g.evaluate("[...document.querySelectorAll('.instrument')].some(n=>getComputedStyle(n).boxShadow!='none')")
-            # Neighbouring points differ by up to 3 where the browser spreads the steps of two gradients.
+            # Neighbouring points differ by up to 3 where the browser spreads the steps of a gradient.
             if drawn or not shown or step > 6 or edges > 3: bad.append((w, h, page, int(step), int(edges)))
         g.close()
     return not bad, f'lines found: {bad}'
